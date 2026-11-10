@@ -1,0 +1,481 @@
+% 輪講 配布資料（A4・8 ページ）。lualatex でビルド: latexmk -lualatex main.tex
+\documentclass[a4paper,10pt,twocolumn]{ltjsarticle}
+\usepackage[margin=18mm,top=16mm,bottom=18mm,columnsep=7mm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+% キャプションは英語なので "Figure" / "Table" を使う
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\DeclareCaptionLabelFormat{sp}{#1~#2}
+\captionsetup{labelformat=sp,labelsep=period}
+\renewcommand{\refname}{参考文献}
+\usepackage{etoolbox}
+\AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\xx}{\bm{x}}
+\newcommand{\m}{\bm{m}}
+
+\begin{document}
+
+\twocolumn[{%
+\noindent\fbox{\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule}
+\vspace{2pt}
+電子情報学輪講資料 \hfill 2026 年 12 月 4 日\\[4pt]
+\centering
+{\LARGE 連続ブラックボックス最適化のための進化計算手法に関する調査}\\[2pt]
+{\large\bfseries A Survey on Evolutionary Algorithms for Continuous Black-Box Optimization}\\[6pt]
+\raggedright
+伊庭研究室 \hfill 電子情報学専攻修士課程 1 年 48-266441 松崎光成
+\vspace{2pt}
+\end{minipage}}
+\vspace{10pt}
+}]
+{\noindent\Large\bfseries\rmfamily Abstract\par}\vspace{6pt}
+\noindent Continuous black-box optimization asks for the minimum of a function that can only be evaluated, under a limited budget of evaluations.
+Rather than listing algorithms, this survey organizes two major lineages of evolutionary algorithms---evolution strategies (ES) and differential evolution (DE)---by the difficulties each development was designed to overcome.
+We identify four such difficulties: ill-conditioning and variable dependence, the burden of tuning control parameters, multimodality, and the dependence of the best algorithm on the problem.
+For each, we show how the two lineages answered in different ways: CMA-ES learns the shape of the landscape as a covariance matrix, while adaptive DE variants such as SHADE learn their own parameters from successful trials; IPOP-CMA-ES enlarges the population across restarts, while L-SHADE shrinks it within a run.
+The order of the four difficulties is a logical reconstruction rather than a chronology.
+Recent top-ranked algorithms follow two parallel paths: hybrids that share one population between DE operators and CMA-ES, and increasingly refined DE variants.
+We close with open problems.
+
+
+% ======================================================================
+\section{はじめに}
+
+本稿が扱うのは，次の形の問題である．
+\begin{equation}
+  \min_{\xx \in \R^D} f(\xx)
+\end{equation}
+ここで $f$ の式や勾配は使えず，点 $\xx$ を渡すと値 $f(\xx)$ が返ってくることだけが分かっている．
+このような $f$ を\textbf{ブラックボックス関数}と呼ぶ．
+シミュレーションを介した設計最適化や，機械学習のハイパーパラメータ調整がその典型で，1 回の評価に秒〜時間単位のコストがかかることも多い．
+したがって手法の良し悪しは，\textbf{限られた評価回数で，どこまで良い解に到達できるか}で測られる．
+
+この問題に対して広く使われてきたのが進化計算である．
+進化計算は，複数の候補解（集団）を生成し，評価し，良いものを残して次の候補を作る，という反復で $f$ を下げていく．
+勾配を必要とせず，評価値だけで動く点がブラックボックス最適化に向いている．
+
+進化計算には多くの手法が提案されてきたが，本稿では連続最適化で特に成功してきた 2 つの系統，\textbf{進化戦略}（Evolution Strategies, ES）と\textbf{差分進化}（Differential Evolution, DE）に絞る．
+そして，手法を年代順に並べるのではなく，\textbf{各手法がどの困難に答えるために生まれたか}という観点で整理する．
+本稿で扱う困難は次の 4 つである．
+\begin{enumerate}
+  \setlength{\itemsep}{0pt}
+  \item[\textbf{C1}] \textbf{悪条件・変数間の依存}：等高線が細長く，しかも座標軸に対して斜めを向いている．
+  \item[\textbf{C2}] \textbf{制御パラメータの調整}：手法の性能が，ステップ幅や交叉率などの設定に強く依存する．
+  \item[\textbf{C3}] \textbf{多峰性}：局所解が多数あり，探索が途中で捕まる．
+  \item[\textbf{C4}] \textbf{問題依存性}：ある問題で最良の手法が，別の問題では最良でない．
+\end{enumerate}
+Table~\ref{tab:map} に，それぞれの困難に対する両系統の答えを，Fig.~\ref{fig:genealogy} に本稿で扱う手法の系譜をまとめる．
+ただし，C1→C4 の順序は\textbf{論理的な再構成であり，年代順ではない}．
+DE 系の発展はおおむねこの順に進んだが，ES 系ではパラメータの自己適応（C2）が先にあり，共分散の学習（C1）はその後に来た（第 \ref{sec:es-basic} 節）．
+また，両系統は独立ではなく，ES の自己適応の考え方は DE の jDE に取り入れられ，CMA-ES は後に DE とのハイブリッドの部品になった（Fig.~\ref{fig:genealogy} の破線）．
+以下，第 2 章で両系統の基本形を説明し，第 3〜6 章で C1〜C4 を順に扱う．
+第 7 章で全体をまとめ，残された課題を述べる．
+
+\begin{table*}[t]
+\centering\small
+\caption{The four difficulties and how the two lineages answered them. The order is a logical reconstruction, not a chronology; arrows indicate what each answer left open.}
+\label{tab:map}
+\begin{tabularx}{\textwidth}{@{}p{0.17\textwidth}YYp{0.15\textwidth}@{}}
+\toprule
+Difficulty & Evolution strategies (ES) & Differential evolution (DE) & What remained \\
+\midrule
+C1 Ill-conditioning, dependence & CMA-ES: learn covariance $\bm{C}$~\cite{hansen2001,hansen2003} & Difference vectors follow the population~\cite{storn1997} & $\to$ trapped in local optima \\
+C2 Parameter tuning & Self-adaptation~\cite{schwefel1981}; default formulas for all but $\lambda$, $\sigma_0$~\cite{hansen2016} & jDE, JADE, SHADE: learn $F$, $CR$ from success~\cite{brest2006,zhang2009,tanabe2013} & $\to$ population size still fixed \\
+C3 Multimodality & IPOP / BIPOP: grow $\lambda$ over restarts~\cite{auger2005,hansen2009} & L-SHADE, jSO: shrink $N$ within a run~\cite{tanabe2014,brest2017} & $\to$ winner depends on problem \\
+C4 Problem dependence & \multicolumn{2}{>{\raggedright\arraybackslash}p{0.62\textwidth}}{Hybrids sharing one population (LSHADE-SPACMA, EBOwithCMAR, HSES, EA4eig~\cite{mohamed2017,kumar2017,zhang2018hses,bujok2022}); in parallel, refined DE (NL-SHADE-RSP, L-SRTDE~\cite{stanovov2021,stanovov2024})} & open (Sec.~\ref{sec:conclusion}) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=0.53cm, y=0.82cm, font=\scriptsize, lab/.style={align=center, inner sep=1pt}]
+  \draw[blue!60!black, line width=0.6pt] (-4.80,3.0) -- (25.40,3.0);
+  \node[anchor=south west, text=blue!60!black, font=\scriptsize\bfseries, inner sep=1pt] at (-4.80,3.42) {ES lineage};
+  \fill[blue!60!black] (-4.00,3.0) circle (1.6pt);
+  \node[lab, anchor=south, text=blue!60!black] at (-4.00,3.07) {1/5 rule (C2)};
+  \fill[blue!60!black] (-2.40,3.0) circle (1.6pt);
+  \node[lab, anchor=north, text=blue!60!black] at (-2.40,2.93) {self-adaptation (C2)};
+  \fill[blue!60!black] (2.88,3.0) circle (1.6pt);
+  \node[lab, anchor=south, text=blue!60!black] at (2.88,3.07) {derandomized SA};
+  \fill[blue!60!black] (7.92,3.0) circle (1.6pt);
+  \node[lab, anchor=north, text=blue!60!black] at (7.92,2.93) {CMA-ES (C1)};
+  \fill[blue!60!black] (10.80,3.0) circle (1.6pt);
+  \node[lab, anchor=south, text=blue!60!black] at (10.80,3.07) {IPOP (C3)};
+  \fill[blue!60!black] (13.68,3.0) circle (1.6pt);
+  \node[lab, anchor=north, text=blue!60!black] at (13.68,2.93) {BIPOP (C3)};
+  \fill[blue!60!black] (16.56,3.0) circle (1.6pt);
+  \node[lab, anchor=south, text=blue!60!black] at (16.56,3.07) {NBIPOP-aCMA};
+  \draw[black!70, line width=0.6pt] (-4.80,1.5) -- (25.40,1.5);
+  \node[anchor=south west, text=black!70, font=\scriptsize\bfseries, inner sep=1pt] at (-4.80,1.92) {Hybrids (C4)};
+  \fill[black!70] (13.68,1.5) circle (1.6pt);
+  \node[lab, anchor=south, text=black!70] at (13.68,1.57) {AMALGAM-SO};
+  \fill[black!70] (15.12,1.5) circle (1.6pt);
+  \node[lab, anchor=north, text=black!70] at (15.12,1.43) {CoDE};
+  \fill[black!70] (19.44,1.5) circle (1.6pt);
+  \node[lab, anchor=south, text=black!70] at (19.44,1.57) {LSHADE-SPACMA,\\EBOwithCMAR};
+  \fill[black!70] (20.16,1.5) circle (1.6pt);
+  \node[lab, anchor=north, text=black!70] at (20.16,1.43) {HSES};
+  \fill[black!70] (23.04,1.5) circle (1.6pt);
+  \node[lab, anchor=north, text=black!70] at (23.04,1.43) {EA4eig};
+  \draw[orange!75!black, line width=0.6pt] (-4.80,0.0) -- (25.40,0.0);
+  \node[anchor=south west, text=orange!75!black, font=\scriptsize\bfseries, inner sep=1pt] at (-4.80,-0.75) {DE lineage};
+  \fill[orange!75!black] (5.04,0.0) circle (1.6pt);
+  \node[lab, anchor=north, text=orange!75!black] at (5.04,-0.07) {DE};
+  \fill[orange!75!black] (11.52,0.0) circle (1.6pt);
+  \node[lab, anchor=south, text=orange!75!black] at (11.52,0.07) {jDE (C2)};
+  \fill[orange!75!black] (12.96,0.0) circle (1.6pt);
+  \node[lab, anchor=north, text=orange!75!black] at (12.96,-0.07) {dynNP-jDE};
+  \fill[orange!75!black] (13.68,0.0) circle (1.6pt);
+  \draw[orange!75!black, very thin] (13.68,0.0) -- (13.68,0.40);
+  \node[lab, anchor=south, text=orange!75!black] at (13.68,0.40) {JADE (C2)};
+  \fill[orange!75!black] (16.56,0.0) circle (1.6pt);
+  \draw[orange!75!black, very thin] (16.56,0.0) -- (16.56,-0.40);
+  \node[lab, anchor=north, text=orange!75!black] at (16.56,-0.40) {SHADE (C2)};
+  \fill[orange!75!black] (17.28,0.0) circle (1.6pt);
+  \node[lab, anchor=south, text=orange!75!black] at (17.28,0.07) {L-SHADE (C3)};
+  \fill[orange!75!black] (18.00,0.0) circle (1.6pt);
+  \node[lab, anchor=north west, text=orange!75!black] at (18.00,-0.05) {eigen crossover (C1)};
+  \fill[orange!75!black] (19.44,0.0) circle (1.6pt);
+  \draw[orange!75!black, very thin] (19.44,0.0) -- (19.44,0.40);
+  \node[lab, anchor=south, text=orange!75!black] at (19.44,0.40) {jSO};
+  \fill[orange!75!black] (22.32,0.0) circle (1.6pt);
+  \node[lab, anchor=south, text=orange!75!black] at (22.32,0.07) {NL-SHADE-RSP};
+  \fill[orange!75!black] (24.48,0.0) circle (1.6pt);
+  \draw[orange!75!black, very thin] (24.48,0.0) -- (24.48,0.40);
+  \node[lab, anchor=south, text=orange!75!black] at (24.48,0.40) {L-SRTDE};
+  \draw[black!40] (-4.80,-1.0) -- (-1.60,-1.0); \draw[black!40] (-0.90,-1.0) -- (25.40,-1.0);
+  \node[black!50] at (-1.25,-1.0) {$\cdots$};
+  \draw[black!40] (-4.60,-1.06) -- (-4.60,-0.94); \node[below, black!55] at (-4.60,-1.05) {1970};
+  \draw[black!40] (-2.60,-1.06) -- (-2.60,-0.94); \node[below, black!55] at (-2.60,-1.05) {1980};
+  \draw[black!40] (0.00,-1.06) -- (0.00,-0.94); \node[below, black!55] at (0.00,-1.05) {1990};
+  \draw[black!40] (3.60,-1.06) -- (3.60,-0.94); \node[below, black!55] at (3.60,-1.05) {1995};
+  \draw[black!40] (7.20,-1.06) -- (7.20,-0.94); \node[below, black!55] at (7.20,-1.05) {2000};
+  \draw[black!40] (10.80,-1.06) -- (10.80,-0.94); \node[below, black!55] at (10.80,-1.05) {2005};
+  \draw[black!40] (14.40,-1.06) -- (14.40,-0.94); \node[below, black!55] at (14.40,-1.05) {2010};
+  \draw[black!40] (18.00,-1.06) -- (18.00,-0.94); \node[below, black!55] at (18.00,-1.05) {2015};
+  \draw[black!40] (21.60,-1.06) -- (21.60,-0.94); \node[below, black!55] at (21.60,-1.05) {2020};
+  \draw[black!40] (25.20,-1.06) -- (25.20,-0.94); \node[below, black!55] at (25.20,-1.05) {2025};
+  \draw[-{Stealth[length=3pt]}, dashed, black!45] (-2.10,2.8) .. controls (0.00,2.0) and (8.64,0.9) .. (10.42,0.12);
+  \draw[-{Stealth[length=3pt]}, dashed, black!45] (8.12,2.8) -- (17.44,1.78);
+\end{tikzpicture}
+\caption{Timeline of the algorithms discussed in this survey (dots at the year of the cited publication). Labels C1--C4 mark the difficulty each development mainly addressed; the order C1$\to$C4 used in the text is a logical reconstruction, not a chronology (in the ES lineage, parameter self-adaptation came first). Dashed arrows show ideas carried across lineages: ES self-adaptation inspired jDE, and CMA-ES became a component of hybrids such as LSHADE-SPACMA.}
+\label{fig:genealogy}
+\end{figure*}
+
+% ======================================================================
+\section{2 つの系統の基本形}
+
+\subsection{進化戦略（ES）}\label{sec:es-basic}
+ES は，探索点を\textbf{確率分布から生成}する．現代的な ES の 1 世代は次のとおりである．
+\begin{align}
+  \xx_k &= \m + \sigma\, \N_k(\bm{0}, \bm{C}), \quad k = 1,\dots,\lambda \label{eq:es-sample}\\
+  \m &\leftarrow \textstyle\sum_{i=1}^{\mu} w_i\, \xx_{i:\lambda} \label{eq:es-mean}
+\end{align}
+平均 $\m$ のまわりに，ステップ幅 $\sigma$ と共分散行列 $\bm{C}$ で決まる正規分布から $\lambda$ 個の点を生成し，評価の良い上位 $\mu$ 個（$\xx_{i:\lambda}$ は $i$ 番目に良い点）の重み付き平均で $\m$ を更新する．
+ES の発展は，$\sigma$ と $\bm{C}$ を\textbf{どう自動で決めるか}の歴史と言える．
+古典的な 1/5 成功則~\cite{rechenberg1973} は，「生成した点のうち親より良い点の割合が 1/5 より多ければ $\sigma$ を大きく，少なければ小さくする」という規則で，$\sigma$ を自動で調整した最初期の例である．
+続いて Schwefel~\cite{schwefel1981} は，ステップ幅（さらには変数ごとのステップ幅や回転角）を個体ごとに持たせ，それ自体も突然変異させて選択に任せる\textbf{自己適応}を導入した．
+つまり ES 系では，パラメータを手法自身に決めさせる工夫（C2）が最初に発展した．
+しかし，変数間の相関まで自己適応で学ぼうとするとパラメータが多すぎ，小さな集団ではうまく働かない．
+この問題を，乱数による試行錯誤ではなく「実際に選ばれたステップ」から決定的に学ぶ方向（derandomization~\cite{ostermeier1994}）で解いたのが，次章の CMA-ES である．
+
+\subsection{差分進化（DE）}
+DE~\cite{storn1997} は分布を明示的には持たず，\textbf{集団内の個体どうしの差}から新しい点を作る．
+各個体 $\xx_i$ について，最も基本的な DE/rand/1/bin は次の 3 段階からなる．
+\begin{align}
+  \bm{v}_i &= \xx_{r_1} + F\,(\xx_{r_2} - \xx_{r_3}) \label{eq:de-mut}\\
+  u_{i,j} &= \begin{cases} v_{i,j} & \text{if } \mathrm{rand} < CR \text{ or } j = j_{\mathrm{rand}}\\ x_{i,j} & \text{otherwise}\end{cases} \label{eq:de-cr}\\
+  \xx_i &\leftarrow \bm{u}_i \quad \text{if } f(\bm{u}_i) \le f(\xx_i) \label{eq:de-sel}
+\end{align}
+$r_1, r_2, r_3$ は無作為に選んだ別の個体の番号，$F$ は差分の倍率，$CR$ は交叉率である．
+式 (\ref{eq:de-mut}) の差分ベクトル $\xx_{r_2}-\xx_{r_3}$ の大きさと向きは集団の広がりに従うので，集団が縮めばステップも自然に縮む．
+DE は実装が簡単で，設定さえ合えば強力なため，広く使われてきた~\cite{das2011}．
+
+\subsection{両者の違い}
+ES は「分布のパラメータ（$\m,\sigma,\bm{C}$）を学習する」手法，DE は「集団そのものに探索の形を担わせる」手法である．
+同じ困難に対しても，この違いから異なる答えが出てくる．
+本稿で「強い」と言うときは，BBOB~\cite{hansen2021coco} と IEEE CEC の競技会のベンチマークでの成績を指す．
+
+\subsection{本稿で扱う範囲}
+本稿は，箱型の範囲制約だけを持つ単一目的の問題で，\textbf{1 つの最良解をできるだけ少ない評価回数で精度よく求める}ことを目標とする手法を扱う．
+多目的・制約付き最適化，複数の大域解をすべて求める niching，評価回数が数十〜数百回に限られる場合のベイズ最適化は扱わない．
+
+% ======================================================================
+\section{C1: 悪条件と変数間の依存}
+
+\subsection{何が難しいか}
+$f(\xx) = \xx^\top \bm{H} \xx$ のような 2 次関数を考える．
+$\bm{H}$ の最大固有値と最小固有値の比（\textbf{条件数}）が大きいと，等高線は極端に細長い楕円になる．
+さらに楕円の軸が座標軸と揃っていない（$\bm{H}$ が対角でない）と，変数どうしが依存し，1 変数ずつ最適化しても解けない．
+実問題では，この「細長く斜めの谷」がよく現れる．
+
+Fig.~\ref{fig:illcond}(a) のように，等方的な正規分布 $\N(\m,\sigma^2\bm{I})$ で点を生成すると，谷の短い方向に合わせて $\sigma$ を小さくせざるを得ず，長い方向にはほとんど進めない．
+楕円体型の関数では，必要な評価回数は条件数にほぼ比例して増える~\cite{hansen2011invariance}．
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figs/ill_conditioned.pdf}
+  \caption{Sampling on a rotated ill-conditioned quadratic (condition number 30). (a) Isotropic samples must use a small step to avoid the steep direction. (b) Samples from an adapted covariance $\bm{C} \propto \bm{H}^{-1}$ spread along the valley. The cross marks the mean and the star the optimum.}
+  \label{fig:illcond}
+\end{figure}
+
+\subsection{ES の答え: CMA-ES}
+\textbf{CMA-ES}（Covariance Matrix Adaptation ES）~\cite{hansen2001,hansen2003} は，式 (\ref{eq:es-sample}) の $\bm{C}$ を，過去にうまくいったステップから学習する．
+中心となる更新は次のとおりである（記法は~\cite{hansen2016} に従い簡略化した）．
+\begin{equation}
+  \bm{C} \leftarrow (1-c_1-c_\mu)\,\bm{C} + c_1\, \bm{p}_c \bm{p}_c^\top + c_\mu \textstyle\sum_{i=1}^{\mu} w_i\, \bm{y}_{i:\lambda} \bm{y}_{i:\lambda}^\top
+  \label{eq:cma}
+\end{equation}
+ここで $\bm{y}_{i:\lambda} = (\xx_{i:\lambda} - \m)/\sigma$ は良かった点へのステップ，$\bm{p}_c$ は世代をまたいだ平均の移動方向の累積（進化パス）である．
+第 3 項（rank-$\mu$ 更新）は「良い点が出た方向に分布を伸ばす」，第 2 項（rank-1 更新）は「何世代も続けて進んでいる方向に伸ばす」働きをする．
+これを繰り返すと，凸 2 次関数では $\bm{C}$ は（定数倍を除いて）ヘッセ行列の逆行列に近づき（Fig.~\ref{fig:illcond}(b)），悪条件の問題が実質的に球面のような易しい問題に変換される．
+
+ステップ幅 $\sigma$ は，$\bm{C}$ とは別の進化パス $\bm{p}_\sigma$ を使って調整する（累積ステップ長適応，CSA）．
+\begin{equation}
+  \sigma \leftarrow \sigma \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|\bm{p}_\sigma\|}{\mathrm{E}\|\N(\bm{0},\bm{I})\|} - 1\right)\right)
+  \label{eq:csa}
+\end{equation}
+$\bm{p}_\sigma$ は平均の移動を $\bm{C}^{-1/2}$ で正規化して累積したものである．
+連続するステップが同じ向きを向いていれば $\|\bm{p}_\sigma\|$ は長くなり（もっと大股で進める），打ち消し合っていれば短くなる（行き過ぎている）．
+基準となる長さは「選択が無い場合」の期待値で，それとの比で $\sigma$ を伸縮させる．
+1/5 成功則が「親より良い子の割合」を見ていたのに対し，CSA は「ステップの向きの揃い方」を見る．成功則は親を残す選択（(1+1)-ES など）を前提とするが，CSA は親を残さない選択や重み付き組換えとも組み合わせられる．
+
+CMA-ES の強みは\textbf{不変性}にある~\cite{hansen2011invariance}．
+初期状態を対応させれば，探索空間を回転・線形変換しても挙動は変わらず（アフィン不変），$f$ を単調変換しても順位しか使わないので結果は変わらない．
+逆ヘッセ行列に相当する情報を学ぶという点で，CMA-ES は勾配を使わない準ニュートン法になぞらえられることが多い．
+なお，順位だけを使う性質は全手法に共通ではない．後で見る SHADE などは改善量 $\Delta f$ の大きさで重みを付けるので，$f$ の単調変換に対して不変ではない．
+
+\subsection{DE の答えと限界}\label{sec:de-c1}
+DE の差分ベクトルは集団の分布の形をそのまま反映するので，集団が谷に沿って並べば，ステップも谷に沿う．
+式 (\ref{eq:de-mut}) の変異だけなら回転不変である．
+ところが式 (\ref{eq:de-cr}) の二項交叉は座標ごとに値を混ぜるので，座標系に依存する．
+$CR$ が小さいと「1 変数ずつ動かす」探索になり，変数が独立な（分離可能な）問題では非常に強い一方，同じ問題を回転すると大きく性能が落ちる．
+この現象は Salomon~\cite{salomon1996} が遺伝的アルゴリズムについて早くから指摘していたものと同じである．
+そのため，変数間に依存がある問題では $CR$ を 0.9 程度に大きくするのが長く定石だった．
+
+その後 DE 系も，C1 に正面から答えるようになった．
+\textbf{固有ベクトルに基づく交叉}~\cite{guo2015} は，集団（の上位）の共分散行列の固有ベクトルで座標系を回転してから二項交叉を行う．
+交叉の座標系が谷の向きに揃うので，変数間に依存があっても「座標ごとの交叉」の利点が保たれる．
+CoBiDE~\cite{wang2014cobide} も同じく集団の共分散から交叉の座標系を学ぶ．
+L-SHADE にこの交叉を組み込んだ SPS-L-SHADE-EIG~\cite{guo2015sps} は CEC 2015 の学習型部門（問題ごとの事前調整を許す部門）で 1 位となり，EA4eig の ``eig'' もこの固有ベクトル交叉（Eigen crossover）を指す．
+ES が分布の形そのものを学ぶのに対し，DE は「交叉の座標系」として集団の形を使う，という違いがここにも現れている．
+
+\subsection{残った課題}
+CMA-ES は谷を下ることには非常に強いが，本質的には\textbf{局所探索}である．
+既定の集団サイズ $\lambda = 4 + \lfloor 3\ln D\rfloor$ は小さく，局所解の多い問題ではすぐ近くの谷に捕まる．
+これが C3（多峰性）の問題につながる．
+
+もう 1 つの限界は\textbf{次元}である．
+$D$ 次元の $\bm{C}$ には $D(D+1)/2$ 個の成分があり，1 世代で得られる情報は $\lambda$ 個の点だけなので，学習率は $D^2$ に反比例して小さく設定されている~\cite{hansen2016}．
+次元が数百を超えると，$\bm{C}$ を対角や低ランクに制限する変種が使われるが，回転不変性の一部を失う．悪いステップの方向に $\bm{C}$ を縮める active CMA~\cite{jastrebski2006}（NBIPOP-aCMA-ES の ``a''）も学習を速める工夫である．
+
+% ======================================================================
+\section{C2: 制御パラメータの調整}
+
+\subsection{何が難しいか}
+DE の性能は $F$，$CR$，集団サイズ $N$，そして変異の式（戦略）の選び方に強く依存し，最適な設定は問題ごとに違う~\cite{das2011}．
+利用者が問題ごとに設定を試していては，評価回数の節約というそもそもの目的に反する．
+
+\subsection{DE の答え: 成功から学ぶ}
+この困難への DE 系の答えは，「\textbf{うまくいった設定を覚えて，次もそれに近い設定を使う}」という方向で発展した．
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \textbf{jDE}~\cite{brest2006}：各個体が自分の $F, CR$ を持ち，一定の確率で引き直す．良い子を作った個体の設定はそのまま生き残る．ES の自己適応（第 \ref{sec:es-basic} 節）を DE に持ち込んだものと言える．
+  \item \textbf{JADE}~\cite{zhang2009}：上位 $p$\% の個体の 1 つ $\xx_{\mathrm{pbest}}$ に向かう変異 current-to-pbest/1
+  \begin{equation}
+    \bm{v}_i = \xx_i + F_i(\xx_{\mathrm{pbest}} - \xx_i) + F_i(\xx_{r_1} - \tilde{\xx}_{r_2})
+    \label{eq:pbest}
+  \end{equation}
+  を導入した（$\tilde{\xx}_{r_2}$ は集団と，置換された親を保存したアーカイブの和集合から選ぶ）．$F_i, CR_i$ は平均 $\mu_F,\mu_{CR}$ のまわりで乱数生成し，成功した値で平均を更新する．
+  \item \textbf{SHADE}~\cite{tanabe2013}：平均を 1 組ではなく $H$ 組の\textbf{履歴メモリ} $M_F, M_{CR}$ に保持する．各世代で成功した値の集合 $S_F$ を，改善量 $\Delta f_k$ で重みを付けたレーマー平均
+  \begin{equation}
+    \mathrm{mean}_{WL}(S_F) = \frac{\sum_k w_k F_k^2}{\sum_k w_k F_k},\quad w_k = \frac{\Delta f_k}{\sum_l \Delta f_l}
+  \end{equation}
+  でまとめ，メモリの 1 枠に書き込む．大きな改善をもたらした設定ほど強く覚えられ，複数の枠があるので一時的な偏りにも強い．
+レーマー平均（JADE 以来）は，小さな $F$ ほど成功と数えられやすいために平均が小さい方へ偏るのを，大きな値を重く見て打ち消す~\cite{zhang2009}．
+\end{itemize}
+
+SHADE では，各個体はメモリの枠を無作為に 1 つ選び，$CR_i \sim \N(M_{CR}, 0.1)$，$F_i \sim \mathrm{Cauchy}(M_F, 0.1)$ を生成する．
+$F$ に裾の重いコーシー分布を使うのは，ときどき大きな $F$ を試して，メモリが小さい値に固まるのを防ぐためである．
+現在の DE 系の上位手法のほとんどは，この SHADE の枠組みの上に作られている．
+
+\subsection{ES の答え: 既定値の設計}
+CMA-ES は逆の道をたどった．
+式 (\ref{eq:cma}) の学習率 $c_1, c_\mu$ や重み $w_i$ などはすべて，次元 $D$ と $\lambda$ から決まる\textbf{既定の式}が理論と実験から導かれており~\cite{hansen2016}，利用者が調整するのは集団サイズ $\lambda$ と初期ステップ $\sigma_0$ だけである．
+なお，C2 には「実行中に適応する」（パラメータ制御）以外に，「事前に多くの問題で調整しておく」（パラメータチューニング）という答えもあり，競技会の手法の既定値の多くはこちらで決められている．
+
+\subsection{残った課題}
+こうして，両系統とも「ほとんどのパラメータは手法が自分で決める」状態に達した．
+しかし，どちらにも\textbf{集団サイズ}だけは残った．
+SHADE の $N$ も CMA-ES の $\lambda$ も，多峰性の強い問題では大きく，単純な問題では小さい方が良い．
+これは次の C3 の核心である．
+
+% ======================================================================
+\section{C3: 多峰性と集団サイズ}\label{sec:c3}
+
+\subsection{何が難しいか}
+多峰関数でも，局所解の配置に\textbf{大域的な構造}があることが多い．
+たとえば Rastrigin 関数 $f(\xx)=10D+\sum_j (x_j^2 - 10\cos 2\pi x_j)$ は，細かい局所解の上に大きな放物線が重なっている．
+Hansen と Kern~\cite{hansen2004} は，CMA-ES の集団サイズ $\lambda$ を大きくすると，このような関数で大域解に到達する確率が大きく上がることを示した．
+多くの点を同時に生成して平均を取ることで，細かい凹凸がならされ，大域的な傾きが見えるようになるためである．
+一方で大きな $\lambda$ は，単峰の問題では評価回数を無駄にする．
+\textbf{必要な集団サイズは問題によって何桁も違い，事前には分からない}．
+
+
+\subsection{ES の答え: 再スタートで集団を大きくする}
+\textbf{IPOP-CMA-ES}~\cite{auger2005} は，CMA-ES が収束（停滞）するたびに，集団サイズを 2 倍にして最初からやり直す．
+小さい集団で解ける問題はすぐに解け，そうでない問題では，必要な大きさに達するまで集団が倍々に増えていく．
+1 回の再スタートの長さが集団サイズにほぼ比例すると仮定すれば，2 倍ずつ増やす場合，途中の失敗した再スタートの合計は最後の再スタートと同程度に収まる．つまり，正しい大きさを最初から知っていた場合に比べた損は，定数倍程度が目安になる．
+また IPOP は総予算を知らなくても動く（いつ止めても，その時点の最良解が得られる）．
+
+ただし，局所解の配置に大域構造が乏しい問題では，大きな集団が逆効果になる．
+\textbf{BIPOP-CMA-ES}~\cite{hansen2009} は，再スタートを 2 種類に分ける．1 つは IPOP と同じく集団を倍々にするもの，もう 1 つは集団サイズとステップ幅を小さめの範囲から乱数で決めるもので，再スタートのたびに，それまでに使った評価回数が少ない方の種類を選ぶ．
+大域構造のある問題は前者が，構造の乏しい問題は後者の多数の小さな試行が担う．
+BIPOP-CMA-ES は BBOB-2009 の参加手法の中で，幅広い関数クラスで安定して上位に入った手法の 1 つである~\cite{hansen2009,hansen2010bbob31}．
+CEC 2013 でも，再スタート型の CMA-ES を中核に含む手法（NBIPOP-aCMA-ES~\cite{loshchilov2013} など）が上位に入った．
+
+\subsection{DE の答え: 1 回の実行の中で集団を小さくする}
+DE 系は反対の方向に進んだ．集団を実行中に減らす試みは dynNP-jDE~\cite{brest2008} などにさかのぼるが，広く使われるようになったのは次の手法からである．
+\textbf{L-SHADE}~\cite{tanabe2014} は，SHADE に\textbf{線形集団縮小}（LPSR）を加えたもので，集団サイズを評価回数に比例して
+\begin{equation}
+  N_{g+1} = \mathrm{round}\!\left(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\right)
+\end{equation}
+と減らしていく（$\mathit{nfe}$ は使った評価回数，標準設定は $N_{\mathrm{init}} = 18D$，$N_{\min} = 4$）．
+序盤は大きな集団で広く探し，終盤は小さな集団で 1 つの谷を素早く詰める．
+L-SHADE は CEC 2014 の競技会で 1 位となり，その後の DE 系の多くの手法の土台になった．
+\textbf{jSO}~\cite{brest2017} は L-SHADE の設定を詰め，進行度に応じて $\xx_{\mathrm{pbest}}$ への引力を変える変異などを加えて CEC 2017 で 2 位となった．
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figs/population_schedules.pdf}
+  \caption{Two opposite answers to the population-size problem ($D=10$, budget $10^5$ evaluations; restart lengths of IPOP are illustrative). IPOP-CMA-ES doubles the population at each restart, while L-SHADE shrinks it linearly within a single run.}
+  \label{fig:popsize}
+\end{figure}
+
+\subsection{2 つの答えの対比}
+Fig.~\ref{fig:popsize} に両者の集団サイズの推移を示す．
+IPOP は「必要な大きさが分からないので，小さい方から試す」，L-SHADE は「最初に広く探し，だんだん絞る」という考え方で，集団サイズの扱いとしては正反対である．
+ただし，答えている問いは少し違う．IPOP は\textbf{総予算を知らなくても}動き，単峰の問題を速く解く．L-SHADE は\textbf{総予算が分かっている}ことを前提に，それを探索と収束にどう配るかを決める．
+どちらが良いかは問題と予算によって変わる．これが C4 につながる．
+
+% ======================================================================
+\section{C4: 問題依存性とハイブリッド化}\label{sec:c4}
+
+\subsection{何が難しいか}
+ノーフリーランチ定理~\cite{wolpert1997} は，有限の探索空間上で，置換に関して閉じた関数の集合を平均すれば，どの手法も同じ性能になることを示した．
+実用上の問題は構造（滑らかさ，大域構造など）を持つ一部の関数にすぎないので，この定理がそのまま当てはまるわけではなく，その構造を利用できる手法は平均より良くなりうる．
+しかし実験でも，BBOB-2009 の 31 手法の比較~\cite{hansen2010bbob31} では，最良の手法は関数の種類だけでなく，使える評価回数によっても大きく変わると報告されている．
+CMA-ES 系は悪条件の問題に強く，DE 系や座標ごとの探索は変数分離可能な多峰問題に強い，というように，第 3〜5 章で見た各手法の強みはそれぞれ違う問題に向いている．
+
+Fig.~\ref{fig:dependence} は，BBOB の公開データ（COCO のアーカイブ）から，IPOP-CMA-ES~\cite{ros2010ipop} と，L-SHADE の著者による再スタート付き L-SHADE~\cite{tanabe2015bbob} の結果を 24 関数すべてについて並べたものである（10 次元，目標精度 $10^{-8}$）．
+単峰の関数（f1〜f14）の多くでは IPOP-CMA-ES が数倍速く，大域構造のある多峰関数のうち f15，f16，f19 は L-SHADE が解けない．
+一方，変数分離可能な Rastrigin 関数（f3，f4）は IPOP-CMA-ES がほとんど解けないのに対し，L-SHADE は全試行で解く．
+これは第 \ref{sec:de-c1} 節で述べた，DE の座標ごとの交叉が分離可能性を利用できることと整合する．
+大域構造の乏しい f20〜f23 でも L-SHADE の方が速いことが多い．
+第 3〜5 章で扱った手法の強みと弱みを Table~\ref{tab:strengths} にまとめる．各手法の弱みは，別の手法の強みになっている．
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figs/problem_dependence.pdf}
+  \caption{The best algorithm depends on the problem. Expected running time (ERT, number of evaluations divided by $D$) to reach $f - f_{\mathrm{opt}} \le 10^{-8}$ on the 24 BBOB functions in $D=10$, from the COCO data archive: IPOP-CMA-ES~\cite{ros2010ipop} and L-SHADE with restarts, parameters tuned for a budget of $10^5 D$ evaluations~\cite{tanabe2015bbob}, 15 runs each. Crosses: not solved in any run. The two submissions used different maximum budgets.}
+  \label{fig:dependence}
+\end{figure*}
+
+
+\begin{table*}[t]
+\centering\small
+\caption{Strengths and weaknesses of the main algorithms. Each weakness is addressed by the strength of another algorithm in the table.}
+\label{tab:strengths}
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
+\toprule
+Algorithm & Key idea & Strength & Weakness \\
+\midrule
+CMA-ES & learn $\bm{C}$ and $\sigma$ from successful steps & ill-conditioned, non-separable problems; invariance & local search; small default population \\
+IPOP-CMA-ES & double $\lambda$ at each restart & multimodal with global structure & wastes evaluations on weakly structured problems \\
+BIPOP-CMA-ES & large- and small-population restarts & robust over many function classes & two regimes share the budget \\
+SHADE & success-history memory for $F$, $CR$ & almost no tuning; robust & population size fixed by the user \\
+L-SHADE / jSO & shrink population linearly & smooth transition from exploration to exploitation & schedule tied to the total budget \\
+Hybrids & share one population among operators & strong across problem classes & hard to tell which component works; may lose to simpler variants \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{答え 1: 1 つの集団で複数の手法を併用する}\label{sec:hybrid}
+近年の競技会の上位手法の一群は，1 つの集団を性質の異なる複数の探索演算子（特に DE の演算子と CMA-ES）で共有し，\textbf{どの演算子にどれだけ評価回数を配るか}を実行中に調整する．
+この考え方自体は AMALGAM-SO~\cite{vrugt2009} や，複数の生成法で同時に子を作る CoDE~\cite{wang2011code} などにさかのぼる．
+
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \textbf{LSHADE-SPACMA}~\cite{mohamed2017}（CEC 2017 で 4 位）：L-SHADE の集団の各個体を，確率 FCP で L-SHADE の変異（式 (\ref{eq:pbest})）に，残りの確率で CMA-ES の分布からの生成に割り当てる．FCP は，それぞれが前の世代にもたらした改善量の比で更新される．CMA-ES の $\bm{C}$ は共有集団の上位個体から学習する．名前の SPA（semi-parameter adaptation）は，前半は $F$ をほぼ固定して $CR$ だけを適応させ，後半から $F$ も適応させる工夫を指す．
+  \item \textbf{EBOwithCMAR}~\cite{kumar2017}（CEC 2017 で 1 位）：EBO（Effective Butterfly Optimizer，蝶の行動を模した名前だが，演算子は DE に近い）で進む大きな部分集団と，CMA-ES 型の小さな部分集団を並べ，一定世代ごとに解の質と多様性で両者を採点して実行確率を決め，良い解をやりとりする．終盤には最良解から局所探索（SQP）も行う．
+  \item \textbf{HSES}~\cite{zhang2018hses}（CEC 2018 で 1 位）：変数ごとの独立な分布による探索 → CMA-ES → 再び変数ごとの探索，という段階を順に行う．分離可能な構造を先に使い，依存のある部分を CMA-ES が担う．
+  \item \textbf{EA4eig}~\cite{bujok2022}（CEC 2022 で 1 位）：4 つの手法（CoBiDE，IDEbd，CMA-ES，jSO）が 1 つの集団を共有し，各世代，過去の成功回数に比例した確率で 1 つを選んで実行する．
+\end{itemize}
+
+
+この方向は，C1〜C3 の答えを\textbf{部品として組み合わせる}ものと見ることができる．
+CMA-ES の共分散学習（C1），SHADE のパラメータ適応（C2），L-SHADE の集団縮小（C3）が，そのまま部品として再利用されている．
+一方で，部品が増えるほど，どの部品が効いているのかが分かりにくくなる．
+実際，EA4eig を詳しく分析した研究では，CEC 2022 の問題群で，CMA-ES と CoBiDE を取り除いた単純な版の方が成績が良く，元の実装にも順位に影響する不具合があったと報告されている~\cite{biedrzycki2026}．
+
+一方で，ハイブリッドだけが近年の競技会を制してきたわけではない．
+2020 年の IMODE~\cite{sallam2020imode} は DE の複数の演算子だけを組み合わせ，2021 年の NL-SHADE-RSP~\cite{stanovov2021} や 2024 年の L-SRTDE~\cite{stanovov2024} は SHADE 系の DE をさらに磨き込んだ手法で，いずれも総合 1 位となっている．
+近年の流れは「ES と DE を組み合わせる方向」と「DE を磨き込む方向」が並走していると見るのが正確である．
+
+
+\subsection{答え 2: 問題の特徴から手法を選ぶ}\label{sec:selection}
+もう 1 つの方向は，\textbf{問題の特徴を測ってから手法を選ぶ}ことである．
+探索的地形解析（ELA）~\cite{mersmann2011} は，少数のサンプル点から「悪条件の度合い」「多峰性」「大域構造の強さ」などの特徴量を計算する．
+Kerschke と Trautmann~\cite{kerschke2019trautmann} は，ELA の特徴量と機械学習を組み合わせて BBOB の各問題に手法を選び，単一の手法のどれよりも良い成績を得た．
+ただし特徴量の計算そのものに評価回数を使う点や，学習に使った問題以外への汎化が課題として残る~\cite{kerschke2019}．
+
+\subsection{答え 3: 実行の途中で手法を切り替える}
+答え 2 は実行の前に 1 回だけ選ぶが，探索の序盤と終盤で適した手法が違うこともある．
+たとえば，序盤は大域構造を捉えるのが得意な手法，終盤は 1 つの谷を精度よく下る手法がよい．
+Vermetten ら~\cite{vermetten2020} は BBOB の既存の結果を組み合わせ，途中で 1 回手法を切り替えるだけで，各問題で最良の単一手法よりも評価回数を大きく減らせる\textbf{可能性}があると見積もった（切り替え時の引き継ぎを無視した理論上の上限である）．
+Kostovska ら~\cite{kostovska2022} は，最初の手法（CMA-ES）の探索の軌跡から特徴量を計算し，続きを任せる手法を学習済みのモデルで選び，CMA-ES の状態を引き継いで再開する．
+この方向は答え 1 と答え 2 の中間にあたる．答え 1 の多くは配分を成功の履歴で決め（HSES のように段階を固定するものもある），答え 2 は実行前に測った問題の特徴で決めるが，答え 3 は\textbf{実行中に観測した特徴で決める}．
+
+% ======================================================================
+\section{おわりに}\label{sec:conclusion}
+
+\subsection{全体の流れ}
+本稿では，ES と DE の 2 系統の発展を，4 つの困難への答えとして整理した．
+悪条件（C1）には CMA-ES が共分散の学習で答え，パラメータ調整（C2）には DE 系が成功履歴による適応で答えた．
+その結果残った集団サイズの問題（C3）には，ES 系は再スタートで集団を大きくし，DE 系は 1 回の実行の中で集団を小さくするという，正反対の答えが出た．
+そして，どの答えも問題によって向き不向きがある（C4）ことから，それらを 1 つの集団の中で組み合わせるハイブリッドが現れ，DE を磨き込む流れと並んで競技会の上位を占めている．
+ただし，この C1→C4 の流れは論理的な整理であり，実際の歴史では ES 系の自己適応が先にあったことは繰り返し強調しておく．
+
+
+\subsection{残された課題}
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \textbf{配分の決め方}：ハイブリッドの多くは，演算子への配分を「最近どれだけ成功したか」で決める．この問題は適応的演算子選択（AOS）の分野で，成功をどう測り（信用割当），配分にどう反映するかとして研究されてきた~\cite{thierens2005,fialho2010}．複数の手法を並べて予算を配るアルゴリズムポートフォリオ~\cite{peng2010} も同じ問題の別の定式化である．ただし成功は短期的な指標であり，問題の構造を直接見ているわけではない．
+  \item \textbf{部品の寄与}：部品が多い手法ほど，どの部品が効いているかの分析が追いつかず，単純化した方が強い例もある~\cite{biedrzycki2026}．
+  \item \textbf{高次元}：共分散の学習は次元の 2 乗の量を推定するため，次元が上がるほど遅くなる（第 \ref{sec:de-c1} 節の固有ベクトル交叉も同じ推定に依存する）．
+\end{itemize}
+
+\section*{生成 AI の利用について}
+本稿の作成にあたり，生成 AI（Anthropic 社の Claude）を，文献の整理と構成の検討，本文の下書き，図を作成するスクリプトの作成，および参考文献の書誌情報の照合に利用した．
+本文の内容と数値は筆者が原典および公開データ（COCO のデータアーカイブ）と照合して確認しており，本稿の内容に関する責任は筆者にある．
+
+% ======================================================================
+\footnotesize
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

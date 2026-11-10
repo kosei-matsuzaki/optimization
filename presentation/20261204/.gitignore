@@ -1,0 +1,11 @@
+# LaTeX build artifacts and page previews
+handout/*.aux
+handout/*.bbl
+handout/*.blg
+handout/*.fdb_latexmk
+handout/*.fls
+handout/*.log
+handout/*.out
+handout/preview/
+build/render/*.jpg
+build/render/*.png
