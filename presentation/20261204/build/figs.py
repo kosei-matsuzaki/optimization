@@ -262,8 +262,10 @@ def rotation():
     for (alg, kind), y in curves.items():
         c = BLUE if alg == "CMA-ES" else VERM
         ax.plot(grid, y, color=c, lw=3.2, ls="-" if kind == "separable" else "--")
-    ax.text(4_300, 1e-9, "CMA-ES\n(both)", color=BLUE, fontsize=20, fontweight="bold", va="bottom")
-    ax.text(17_000, 1e-7, "DE, separable", color=VERM, fontsize=20, fontweight="bold")
+    ax.annotate("CMA-ES: both lines\noverlap", xy=(3_400, 1e-9), xytext=(22_000, 3e-9), color=BLUE,
+                fontsize=20, fontweight="bold", va="center",
+                arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=1.6))
+    ax.text(12_500, 1e-3, "DE, axis-aligned", color=VERM, fontsize=20, fontweight="bold")
     ax.text(17_000, 3e3, "DE, rotated", color=VERM, fontsize=20, fontweight="bold")
     ax.set_yscale("log"); ax.set_xlim(0, budget); ax.set_ylim(1e-10, 1e7)
     ax.set_yticks([1e-10, 1e-5, 1, 1e5]); ax.set_xticks([0, 20_000, 40_000])
@@ -432,9 +434,9 @@ def alloc_shares():
 
 def biedrzycki_bars():
     """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
-    rows = [("IDEbd + jSO", 221_912, VERM), ("all four (EA4eig)", 159_090, GRAY),
-            ("all four, no eigen crossover", 142_080, LIGHT), ("CoBiDE alone", 97_200, LIGHT)]
-    fig, ax = plt.subplots(figsize=(7.0, 3.8))
+    rows = [("2 parts (IDEbd + jSO)", 221_912, VERM), ("all 4 parts (EA4eig)", 159_090, GRAY),
+            ("1 part (CoBiDE)", 97_200, LIGHT)]
+    fig, ax = plt.subplots(figsize=(7.0, 3.0))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
         ax.text(v + 3_000, i, f"{v:,}", va="center", fontsize=22, color=DARK)
@@ -447,8 +449,8 @@ def biedrzycki_bars():
 
 def selection_bars():
     """Kerschke & Trautmann 2019: mean relative ERT (lower is better)."""
-    rows = [("single best solver (HCMA)", 30.37, GRAY), ("selector, incl. feature cost", 16.67, BLUE),
-            ("selector, without feature cost", 13.60, BLUE_SOFT)]
+    rows = [("best single algorithm", 30.37, GRAY), ("selector, sampling cost included", 16.67, BLUE),
+            ("selector, sampling cost excluded", 13.60, BLUE_SOFT)]
     fig, ax = plt.subplots(figsize=(8.6, 3.0))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
@@ -461,7 +463,7 @@ def selection_bars():
 
 def llamea_bars():
     """LLaMEA (van Stein & Bäck 2025): anytime performance on BBOB 5-D (higher is better)."""
-    rows = [("tuned CMA-ES", 0.742, BLUE), ("LLM-generated (ERADS)", 0.733, VERM),
+    rows = [("tuned CMA-ES", 0.742, BLUE), ("LLM-written (ERADS)", 0.733, VERM),
             ("CMA-ES (default)", 0.703, BLUE_SOFT), ("DE (default)", 0.628, VERM_SOFT)]
     fig, ax = plt.subplots(figsize=(7.0, 3.8))
     for i, (lab, v, c) in enumerate(rows):
@@ -471,4 +473,46 @@ def llamea_bars():
                 fontweight="bold" if i == 1 else "normal")
     ax.invert_yaxis(); ax.set_xlim(0.55, 0.78); ax.axis("off")
     fig.savefig(OUT / "llamea.png")
+    plt.close(fig)
+
+
+def aos_rules():
+    """Same credits, three selection rules: how each turns credit into shares (illustrative)."""
+    q = np.array([0.5, 0.3, 0.2])
+    K, pmin = 3, 0.1
+    pm = pmin + (1 - K * pmin) * q / q.sum()
+    pmax = 1 - (K - 1) * pmin
+    ap = np.array([pmax, pmin, pmin])                       # pursuit after convergence
+    n = np.array([40, 15, 3]); C = 0.35
+    bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
+    cols = ["#3D3D3D", "#8A8A8A", "#C4C4C4"]
+    fig, axes = plt.subplots(1, 4, figsize=(13, 4.3), gridspec_kw=dict(wspace=0.35))
+    titles = ["credit\n(input)", "probability\nmatching", "adaptive\npursuit", "bandit (UCB)"]
+    data = [q, pm, ap, None]
+    for ax, t, d in zip(axes, titles, data):
+        ax.set_title(t, fontsize=24, color=DARK, pad=8)
+        x = np.arange(3)
+        if d is not None:
+            ax.bar(x, d, color=cols, width=0.7)
+            for i, v in enumerate(d):
+                ax.text(i, v + 0.02, f"{v:.2f}", ha="center", fontsize=20, color=DARK)
+            ax.set_ylim(0, 1.0)
+        else:
+            ax.bar(x, q, color=cols, width=0.7)
+            ax.bar(x, bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.7, lw=1.5)
+            best = int(np.argmax(q + bonus))
+            ax.annotate("picked", xy=(best, q[best] + bonus[best] + 0.02), xytext=(best, 1.05),
+                        ha="center", fontsize=20, color=DARK,
+                        arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.5))
+            ax.set_ylim(0, 1.15)
+            ax.text(1.0, -0.22, "hatched: bonus for\nrarely used operators", ha="center", va="top",
+                    fontsize=19, color=GRAY, transform=ax.get_xaxis_transform())
+        ax.set_xticks(x); ax.set_xticklabels(["A", "B", "C"], fontsize=20)
+        ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
+    for ax in axes[1:3]:
+        ax.text(1.0, -0.22, "share of next trials", ha="center", va="top", fontsize=19, color=GRAY,
+                transform=ax.get_xaxis_transform())
+    axes[0].text(1.0, -0.22, "how well each did", ha="center", va="top", fontsize=19, color=GRAY,
+                 transform=axes[0].get_xaxis_transform())
+    fig.savefig(OUT / "aos_rules.png")
     plt.close(fig)

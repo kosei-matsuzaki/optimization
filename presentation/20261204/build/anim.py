@@ -51,15 +51,15 @@ def cma_vs_iso():
     along, across = R[:, 0], R[:, 1]
     x0 = -4.0 * along + 0.25 * across
     G = 26
-    runs = [("isotropic ES", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0)),
-            ("CMA-ES", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False))]
+    runs = [("round shape (no learning)", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0)),
+            ("CMA-ES (learns the shape)", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False))]
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     arts = []
     for ax, (name, _) in zip(axes, runs):
         landscape(ax, f, 4.8)
-        ax.set_title(name, fontsize=24, color=BLUE if name == "CMA-ES" else GRAY, pad=8)
-        pts = points(ax, np.zeros((1, 2)), BLUE if name == "CMA-ES" else GRAY, s=70)
-        ell = _ellipse(ax, BLUE if name == "CMA-ES" else GRAY)
+        ax.set_title(name, fontsize=24, color=BLUE if name.startswith("CMA") else GRAY, pad=8)
+        pts = points(ax, np.zeros((1, 2)), BLUE if name.startswith("CMA") else GRAY, s=70)
+        ell = _ellipse(ax, BLUE if name.startswith("CMA") else GRAY)
         trail, = ax.plot([], [], color=DARK, lw=1.4, alpha=0.5, zorder=4)
         arts.append((pts, ell, trail, []))
     lab = fig.text(0.5, 0.02, "", ha="center", fontsize=20, color=GRAY)
@@ -69,7 +69,7 @@ def cma_vs_iso():
             m, s, C, X = run[i]
             pts.set_offsets(X); _set_ellipse(ell, m, s, C)
             path.append(m); trail.set_data(*np.array(path).T)
-        lab.set_text(f"generation {i + 1}  (same start, same samples per generation)")
+        lab.set_text(f"generation {i + 1}   ·   same start, 10 points per generation")
 
     fig.subplots_adjust(0.01, 0.07, 0.99, 0.93, wspace=0.04)
     anim = FuncAnimation(fig, draw, frames=G)
