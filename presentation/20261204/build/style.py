@@ -1,0 +1,83 @@
+"""Shared visual language for every figure and animation of the 2026-12-04 deck.
+
+* Colours (Okabe–Ito, fixed meaning): ES = BLUE, DE = VERM, hybrids / neutral = GRAY.
+* Landscapes: filled contours in one cool-gray ramp (low = darker), thin white contour lines,
+  no axes, the optimum as a small dark star.
+* Points: filled, white edge. Text: Arial; maths: Computer Modern (as in the 2026-07-14 deck).
+"""
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "figs"
+OUT.mkdir(exist_ok=True)
+
+BLUE, VERM, GRAY, DARK, LIGHT = "#0072B2", "#D55E00", "#7A7A7A", "#1A1A1A", "#C8CED4"
+BLUE_SOFT, VERM_SOFT = "#9CC3DE", "#EDB48A"
+LAND = LinearSegmentedColormap.from_list("land", ["#8FA5BA", "#D5DEE7", "#F7F9FB"])
+
+plt.rcParams.update({
+    "font.family": "Arial", "font.size": 20, "mathtext.fontset": "cm",
+    "axes.linewidth": 1.2, "axes.edgecolor": GRAY, "axes.labelcolor": DARK,
+    "xtick.color": DARK, "ytick.color": DARK, "xtick.labelsize": 18, "ytick.labelsize": 18,
+    "axes.labelsize": 20, "savefig.dpi": 200, "savefig.bbox": "tight",
+    "savefig.pad_inches": 0.04,
+})
+
+
+def landscape(ax, f, lim, n_levels=14, center=(0.0, 0.0), log=True, star=True, res=400):
+    """Draw f on [-lim, lim]^2 (shifted by center) in the deck's landscape style."""
+    cx, cy = center
+    g = np.linspace(-lim, lim, res)
+    X, Y = np.meshgrid(g + cx, g + cy)
+    F = np.vectorize(lambda a, b: f(np.array([a, b])))(X, Y) if not hasattr(f, "grid") else f.grid(X, Y)
+    Z = np.log10(F - F.min() + 1e-2) if log else F
+    levels = np.linspace(Z.min(), Z.max(), n_levels)
+    ax.contourf(X, Y, Z, levels=levels, cmap=LAND)
+    ax.contour(X, Y, Z, levels=levels, colors="white", linewidths=0.9, linestyles="solid")
+    if star:
+        i = np.unravel_index(np.argmin(F), F.shape)
+        ax.plot(X[i], Y[i], marker="*", ms=20, color=DARK, mec="white", mew=1.0, zorder=4)
+    ax.set_xlim(cx - lim, cx + lim); ax.set_ylim(cy - lim, cy + lim)
+    ax.set_aspect("equal"); ax.axis("off")
+
+
+def points(ax, xy, color, s=80, alpha=1.0, z=5):
+    xy = np.atleast_2d(xy)
+    return ax.scatter(xy[:, 0], xy[:, 1], s=s, color=color, edgecolors="white",
+                      linewidths=1.3, alpha=alpha, zorder=z)
+
+
+def clean(ax):
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
+
+class Quadratic:
+    """x^T H x with vectorized grid evaluation."""
+    def __init__(self, H):
+        self.H = H
+
+    def __call__(self, x):
+        return float(x @ self.H @ x)
+
+    def grid(self, X, Y):
+        H = self.H
+        return H[0, 0] * X * X + 2 * H[0, 1] * X * Y + H[1, 1] * Y * Y
+
+
+class Rastrigin:
+    def __call__(self, x):
+        return float(10 * len(x) + np.sum(x * x - 10 * np.cos(2 * np.pi * x)))
+
+    def grid(self, X, Y):
+        return 20 + X * X + Y * Y - 10 * np.cos(2 * np.pi * X) - 10 * np.cos(2 * np.pi * Y)
+
+
+def rotated_valley(theta=35, cond=300.0):
+    th = np.deg2rad(theta)
+    R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    return Quadratic(R @ np.diag([1.0, cond]) @ R.T), R

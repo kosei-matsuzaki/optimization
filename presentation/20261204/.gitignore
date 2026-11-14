@@ -1,4 +1,7 @@
 # LaTeX build artifacts and page previews
+build/render/
+build/render/*.jpg
+build/render/*.png
 handout/*.aux
 handout/*.bbl
 handout/*.blg
@@ -7,5 +10,3 @@ handout/*.fls
 handout/*.log
 handout/*.out
 handout/preview/
-build/render/*.jpg
-build/render/*.png

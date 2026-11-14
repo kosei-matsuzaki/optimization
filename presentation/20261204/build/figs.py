@@ -1,218 +1,385 @@
-"""Slide figures for the 2026-12-04 survey deck (PNG, Arial, colour-blind-safe Okabe–Ito colours).
+"""Static figures for the 2026-12-04 deck, in the shared style of style.py.
 
-Colour meaning is fixed deck-wide: ES lineage = BLUE (#0072B2), DE lineage = VERMILLION (#D55E00),
-hybrids = GRAY. Labels are placed directly on the data instead of legends, and every text in a
-figure is >= 18 pt at the size the figure is shown on the slide.
-Fig. data for the COCO comparison comes from ../figs/data/coco_ert10d.json.
+Diagrams made of boxes and arrows are drawn natively in build_deck.py; this file draws
+everything that needs data or geometry. All text in a figure is >= 18 pt at slide size.
 """
 import json
-from pathlib import Path
 
+import cma
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.patches import Ellipse, FancyArrowPatch
 
-HERE = Path(__file__).resolve().parent
-OUT = HERE / "figs"
-OUT.mkdir(exist_ok=True)
-DATA = HERE.parent / "figs" / "data" / "coco_ert10d.json"
+from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT,
+                   clean, landscape, points, rotated_valley)
 
-BLUE, VERM, GRAY = "#0072B2", "#D55E00", "#595959"
-DARK, LIGHT, TINT = "#1A1A1A", "#BFBFBF", "#F2F2F2"
-plt.rcParams.update({
-    "font.family": "Arial", "font.size": 20, "axes.linewidth": 1.2,
-    "axes.edgecolor": GRAY, "axes.labelcolor": DARK, "xtick.color": DARK, "ytick.color": DARK,
-    "xtick.labelsize": 18, "ytick.labelsize": 18, "axes.labelsize": 20,
-    "savefig.bbox": "tight", "savefig.pad_inches": 0.05, "savefig.dpi": 220,
-    "mathtext.fontset": "custom", "mathtext.rm": "Arial", "mathtext.it": "Arial:italic",
-    "mathtext.bf": "Arial:bold",
-})
+DATA = OUT.parent.parent / "figs" / "data" / "coco_ert10d.json"
+EQ_FS, EQ_DPI = 28, 220
 
 
-def _clean(ax):
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
+def _arrow(ax, a, b, color, lw=3, ms=22, ls="-"):
+    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=ms, color=color, lw=lw,
+                                 linestyle=ls, zorder=7, shrinkA=0, shrinkB=4))
+
+
+# ── equations (Computer Modern, native size, same as the 2026-07-14 deck) ─────
+def _crop_alpha(path, dpi, pad=4):
+    from PIL import Image
+    im = Image.open(path)
+    bbox = im.getchannel("A").getbbox()
+    if bbox:
+        l, t, r, b = bbox
+        im = im.crop((max(0, l - pad), max(0, t - pad), min(im.width, r + pad),
+                      min(im.height, b + pad)))
+    im.save(path, dpi=(dpi, dpi))
 
 
 def equations():
     eqs = {
-        "eq_es": (r"$\mathbf{x}_k = \mathbf{m} + \sigma\,\mathcal{N}(\mathbf{0},\,\mathbf{C})$", BLUE),
-        "eq_de": (r"$\mathbf{v}_i = \mathbf{x}_{r_1} + F\,(\mathbf{x}_{r_2} - \mathbf{x}_{r_3})$", VERM),
-        "eq_cma": (r"$\mathbf{C} \leftarrow (1 - c_1 - c_\mu)\,\mathbf{C} \;+\; c_1\,\mathbf{p}_c \mathbf{p}_c^{\top}"
-                   r" \;+\; c_\mu \sum_{i} w_i\, \mathbf{y}_{i} \mathbf{y}_{i}^{\top}$", BLUE),
-        "eq_lehmer": (r"$\mathrm{mean}(S_F) = \sum_k w_k F_k^2 \,/\, \sum_k w_k F_k,\quad w_k \propto \Delta f_k$", VERM),
+        "eq_cma": (r"$\mathbfit{C} \leftarrow (1 - c_\mu)\,\mathbfit{C} \;+\; c_\mu \sum_{i=1}^{\mu}"
+                   r" w_i\, \mathbfit{y}_{i} \mathbfit{y}_{i}^{\top}$", BLUE),
+        "eq_lehmer": (r"$\mathrm{mean}(S_F) = \sum_k w_k F_k^2 \,/\, \sum_k w_k F_k$", VERM),
         "eq_lpsr": (r"$N = \mathrm{round}\left(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,"
                     r"\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\right)$", VERM),
     }
     for name, (tex, col) in eqs.items():
-        fig = plt.figure(figsize=(0.1, 0.1))
-        fig.text(0, 0, tex, fontsize=30, color=col)
-        fig.savefig(OUT / f"{name}.png", dpi=250, bbox_inches="tight", pad_inches=0.04,
-                    transparent=True)
+        fig = plt.figure(figsize=(12, 1.2))
+        fig.patch.set_alpha(0)
+        fig.text(0.5, 0.5, tex, ha="center", va="center", fontsize=EQ_FS, color=col)
+        dst = OUT / f"{name}.png"
+        fig.savefig(dst, dpi=EQ_DPI, transparent=True, bbox_inches=None)
         plt.close(fig)
+        _crop_alpha(dst, EQ_DPI)
 
 
-def _valley():
-    th = np.deg2rad(35)
-    R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
-    H = R @ np.diag([1.0, 30.0]) @ R.T
-    g = np.linspace(-3, 3, 300)
-    X, Y = np.meshgrid(g, g)
-    P = np.stack([X, Y], -1)
-    F = np.einsum("...i,ij,...j->...", P, H, P)
-    return R, H, X, Y, F
-
-
-def _square(ax, title):
-    ax.set_title(title, fontsize=22, color=DARK)
-    ax.set_xlim(-3, 3); ax.set_ylim(-3, 3)
-    ax.set_xticks([]); ax.set_yticks([]); ax.set_aspect("equal")
-    for s in ax.spines.values():
-        s.set_color(LIGHT)
-
-
-def ill_conditioned():
-    rng = np.random.default_rng(1)
-    R, H, X, Y, F = _valley()
-    m = np.array([-1.6, -1.3])
-    iso = m + 0.35 * rng.standard_normal((40, 2))
-    C = np.linalg.inv(H); C /= np.sqrt(np.linalg.det(C))
-    ada = m + 0.35 * rng.standard_normal((40, 2)) @ np.linalg.cholesky(C).T
-    fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.4), sharex=True, sharey=True)
-    for ax, pts, title in zip(axes, [iso, ada], ["isotropic", r"adapted  $\mathbf{C} \propto \mathbf{H}^{-1}$"]):
-        ax.contour(X, Y, F, levels=np.geomspace(0.3, 200, 9), colors=LIGHT, linewidths=1.2)
-        ax.scatter(*pts.T, s=26, color=BLUE, zorder=3)
-        ax.plot(0, 0, marker="*", color=DARK, ms=20)
-        _square(ax, title)
-    fig.savefig(OUT / "ill_conditioned.png")
+# ── introduction ─────────────────────────────────────────────────────────────
+def es_vs_de():
+    """Left: ES samples from N(m, σ²C). Right: DE adds a scaled difference to a member."""
+    f, R = rotated_valley(cond=30)
+    rng = np.random.default_rng(7)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.6))
+    ax = axes[0]
+    landscape(ax, f, 3.0)
+    m = np.array([-1.3, -1.0])
+    C = R @ np.diag([1.0, 0.12]) @ R.T
+    X = m + 0.55 * rng.standard_normal((12, 2)) @ np.linalg.cholesky(C).T
+    w, V = np.linalg.eigh(C * 0.55 ** 2)
+    ax.add_patch(Ellipse(m, 4 * np.sqrt(w[1]), 4 * np.sqrt(w[0]),
+                         angle=np.degrees(np.arctan2(V[1, 1], V[0, 1])), fill=False, ec=BLUE,
+                         lw=3.2, zorder=6))
+    points(ax, X, BLUE, s=90)
+    ax.plot(*m, "+", color=DARK, ms=20, mew=3, zorder=8)
+    ax.text(m[0] + 0.9, m[1] - 0.9, r"mean $\mathbfit{m}$", fontsize=22, color=DARK, ha="center")
+    ax.set_title("ES: sample a distribution", fontsize=24, color=BLUE, pad=10)
+    ax = axes[1]
+    landscape(ax, f, 3.0)
+    pop = rng.uniform(-2.6, 2.6, (16, 2))
+    r1, r2, r3 = np.array([-1.6, -0.7]), np.array([1.1, 1.5]), np.array([0.1, 0.9])
+    v = r1 + 0.8 * (r2 - r3)
+    keep = np.min([np.linalg.norm(pop - q, axis=1) for q in (r1, r2, r3, v)], axis=0) > 0.7
+    points(ax, pop[keep], VERM_SOFT, s=70)
+    points(ax, np.vstack([r1, r2, r3]), VERM, s=110)
+    _arrow(ax, r3, r2, DARK, lw=2.4)
+    _arrow(ax, r1, v, VERM, lw=3.4)
+    ax.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
+    for p, t, off in [(r1, r"$\mathbfit{x}_{r_1}$", (-0.15, -0.5)),
+                      (r2, r"$\mathbfit{x}_{r_2}$", (0.25, 0.15)),
+                      (r3, r"$\mathbfit{x}_{r_3}$", (0.3, -0.4)),
+                      (v, "new point", (-0.2, 0.3))]:
+        ax.text(p[0] + off[0], p[1] + off[1], t, fontsize=22, color=DARK, ha="center")
+    ax.set_title("DE: add a difference", fontsize=24, color=VERM, pad=10)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.05)
+    fig.savefig(OUT / "es_vs_de.png")
     plt.close(fig)
 
 
-def crossover_frames():
-    """Binomial crossover moves along the axes; eigen crossover moves along the valley."""
-    R, H, X, Y, F = _valley()
-    p = np.array([-1.4, -1.2])
-    fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.4), sharex=True, sharey=True)
-    for ax, title, dirs, col in [
-            (axes[0], "axis frame", [np.array([1.0, 0.0]), np.array([0.0, 1.0])], GRAY),
-            (axes[1], "eigenvector frame", [R[:, 0], R[:, 1]], VERM)]:
-        ax.contour(X, Y, F, levels=np.geomspace(0.3, 200, 9), colors=LIGHT, linewidths=1.2)
-        for d, ln in zip(dirs, [1.6, 0.6]):
-            for sgn in (1, -1):
-                ax.annotate("", xy=p + sgn * ln * d, xytext=p,
-                            arrowprops=dict(arrowstyle="-|>", color=col, lw=3, mutation_scale=20))
-        ax.plot(*p, "o", color=DARK, ms=9)
-        ax.plot(0, 0, marker="*", color=DARK, ms=20)
-        _square(ax, title)
-    fig.savefig(OUT / "crossover_frames.png")
-    plt.close(fig)
+def icons():
+    """One small picture per difficulty (C1–C4), same size and style."""
+    def new():
+        return plt.subplots(figsize=(3.2, 2.4))
 
-
-def rastrigin():
-    x = np.linspace(-5, 5, 1000)
-    f = 10 + x**2 - 10 * np.cos(2 * np.pi * x)
-    fig, ax = plt.subplots(figsize=(7.0, 4.0))
-    ax.plot(x, f, color=GRAY, lw=1.8)
-    ax.plot(x, x**2, color=BLUE, lw=3.2, ls="--")
-    ax.text(5.1, 26, "Rastrigin", color=GRAY, fontsize=20, ha="left", va="center")
-    ax.text(-2.2, -6, "global structure  x²", color=BLUE, fontsize=20, ha="center",
-            fontweight="bold")
-    ax.set_xlabel("x"); ax.set_ylabel("f(x)")
-    ax.set_ylim(-9, 42)
-    _clean(ax)
-    fig.savefig(OUT / "rastrigin.png")
-    plt.close(fig)
-
-
-def population_schedules():
-    D, budget = 10, 100_000
-    fig, ax = plt.subplots(figsize=(7.6, 4.3))
-    lam = 4 + int(3 * np.log(D)); t = 0; xs, ys = [], []
-    for L in [6000, 9000, 14000, 21000, 50000]:
-        xs += [t, min(t + L, budget)]; ys += [lam, lam]; t += L; lam *= 2
-    ax.step(xs, ys, where="post", color=BLUE, lw=3.2)
-    e = np.linspace(0, budget, 200)
-    ax.plot(e, np.round(18 * D + (4 - 18 * D) * e / budget), color=VERM, lw=3.2)
-    ax.text(57_000, 172, "IPOP: ×2 per restart", color=BLUE, fontsize=20, fontweight="bold")
-    ax.text(3_000, 192, "L-SHADE: linear reduction", color=VERM, fontsize=20, fontweight="bold")
-    ax.set_xlabel("function evaluations"); ax.set_ylabel("population size")
-    ax.set_xlim(0, budget); ax.set_ylim(0, 215)
-    ax.set_xticks(np.arange(0, budget + 1, 25_000))
-    ax.set_xticklabels(["0", "25k", "50k", "75k", "100k"])
-    _clean(ax)
-    fig.savefig(OUT / "population_schedules.png")
-    plt.close(fig)
-
-
-def problem_dependence():
-    d = json.loads(DATA.read_text())
-    algs = [("2010/IPOP-CMA-ES_ros_noiseless", BLUE, "o", -0.17),
-            ("2015/RL-SHADE-10e5_Tanabe", VERM, "s", 0.17)]
-    D = 10
-    fig, ax = plt.subplots(figsize=(12.0, 4.3))
-    groups = [(1, 5, "separable"), (6, 9, "moderate"), (10, 14, "ill-conditioned"),
-              (15, 19, "multimodal,\nglobal structure"), (20, 24, "multimodal,\nweak structure")]
-    for k, (a, b, lab) in enumerate(groups):
-        if k % 2 == 0:
-            ax.axvspan(a - 0.5, b + 0.5, color=TINT, zorder=0)
-        ax.text((a + b) / 2, 1.02, lab, ha="center", va="bottom", fontsize=18, color=GRAY,
-                transform=ax.get_xaxis_transform())
-    top = 1.2e7
-    for key, c, mk, dx in algs:
-        xs, ys, xu = [], [], []
-        for f in range(1, 25):
-            r = d[key][str(f)]
-            if np.isfinite(r["ert"]):
-                xs.append(f + dx); ys.append(r["ert"] / D)
-            else:
-                xu.append(f + dx)
-        ax.scatter(xs, ys, s=80, marker=mk, color=c, zorder=3)
-        ax.scatter(xu, [top] * len(xu), s=110, marker="x", color=c, linewidths=3, zorder=3)
-    ax.text(6.2, 1.3e2, "IPOP-CMA-ES", color=BLUE, fontsize=20, fontweight="bold")
-    ax.text(6.2, 1.4e4, "L-SHADE", color=VERM, fontsize=20, fontweight="bold")
-    ax.set_yscale("log"); ax.set_ylim(5, 4e7); ax.set_xlim(0.5, 24.5)
-    ax.set_xticks(range(1, 25)); ax.set_xticklabels([str(f) for f in range(1, 25)], fontsize=18)
-    ax.set_xlabel("BBOB function")
-    ax.set_ylabel("evaluations / D")
-    ax.text(24.75, top, "× not\n   solved", fontsize=18, va="center", ha="left", color=GRAY)
-    _clean(ax)
-    fig.savefig(OUT / "problem_dependence.png")
-    plt.close(fig)
+    fig, ax = new()
+    f, _ = rotated_valley(cond=60)
+    landscape(ax, f, 3.0)
+    fig.savefig(OUT / "icon_c1.png", transparent=True); plt.close(fig)
+    fig, ax = new()
+    for k, (lab, pos) in enumerate([("F", 0.35), ("CR", 0.8), ("N", 0.55)]):
+        y = 2 - k
+        ax.plot([0, 1], [y, y], color=LIGHT, lw=6, solid_capstyle="round")
+        ax.plot(pos, y, "o", ms=20, color=VERM if lab != "N" else DARK, mec="white", mew=2)
+        ax.text(-0.1, y, lab, ha="right", va="center", fontsize=24, color=DARK)
+    ax.set_xlim(-0.45, 1.1); ax.set_ylim(-0.5, 2.5); ax.axis("off")
+    fig.savefig(OUT / "icon_c2.png", transparent=True); plt.close(fig)
+    fig, ax = new()
+    x = np.linspace(-4.5, 4.5, 600)
+    ax.plot(x, 10 + x ** 2 - 10 * np.cos(2 * np.pi * x), color=DARK, lw=2.4)
+    ax.plot(x, x ** 2, color=BLUE, lw=2.4, ls="--")
+    ax.axis("off")
+    fig.savefig(OUT / "icon_c3.png", transparent=True); plt.close(fig)
+    fig, ax = new()
+    rng = np.random.default_rng(3)
+    win = rng.random((4, 6)) < 0.5
+    for i in range(4):
+        for j in range(6):
+            ax.add_patch(plt.Rectangle((j, -i), 0.86, 0.86, color=BLUE if win[i, j] else VERM, lw=0))
+    ax.set_xlim(-0.2, 6); ax.set_ylim(-3.3, 1.1); ax.set_aspect("equal"); ax.axis("off")
+    fig.savefig(OUT / "icon_c4.png", transparent=True); plt.close(fig)
 
 
 def timeline():
     def X(y):
         return (y - 1990) if y >= 1990 else -9 + (y - 1970) * 0.35
-    es = [(1973, "1/5 rule", 1), (1981, "self-adaptation", -1), (1994, "derandomized", 1),
-          (2001, "CMA-ES", -1), (2005, "IPOP", 1), (2009, "BIPOP", -1)]
-    hy = [(2009, "AMALGAM-SO", -1), (2017, "LSHADE-SPACMA", 1), (2018, "HSES", -1),
-          (2022, "EA4eig", -1)]
-    de = [(1997, "DE", -1), (2006, "jDE", 1), (2009, "JADE", -1), (2013, "SHADE", 1),
-          (2014, "L-SHADE", -1), (2017, "jSO", 1), (2024, "L-SRTDE", -1)]
+    es = [(1973, "1/5 rule", -1), (1981, "self-adaptation", 1), (1994, "derandomized", -1),
+          (2001, "CMA-ES", 1, "right"), (2005, "IPOP", 1), (2009, "BIPOP", 1)]
+    hy = [(2009, "AMALGAM-SO", 1, "rightend"), (2017, "LSHADE-SPACMA", -1, "rightend"),
+          (2018, "HSES", -1, "leftstart"), (2022, "EA4eig", 1)]
+    de = [(1997, "DE", -1), (2006, "jDE", -1), (2009, "JADE", 1), (2013, "SHADE", -1),
+          (2014, "L-SHADE", 1), (2017, "jSO", -1), (2024, "L-SRTDE", 1)]
     rows = [(es, 2.0, BLUE, "ES"), (hy, 1.0, GRAY, "Hybrid"), (de, 0.0, VERM, "DE")]
     fig, ax = plt.subplots(figsize=(12.5, 4.6))
     x0, x1 = X(1970) - 0.5, X(2025) + 0.5
     for items, y, c, name in rows:
-        ax.plot([x0, x1], [y, y], color=c, lw=2.4)
-        ax.text(x0 - 0.5, y, name, ha="right", va="center", fontsize=20, color=c, fontweight="bold")
-        for yr, lab, side in items:
+        ax.plot([x0, x1], [y, y], color=c, lw=2.4, solid_capstyle="round")
+        ax.text(x0 - 0.5, y, name, ha="right", va="center", fontsize=22, color=c, fontweight="bold")
+        for yr, lab, side, *ha in items:
             x = X(yr)
-            ax.plot(x, y, "o", color=c, ms=10)
-            ax.text(x, y + 0.13 * side, lab, ha="center", va="bottom" if side > 0 else "top",
-                    fontsize=18, color=c)
+            ax.plot(x, y, "o", color=c, ms=11, mec="white", mew=1.6, zorder=5)
+            ha = ha[0] if ha else "center"
+            if ha == "rightend":
+                ha = "right"; dx = 0.3
+            elif ha == "leftstart":
+                ha = "left"; dx = 0.3
+            else:
+                dx = {"center": 0, "right": 0.6, "left": -0.4}[ha]
+            ax.text(x + dx, y + 0.14 * side, lab, ha=ha, va="bottom" if side > 0 else "top",
+                    fontsize=19, color=c)
     for yr in [1970, 1980, 1990, 2000, 2010, 2020]:
         ax.text(X(yr), -0.78, str(yr), ha="center", va="top", fontsize=18, color=GRAY)
     ax.plot([x0, X(1986)], [-0.68, -0.68], color=LIGHT, lw=1.2)
     ax.plot([X(1989), x1], [-0.68, -0.68], color=LIGHT, lw=1.2)
-    kw = dict(arrowstyle="-|>", color=GRAY, lw=1.6, ls="--", mutation_scale=18)
-    ax.annotate("", xy=(X(2006) - 1.8, 0.22), xytext=(X(1981) + 1.8, 1.7),
+    ax.text((X(1986) + X(1989)) / 2, -0.68, "//", ha="center", va="center", fontsize=18, color=GRAY)
+    kw = dict(arrowstyle="-|>", color=GRAY, lw=1.8, ls="--", mutation_scale=18)
+    ax.annotate("", xy=(X(2006) - 0.25, 0.07), xytext=(X(1981) + 0.25, 1.93),
                 arrowprops=dict(**kw, connectionstyle="arc3,rad=0.15"))
-    ax.annotate("", xy=(X(2017) - 4.4, 1.3), xytext=(X(2001) + 0.8, 1.7), arrowprops=kw)
+    ax.annotate("", xy=(X(2017) - 0.25, 1.06), xytext=(X(2001) + 0.25, 1.94), arrowprops=kw)
     ax.set_xlim(x0 - 3.2, x1 + 0.3); ax.set_ylim(-1.15, 2.55)
     ax.axis("off")
     fig.savefig(OUT / "timeline.png")
     plt.close(fig)
 
 
+# ── C1 ──────────────────────────────────────────────────────────────────────
+def cma_steps():
+    """Three panels: sample → keep the best → stretch C toward their steps."""
+    f, R = rotated_valley(cond=300)
+    rng = np.random.default_rng(7)
+    m = -1.9 * R[:, 0] + 0.1 * R[:, 1]; sig = 0.75      # on the valley floor, away from the optimum
+    X = m + sig * rng.standard_normal((20, 2))
+    fx = np.array([f(x) for x in X]); best = np.argsort(fx)[:6]
+    Y = (X[best] - m) / sig
+    C1 = 0.1 * np.eye(2) + 0.9 * (Y.T @ Y) / len(Y)
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.2))
+    for k, ax in enumerate(axes):
+        landscape(ax, f, 3.0)
+        ax.set_title(["1  sample", "2  keep the best", "3  stretch C"][k], fontsize=24,
+                     color=DARK, pad=10)
+    axes[0].add_patch(Ellipse(m, 4 * sig, 4 * sig, fill=False, ec=BLUE, lw=3, zorder=6))
+    points(axes[0], X, BLUE, s=90)
+    axes[1].add_patch(Ellipse(m, 4 * sig, 4 * sig, fill=False, ec=BLUE_SOFT, lw=2.5, zorder=6))
+    points(axes[1], np.delete(X, best, 0), LIGHT, s=80)
+    for i in best:
+        _arrow(axes[1], m, X[i], BLUE, lw=2.4, ms=16)
+    points(axes[1], X[best], BLUE, s=110, z=8)
+    w, V = np.linalg.eigh(C1 * sig ** 2)
+    axes[2].add_patch(Ellipse(m, 4 * sig, 4 * sig, fill=False, ec=BLUE_SOFT, lw=2.5, ls="--",
+                              zorder=6))
+    axes[2].add_patch(Ellipse(m, 4 * np.sqrt(w[1]), 4 * np.sqrt(w[0]),
+                              angle=np.degrees(np.arctan2(V[1, 1], V[0, 1])), fill=False, ec=BLUE,
+                              lw=3.6, zorder=7))
+    for ax in axes[1:]:
+        ax.plot(*m, "+", color=DARK, ms=18, mew=3, zorder=9)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.05)
+    fig.savefig(OUT / "cma_steps.png")
+    plt.close(fig)
+
+
+def _de_run(f, D, budget, CR, seed, n=50, F=0.5):
+    rng = np.random.default_rng(seed)
+    P = rng.uniform(-5, 5, (n, D)); fit = np.array([f(x) for x in P]); nfe = n; hist = []
+    while nfe < budget:
+        for i in range(n):
+            a, b, c = rng.choice([j for j in range(n) if j != i], 3, replace=False)
+            v = P[a] + F * (P[b] - P[c])
+            mask = rng.random(D) < CR; mask[rng.integers(D)] = True
+            u = np.where(mask, v, P[i]); fu = f(u); nfe += 1
+            if fu <= fit[i]:
+                P[i], fit[i] = u, fu
+        hist.append((nfe, fit.min()))
+    return hist
+
+
+def _cma_run(f, D, budget, seed):
+    es = cma.CMAEvolutionStrategy(D * [3.0], 2.0, dict(verbose=-9, seed=seed, maxfevals=budget,
+                                                       tolfun=0, tolx=0, tolfunhist=0))
+    hist = []
+    while not es.stop() and es.countevals < budget:
+        X = es.ask(); es.tell(X, [f(np.asarray(x)) for x in X])
+        hist.append((es.countevals, es.result.fbest))
+    return hist
+
+
+def rotation():
+    """Best f vs evaluations on a separable and a rotated ellipsoid (D = 10, condition 10^4),
+    median of 5 runs. DE = rand/1/bin, F = 0.5, CR = 0.1, N = 50. Our own runs."""
+    D, budget, cond = 10, 40_000, 1e4
+    rng = np.random.default_rng(0)
+    Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
+    scales = cond ** (np.arange(D) / (D - 1))
+    sep = lambda x: float(np.sum(scales * x * x))
+    rot = lambda x: float(np.sum(scales * (Q @ x) ** 2))
+    grid = np.linspace(500, budget, 80)
+
+    def med(runs):
+        out = []
+        for h in runs:
+            e, v = np.array(h).T
+            out.append([v[max(0, np.searchsorted(e, g) - 1)] for g in grid])
+        return np.median(np.maximum(np.array(out), 1e-10), 0)
+
+    curves = {
+        ("CMA-ES", "separable"): med([_cma_run(sep, D, budget, s) for s in range(1, 6)]),
+        ("CMA-ES", "rotated"): med([_cma_run(rot, D, budget, s) for s in range(1, 6)]),
+        ("DE", "separable"): med([_de_run(sep, D, budget, 0.1, s) for s in range(1, 6)]),
+        ("DE", "rotated"): med([_de_run(rot, D, budget, 0.1, s) for s in range(1, 6)]),
+    }
+    fig, ax = plt.subplots(figsize=(8.6, 5.2))
+    for (alg, kind), y in curves.items():
+        c = BLUE if alg == "CMA-ES" else VERM
+        ax.plot(grid, y, color=c, lw=3.2, ls="-" if kind == "separable" else "--")
+    ax.text(4_300, 1e-9, "CMA-ES\n(both)", color=BLUE, fontsize=20, fontweight="bold", va="bottom")
+    ax.text(17_000, 1e-7, "DE, separable", color=VERM, fontsize=20, fontweight="bold")
+    ax.text(17_000, 3e3, "DE, rotated", color=VERM, fontsize=20, fontweight="bold")
+    ax.set_yscale("log"); ax.set_xlim(0, budget); ax.set_ylim(1e-10, 1e7)
+    ax.set_yticks([1e-10, 1e-5, 1, 1e5]); ax.set_xticks([0, 20_000, 40_000])
+    ax.set_xticklabels(["0", "20k", "40k"])
+    ax.set_xlabel("evaluations"); ax.set_ylabel("best f")
+    clean(ax)
+    fig.savefig(OUT / "rotation.png")
+    plt.close(fig)
+    return {f"{a} {k}": float(v[-1]) for (a, k), v in curves.items()}, {
+        f"{a} {k}": [float(v[i]) for i in (10, 40, 79)] for (a, k), v in curves.items()}
+
+
+def crossover_frames():
+    f, R = rotated_valley(cond=30)
+    p = np.array([-1.4, -1.2])
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 5.4))
+    for ax, title, dirs, col in [
+            (axes[0], "binomial: along the axes", [np.array([1.0, 0.0]), np.array([0.0, 1.0])], DARK),
+            (axes[1], "eigen: along the valley", [R[:, 0], R[:, 1]], VERM)]:
+        landscape(ax, f, 3.0)
+        for d, ln in zip(dirs, [1.6, 0.6]):
+            for sgn in (1, -1):
+                _arrow(ax, p, p + sgn * ln * d, col, lw=3.4)
+        ax.plot(*p, "o", color=DARK, ms=12, mec="white", mew=2, zorder=9)
+        ax.set_title(title, fontsize=24, color=col, pad=10)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.05)
+    fig.savefig(OUT / "crossover_frames.png")
+    plt.close(fig)
+
+
+# ── C3 ──────────────────────────────────────────────────────────────────────
+def restarts():
+    """IPOP vs BIPOP restarts: bar width = evaluations, bar height = population size."""
+    fig, axes = plt.subplots(2, 1, figsize=(11, 4.6), sharex=True)
+    lam0 = 10
+    x = 0
+    for k in range(5):
+        lam = lam0 * 2 ** k; L = 4 * lam
+        axes[0].bar(x, lam, width=L, align="edge", color=BLUE, ec="white", lw=2)
+        x += L
+    rng = np.random.default_rng(5)
+    x, used, k = 0, {"L": 0, "S": 0}, 0
+    while x < 620:
+        kind = "L" if used["L"] <= used["S"] else "S"
+        if kind == "L":
+            lam = lam0 * 2 ** k; k += 1
+        else:
+            lam = max(6, int(lam0 * (0.5 * 2 ** k) ** (rng.random() ** 2)))
+        L = 4 * lam
+        axes[1].bar(x, lam, width=L, align="edge", color=BLUE if kind == "L" else BLUE_SOFT,
+                    ec="white", lw=2)
+        x += L; used[kind] += L
+    for ax, name in zip(axes, ["IPOP", "BIPOP"]):
+        ax.text(-14, 30, name, ha="right", va="center", fontsize=22, color=BLUE, fontweight="bold")
+        ax.set_ylim(0, 170); ax.axis("off")
+    axes[1].set_xlim(0, 620)
+    axes[1].text(640, 120, "large", color=BLUE, fontsize=19)
+    axes[1].text(640, 40, "small", color="#4F8FBF", fontsize=19)
+    fig.subplots_adjust(0.11, 0.02, 0.92, 0.98, hspace=0.12)
+    fig.savefig(OUT / "restarts.png")
+    plt.close(fig)
+
+
+def population_schedules():
+    D, budget = 10, 100_000
+    fig, ax = plt.subplots(figsize=(8.0, 4.6))
+    lam = 4 + int(3 * np.log(D)); t = 0; xs, ys = [], []
+    for L in [6000, 9000, 14000, 21000, 50000]:
+        xs += [t, min(t + L, budget)]; ys += [lam, lam]; t += L; lam *= 2
+    ax.step(xs, ys, where="post", color=BLUE, lw=3.4)
+    e = np.linspace(0, budget, 200)
+    ax.plot(e, 18 * D + (4 - 18 * D) * e / budget, color=VERM, lw=3.4)
+    ax.text(53_000, 170, "IPOP grows", color=BLUE, fontsize=22, fontweight="bold")
+    ax.text(3_000, 192, "L-SHADE shrinks", color=VERM, fontsize=22, fontweight="bold")
+    ax.set_xlabel("evaluations"); ax.set_ylabel("population size")
+    ax.set_xlim(0, budget); ax.set_ylim(0, 215)
+    ax.set_xticks([0, 50_000, 100_000]); ax.set_xticklabels(["0", "50k", "100k"])
+    ax.set_yticks([0, 100, 200])
+    clean(ax)
+    fig.savefig(OUT / "population_schedules.png")
+    plt.close(fig)
+
+
+# ── C4 ──────────────────────────────────────────────────────────────────────
+def problem_dependence():
+    """Who is faster on each BBOB function: log10 of the ERT ratio (COCO data archive)."""
+    d = json.loads(DATA.read_text())
+    ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
+    cap = 3.2
+    fig, ax = plt.subplots(figsize=(12.5, 4.8))
+    groups = [(1, 5, "separable"), (6, 9, "moderate"), (10, 14, "ill-conditioned"),
+              (15, 19, "multimodal,\nglobal structure"), (20, 24, "multimodal,\nweak structure")]
+    for k, (a, b, lab) in enumerate(groups):
+        if k % 2 == 0:
+            ax.axvspan(a - 0.5, b + 0.5, color="#F2F4F6", zorder=0, lw=0)
+        ax.text((a + b) / 2, cap + 0.35, lab, ha="center", va="bottom", fontsize=18, color=GRAY)
+    for fn in range(1, 25):
+        a, b = ip[str(fn)]["ert"], ls[str(fn)]["ert"]
+        if not np.isfinite(a) and not np.isfinite(b):
+            ax.plot(fn, 0, "o", ms=10, mfc="white", mec=GRAY, mew=2, zorder=4)
+            continue
+        r = np.log10(b / a) if np.isfinite(a) and np.isfinite(b) else (cap if np.isfinite(a) else -cap)
+        r = float(np.clip(r, -cap, cap))
+        c = BLUE if r > 0 else VERM
+        ax.bar(fn, r, width=0.7, color=c, zorder=3)
+        if abs(r) >= cap:   # the other algorithm never reached the target
+            ax.plot(fn, r, marker="^" if r > 0 else "v", ms=14, color=c, zorder=4)
+    ax.axhline(0, color=DARK, lw=1.2)
+    ax.text(25.0, 1.8, "IPOP-CMA-ES\nfaster", color=BLUE, fontsize=20, fontweight="bold", va="center")
+    ax.text(25.0, -1.8, "L-SHADE\nfaster", color=VERM, fontsize=20, fontweight="bold", va="center")
+    ax.set_xlim(0.4, 24.6); ax.set_ylim(-cap - 0.6, cap + 1.2)
+    ax.set_xticks(range(1, 25)); ax.set_xticklabels([str(i) for i in range(1, 25)])
+    ax.set_yticks([-3, 0, 3]); ax.set_yticklabels(["1000×", "same", "1000×"])
+    ax.set_xlabel("BBOB function")
+    for s in ("top", "right", "bottom"):
+        ax.spines[s].set_visible(False)
+    ax.tick_params(axis="x", length=0)
+    fig.savefig(OUT / "problem_dependence.png")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
-    equations(); ill_conditioned(); crossover_frames(); rastrigin(); population_schedules()
-    problem_dependence(); timeline()
+    equations(); es_vs_de(); icons(); timeline(); cma_steps(); crossover_frames()
+    restarts(); population_schedules(); problem_dependence()
+    print("rotation:", rotation())

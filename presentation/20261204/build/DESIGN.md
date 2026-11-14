@@ -4,16 +4,16 @@
 
 | Rule | Value in this deck | Source |
 |---|---|---|
-| Headline is a full-sentence claim, left-aligned, at most 2 lines, same position on every slide | Arial bold 30 pt, top-left | Alley, Assertion–Evidence Instruction Set; Naegle 2021 Rule 3; Harvard slide checklist #3 |
+| Headline is a full-sentence claim, left-aligned, one line where possible, same position on every slide | Arial bold 30 pt, top-left | Alley, Assertion–Evidence Instruction Set; Naegle 2021 Rule 3; Harvard slide checklist #3 |
 | Visual evidence under the headline instead of bullet lists; short phrases only | figure / diagram / at most 4 phrases, each at most 2 lines | AE Instruction Set 5.3; Kosslyn et al. 2012 (four chunks); Mayer redundancy principle |
 | One idea per slide; nothing that is not discussed | 1 headline, at most about 6 elements | Naegle 2021 Rules 1, 4, 7 |
-| Sans-serif type with a fixed size scale | body 22 pt, secondary at least 18 pt, references 14–15 pt | AE Instruction Set (28 / 18–24 pt); Harvard #10–12; Kosslyn (at least 20 pt) |
+| Sans-serif type with a fixed size scale | 44 title / 36 part numbers / 30 headline / 22 body / 18 secondary / 14 footer, sources, references | AE Instruction Set (28 / 18–24 pt); Harvard #10–12; Kosslyn (at least 20 pt) |
 | No italics or ALL CAPS; emphasis by bold | — | Naegle Rule 7; Kosslyn (discriminability) |
 | No decoration that carries no meaning: no shadows, gradients, title rules, or edge bars | one flat tinted rounded box type, no border | Tufte, *The Cognitive Style of PowerPoint*; Rougier et al. 2014 Rule 8; Kosslyn (informative change) |
 | Colour-blind-safe colours with fixed meaning | ES = #0072B2, DE = #D55E00, hybrids = gray; text #1A1A1A / #595959 | Okabe–Ito; Wong 2011 (*Nature Methods*); Harvard #15 |
 | Contrast | text at least 4.5:1; vermillion (3.9:1) is used only bold or at 20 pt or more (large-text rule, 3:1) | WCAG 2.2 |
 | Figures redrawn for slides, with direct labels instead of legends | figure text at least 18 pt at slide size | Rougier et al. 2014 Rule 3; Mayer spatial contiguity |
-| Data source and conditions sit under the evidence at a fixed position | 16 pt, gray | Kosslyn (relevance); repo `.claude/slide_design_notes.md` Part 4 §1 |
+| Fixed vertical rhythm: evidence from 1.55", the slide's closing claim at 5.75" (22 pt, bold lead-in), sources and conditions only at 6.5" (14 pt, gray), footer at 7.0" | — | Kosslyn (relevance); repo `.claude/slide_design_notes.md` Part 4 §1 |
 | Sections marked by a repeated roadmap that highlights the current part | 4 parts, C1–C4 | AE Instruction Set Steps 2 and 4; Harvard #2 |
 | Pace | about 1 slide per minute; 22 content slides for 25 minutes | Naegle Rule 2; Harvard #1 |
 
@@ -25,3 +25,22 @@ Main sources:
 - Rougier et al., PLOS Comput Biol 2014: https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833
 - Harvard slide checklist: https://hsph.harvard.edu/research/health-communication/resources/slide-checklist/
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/
+
+Maths follows the 2026-07-14 deck. Equations are Computer-Modern mathtext images (`mathtext.fontset = "cm"`), with bold italic for vectors and matrices and italic for scalars. They are rendered at 28 pt and 220 dpi, cropped, and placed at native size, so every equation has the same type size. Maths inside figures also uses Computer Modern. Inline symbols in slide text are Arial with true superscript and subscript runs (not Unicode super/subscript glyphs).
+
+Revised after a designer review (2026-11-10). The changes were:
+
+- box heights now fit their content;
+- a fixed takeaway position, with source lines kept for sources only;
+- lineage colours are no longer used for warnings;
+- superscripts and subscripts are real runs;
+- one right-column x-position;
+- the roadmap now has fixed rows.
+
+Visual-first redesign (2026-11-10):
+
+- every slide carries one figure, animation or native diagram, and text is limited to the headline and short labels;
+- animations are GIFs made from real algorithm runs (`anim.py`): isotropic ES vs CMA-ES, CMA-ES with a small vs large population (15/100 vs 99/100 runs reach the optimum), and L-SHADE's population reduction. PowerPoint and Keynote play them; the PDF shows an informative intermediate frame (`build_deck.py --static`);
+- all figures share one visual language (`style.py`): one landscape colour ramp, white contour lines, white-edged points, no axes on landscapes, direct labels;
+- flow diagrams (SHADE loop, hybrids, two paths, decision timing, summary chain) are native PowerPoint shapes, so they stay editable.
+
