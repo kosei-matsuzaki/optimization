@@ -60,3 +60,9 @@ Figure pass (2026-11-14):
 - the ELA slide shows the samples on a landscape and one small landscape per property instead of text boxes (`ela_figs`);
 - the rotation plot labels CMA-ES next to its line instead of with a long arrow.
 - slide 2 replaces the box diagram (x → f ? → f(x)) with the function next to what an optimizer knows after 13 evaluations (`blackbox`); the budget bar below (`_budget`) colours the 13 used cells like the points they returned and marks the 7 left with "who gets them?", leading into the question of the talk.
+
+Writing pass (2026-11-15), slides, notes and handout:
+
+- no colon or semicolon lead-ins, no em dashes, no parenthetical asides in headlines, labels or figures; source lines are short sentences;
+- speaker notes and the handout use short Japanese sentences with few commas, and section or figure references are written into the sentence instead of in brackets;
+- headlines state what the slide shows rather than a general remark.
