@@ -41,11 +41,17 @@ def equations():
         "eq_lehmer": (r"$\mathrm{mean}(S_F) = \sum_k w_k F_k^2 \,/\, \sum_k w_k F_k$", VERM),
         "eq_lpsr": (r"$N = \mathrm{round}\left(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,"
                     r"\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\right)$", VERM),
+        "eq_pm": (r"$p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\sum_j q_j}$", DARK),
+        "eq_ap": (r"$P_{a^*} \leftarrow P_{a^*} + \beta\,(p_{\max} - P_{a^*})$", DARK),
+        "eq_ucb": (r"$k^* = \arg\max_k \; \hat{q}_k + C\sqrt{\dfrac{2\ln \sum_j n_j}{n_k}}$", DARK),
+        "eq_imode": (r"$p_k = \min\left(0.9,\ \max\left(0.1,\ q_k / \sum_j q_j\right)\right)$", VERM),
     }
+    small = {"eq_pm", "eq_ap", "eq_ucb"}       # the three AOS rules share one smaller size
     for name, (tex, col) in eqs.items():
-        fig = plt.figure(figsize=(12, 1.2))
+        fig = plt.figure(figsize=(12, 1.6))
         fig.patch.set_alpha(0)
-        fig.text(0.5, 0.5, tex, ha="center", va="center", fontsize=EQ_FS, color=col)
+        fig.text(0.5, 0.5, tex, ha="center", va="center", fontsize=20 if name in small else EQ_FS,
+                 color=col)
         dst = OUT / f"{name}.png"
         fig.savefig(dst, dpi=EQ_DPI, transparent=True, bbox_inches=None)
         plt.close(fig)
@@ -383,3 +389,86 @@ if __name__ == "__main__":
     equations(); es_vs_de(); icons(); timeline(); cma_steps(); crossover_frames()
     restarts(); population_schedules(); problem_dependence()
     print("rotation:", rotation())
+
+
+# ── combination / selection figures (narrowed talk) ─────────────────────────
+OP_COL = ["#EDB48A", VERM, BLUE]          # DE rand/1, DE current-to-pbest/1, Gaussian (ES-like)
+
+
+def alloc_shares():
+    """Share of each operator over the run, IMODE's rule, mean of 5 seeds (rolling 10 gens)."""
+    from alloc import run
+    D, budget = 10, 30_000
+    rng = np.random.default_rng(0)
+    Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
+    sc = 1e3 ** (np.arange(D) / (D - 1))
+    funcs = [("rotated ellipsoid", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+             ("Rastrigin", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
+    grid = np.linspace(0, budget, 120)
+    for ax, (name, f) in zip(axes, funcs):
+        S = []
+        for seed in range(1, 6):
+            h = run(f, D, budget, seed)
+            e = np.array([x[0] for x in h]); P = np.array([x[1] for x in h])
+            R = np.array([P[max(0, i - 10):i + 1].mean(0) for i in range(len(P))])
+            S.append(np.array([R[min(len(R) - 1, np.searchsorted(e, g))] for g in grid]))
+        S = np.mean(S, 0)
+        ax.stackplot(grid, S.T, colors=OP_COL, edgecolor="white", linewidth=0.8)
+        ax.set_title(name, fontsize=22, color=DARK, pad=8)
+        ax.set_xlim(0, budget); ax.set_ylim(0, 1)
+        ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels(["0", "15k", "30k"])
+        ax.set_xlabel("evaluations")
+        clean(ax)
+    axes[0].set_ylabel("share of the population")
+    axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels(["0", "50%", "100%"])
+    for y, lab, c in [(0.12, "DE rand/1", DARK), (0.5, "DE current-to-pbest/1", "white"),
+                      (0.93, "Gaussian (ES-like)", "white")]:
+        axes[0].text(1500, y, lab, color=c, fontsize=18, fontweight="bold", va="center")
+    fig.subplots_adjust(wspace=0.08)
+    fig.savefig(OUT / "alloc_shares.png")
+    plt.close(fig)
+
+
+def biedrzycki_bars():
+    """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
+    rows = [("IDEbd + jSO", 221_912, VERM), ("all four (EA4eig)", 159_090, GRAY),
+            ("all four, no eigen crossover", 142_080, LIGHT), ("CoBiDE alone", 97_200, LIGHT)]
+    fig, ax = plt.subplots(figsize=(7.0, 3.8))
+    for i, (lab, v, c) in enumerate(rows):
+        ax.barh(i, v, color=c, height=0.62)
+        ax.text(v + 3_000, i, f"{v:,}", va="center", fontsize=22, color=DARK)
+        ax.text(-4_000, i, lab, va="center", ha="right", fontsize=22,
+                color=VERM if i == 0 else DARK, fontweight="bold" if i < 2 else "normal")
+    ax.invert_yaxis(); ax.set_xlim(0, 260_000); ax.axis("off")
+    fig.savefig(OUT / "biedrzycki.png")
+    plt.close(fig)
+
+
+def selection_bars():
+    """Kerschke & Trautmann 2019: mean relative ERT (lower is better)."""
+    rows = [("single best solver (HCMA)", 30.37, GRAY), ("selector, incl. feature cost", 16.67, BLUE),
+            ("selector, without feature cost", 13.60, BLUE_SOFT)]
+    fig, ax = plt.subplots(figsize=(8.6, 3.0))
+    for i, (lab, v, c) in enumerate(rows):
+        ax.barh(i, v, color=c, height=0.62)
+        ax.text(v + 0.5, i, f"{v:.2f}", va="center", fontsize=19, color=DARK)
+        ax.text(-0.6, i, lab, va="center", ha="right", fontsize=20, color=DARK)
+    ax.invert_yaxis(); ax.set_xlim(0, 36); ax.axis("off")
+    fig.savefig(OUT / "selection.png")
+    plt.close(fig)
+
+
+def llamea_bars():
+    """LLaMEA (van Stein & Bäck 2025): anytime performance on BBOB 5-D (higher is better)."""
+    rows = [("tuned CMA-ES", 0.742, BLUE), ("LLM-generated (ERADS)", 0.733, VERM),
+            ("CMA-ES (default)", 0.703, BLUE_SOFT), ("DE (default)", 0.628, VERM_SOFT)]
+    fig, ax = plt.subplots(figsize=(7.0, 3.8))
+    for i, (lab, v, c) in enumerate(rows):
+        ax.barh(i, v - 0.55, left=0.55, color=c, height=0.62)
+        ax.text(v + 0.004, i, f"{v:.3f}", va="center", fontsize=22, color=DARK)
+        ax.text(0.545, i, lab, va="center", ha="right", fontsize=22, color=DARK,
+                fontweight="bold" if i == 1 else "normal")
+    ax.invert_yaxis(); ax.set_xlim(0.55, 0.78); ax.axis("off")
+    fig.savefig(OUT / "llamea.png")
+    plt.close(fig)
