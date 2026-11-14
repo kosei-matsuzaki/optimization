@@ -91,8 +91,11 @@ def es_vs_de():
     for p, t, off in [(r1, r"$\mathbfit{x}_{r_1}$", (-0.15, -0.5)),
                       (r2, r"$\mathbfit{x}_{r_2}$", (0.25, 0.15)),
                       (r3, r"$\mathbfit{x}_{r_3}$", (0.3, -0.4)),
-                      (v, "new point", (-0.2, 0.3))]:
+                      ]:
         ax.text(p[0] + off[0], p[1] + off[1], t, fontsize=22, color=DARK, ha="center")
+    ax.text(v[0] + 0.25, v[1] - 0.3, "new point", fontsize=22, color=VERM, ha="left", va="top")
+    ax.text((r2[0] + r3[0]) / 2 + 0.25, (r2[1] + r3[1]) / 2 - 0.15, "difference", fontsize=20,
+            color=DARK, ha="left", va="top")
     ax.set_title("DE: add a difference", fontsize=24, color=VERM, pad=10)
     fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.05)
     fig.savefig(OUT / "es_vs_de.png")
@@ -356,8 +359,8 @@ def problem_dependence():
     ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
     cap = 3.2
     fig, ax = plt.subplots(figsize=(12.5, 4.8))
-    groups = [(1, 5, "separable"), (6, 9, "moderate"), (10, 14, "ill-conditioned"),
-              (15, 19, "multimodal,\nglobal structure"), (20, 24, "multimodal,\nweak structure")]
+    groups = [(1, 5, "variables\nindependent"), (6, 9, "moderate"), (10, 14, "narrow\nvalleys"),
+              (15, 19, "many optima,\noverall trend"), (20, 24, "many optima,\nno clear trend")]
     for k, (a, b, lab) in enumerate(groups):
         if k % 2 == 0:
             ax.axvspan(a - 0.5, b + 0.5, color="#F2F4F6", zorder=0, lw=0)
@@ -404,8 +407,8 @@ def alloc_shares():
     rng = np.random.default_rng(0)
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e3 ** (np.arange(D) / (D - 1))
-    funcs = [("rotated ellipsoid", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
-             ("Rastrigin", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    funcs = [("narrow, tilted valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+             ("many local minima (Rastrigin)", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     grid = np.linspace(0, budget, 120)
     for ax, (name, f) in zip(axes, funcs):
@@ -422,10 +425,10 @@ def alloc_shares():
         ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels(["0", "15k", "30k"])
         ax.set_xlabel("evaluations")
         clean(ax)
-    axes[0].set_ylabel("share of the population")
+    axes[0].set_ylabel("share of new points")
     axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels(["0", "50%", "100%"])
-    for y, lab, c in [(0.12, "DE rand/1", DARK), (0.5, "DE current-to-pbest/1", "white"),
-                      (0.93, "Gaussian (ES-like)", "white")]:
+    for y, lab, c in [(0.12, "DE from random points", DARK), (0.5, "DE toward the best", "white"),
+                      (0.93, "Gaussian sampling (ES-like)", "white")]:
         axes[0].text(1500, y, lab, color=c, fontsize=18, fontweight="bold", va="center")
     fig.subplots_adjust(wspace=0.08)
     fig.savefig(OUT / "alloc_shares.png")
@@ -463,7 +466,7 @@ def selection_bars():
 
 def llamea_bars():
     """LLaMEA (van Stein & Bäck 2025): anytime performance on BBOB 5-D (higher is better)."""
-    rows = [("tuned CMA-ES", 0.742, BLUE), ("LLM-written (ERADS)", 0.733, VERM),
+    rows = [("tuned CMA-ES", 0.742, BLUE), ("LLM-written", 0.733, VERM),
             ("CMA-ES (default)", 0.703, BLUE_SOFT), ("DE (default)", 0.628, VERM_SOFT)]
     fig, ax = plt.subplots(figsize=(7.0, 3.8))
     for i, (lab, v, c) in enumerate(rows):
@@ -505,14 +508,26 @@ def aos_rules():
                         ha="center", fontsize=20, color=DARK,
                         arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.5))
             ax.set_ylim(0, 1.15)
-            ax.text(1.0, -0.22, "hatched: bonus for\nrarely used operators", ha="center", va="top",
-                    fontsize=19, color=GRAY, transform=ax.get_xaxis_transform())
         ax.set_xticks(x); ax.set_xticklabels(["A", "B", "C"], fontsize=20)
         ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
-    for ax in axes[1:3]:
-        ax.text(1.0, -0.22, "share of next trials", ha="center", va="top", fontsize=19, color=GRAY,
+    notes = ["how well each\noperator did", "share follows credit,\nwith a floor",
+             "most to the best,\na floor for the rest", "credit + bonus\n(hatched) for rarely\nused; pick the top"]
+    for ax, t in zip(axes, notes):
+        ax.text(1.0, -0.2, t, ha="center", va="top", fontsize=19, color=GRAY,
                 transform=ax.get_xaxis_transform())
-    axes[0].text(1.0, -0.22, "how well each did", ha="center", va="top", fontsize=19, color=GRAY,
-                 transform=axes[0].get_xaxis_transform())
     fig.savefig(OUT / "aos_rules.png")
+    plt.close(fig)
+
+
+def valleys():
+    """Two small landscapes for the rotation slide: the same valley, axis-aligned and tilted."""
+    fig, axes = plt.subplots(1, 2, figsize=(4.6, 2.5))
+    for ax, th, name in [(axes[0], 0, "axis-aligned"), (axes[1], 35, "rotated")]:
+        f, _ = rotated_valley(theta=th, cond=30)
+        landscape(ax, f, 3.0, star=False)
+        g = np.linspace(-3, 3, 200); X, Y = np.meshgrid(g, g)
+        ax.contour(X, Y, f.grid(X, Y), levels=[0.5, 2, 5], colors=GRAY, linewidths=2.2)
+        ax.set_title(name, fontsize=20, color=DARK, pad=6)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.84, wspace=0.08)
+    fig.savefig(OUT / "valleys.png")
     plt.close(fig)

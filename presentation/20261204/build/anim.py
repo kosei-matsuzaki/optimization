@@ -18,7 +18,7 @@ FPS = 4
 
 
 def _save(fig, anim, name, still):
-    anim.save(OUT / f"{name}.gif", writer=PillowWriter(fps=FPS), dpi=100)
+    anim.save(OUT / f"{name}.gif", writer=PillowWriter(fps=FPS), dpi=100 if name != "lpsr" else 140)
     still()     # the PNG (PDF export) shows an informative intermediate frame
     fig.savefig(OUT / f"{name}.png", dpi=160)
     plt.close(fig)
@@ -71,7 +71,7 @@ def cma_vs_iso():
             path.append(m); trail.set_data(*np.array(path).T)
         lab.set_text(f"generation {i + 1}   ·   same start, 10 points per generation")
 
-    fig.subplots_adjust(0.01, 0.07, 0.99, 0.93, wspace=0.04)
+    fig.subplots_adjust(0.01, 0.11, 0.99, 0.93, wspace=0.04)
     anim = FuncAnimation(fig, draw, frames=G)
     _save(fig, anim, "cma_vs_iso", lambda: draw(9))
 
@@ -130,18 +130,21 @@ def lpsr():
     nfes = np.array([n for _, n in frames])
     frames = [frames[int(np.searchsorted(nfes, m))] if m <= nfes[-1] else frames[-1]
               for m in marks] + [frames[-1]] * 6
-    fig = plt.figure(figsize=(6.6, 8.2))
-    ax = fig.add_axes([0, 0.2, 1, 0.8])
+    # sized close to its place on the slide (about 4.8 in tall), so labels stay >= 18 pt
+    fig = plt.figure(figsize=(4.9, 5.6))
+    ax = fig.add_axes([0.06, 0.3, 0.88, 0.62])
     landscape(ax, f, 5.0, n_levels=7, log=False)
-    pts = points(ax, frames[0][0], VERM, s=70, z=9)
-    bx = fig.add_axes([0.16, 0.05, 0.8, 0.12])
+    ax.set_title("many local minima (Rastrigin)", fontsize=20, color=DARK, pad=6)
+    pts = points(ax, frames[0][0], VERM, s=46, z=9)
+    bx = fig.add_axes([0.2, 0.07, 0.74, 0.15])
     e = np.linspace(0, budget, 100)
     bx.plot(e, n0 + (nmin - n0) * e / budget, color=VERM, lw=2.4)
     dot, = bx.plot([], [], "o", color=VERM, ms=11, mec="white", mew=1.5)
     bx.set_xlim(0, budget); bx.set_ylim(0, n0 * 1.1)
     bx.set_xticks([]); bx.set_yticks([0, n0])
-    bx.set_ylabel("N", rotation=0, labelpad=14)
-    bx.set_xlabel("evaluations", fontsize=18)
+    bx.tick_params(labelsize=21)
+    bx.set_ylabel("points", fontsize=21)
+    bx.set_xlabel("evaluations used", fontsize=21)
     for sp in ("top", "right"):
         bx.spines[sp].set_visible(False)
 
