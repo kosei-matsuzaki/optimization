@@ -270,21 +270,20 @@ def s_problem():
     sec("Background")
     s = content("We only see f(x), and each evaluation is expensive",
                 "対象は、式も勾配も使えず、点を渡すと値だけが返ってくる関数の最小化です。"
-                "1 回の評価に時間がかかるので、決められた評価回数でどこまで良い解に届くかで手法を比べます。")
-    y = I(2.35); h = I(1.6)
-    text(s, I(1.2), y, I(1.6), h, "x", size=48, bold=True, align=PP_ALIGN.CENTER,
+                "左が実際の関数ですが、最適化手法はこれを見られません。見えるのは右のように、評価した点での値だけで、"
+                "点と点の間がどうなっているかはわかりません。1 回の評価にシミュレーションや学習 1 回分の時間がかかるので、"
+                "決められた評価回数でどこまで良い解に届くかで手法を比べます。")
+    picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.2), h=I(4.05))
+    yb = I(5.85); n, used, pitch = 20, 13, I(0.3)
+    x0 = SW // 2 - n * pitch // 2
+    text(s, x0 - I(1.75), yb, I(1.6), I(0.32), "budget", size=T_BODY, bold=True, align=PP_ALIGN.RIGHT,
          anchor=MSO_ANCHOR.MIDDLE)
-    arrow(s, I(2.8), y + h // 2, I(4.3), y + h // 2, weight=4)
-    node(s, I(4.45), y, I(4.4), h, "f  ?", fill=INK, color=WHITE, size=48)
-    arrow(s, I(9.0), y + h // 2, I(10.5), y + h // 2, weight=4)
-    text(s, I(10.6), y, I(2.0), h, "f(x)", size=48, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    label(s, I(6.65), y + h + I(0.2), I(5.0), "no formula, no gradient", color=MUTED)
-    yb = I(5.35)
-    text(s, I(0.9), yb, I(2.4), I(0.45), "fixed budget", size=T_BODY, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    for k in range(20):
-        box(s, I(3.4) + k * I(0.42), yb, I(0.34), I(0.45), fill=INK if k < 13 else TINT)
-    label(s, I(6.65), yb + I(0.6), I(8.0), "each evaluation: a simulation or a training run, seconds to hours",
-          color=MUTED)
+    for k in range(n):
+        shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x0 + k * pitch, yb, I(0.24), I(0.32),
+              fill=RGBColor(0x3E, 0x5A, 0x75) if k < used else TINT, radius=0.04)
+    text(s, x0 + n * pitch + I(0.12), yb, I(2.6), I(0.32),
+         [[B(f"{used} of {n}"), R(" used", MUTED)]], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+    source(s, "Each evaluation can be a simulation or a training run: seconds to hours.  No formula, no gradient.")
 
 
 def s_dependence():

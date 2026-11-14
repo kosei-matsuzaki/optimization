@@ -59,3 +59,4 @@ Figure pass (2026-11-14):
 - the three text-only card slides (fixed split, success rules, summary) now carry one pictogram per card, drawn in `figs.py` (`card_icons`, `signal_icons`) in the deck's colours; the summary icons repeat the picture each signal had earlier (share plot, samples on a landscape, rule above optimizer, code);
 - the ELA slide shows the samples on a landscape and one small landscape per property instead of text boxes (`ela_figs`);
 - the rotation plot labels CMA-ES next to its line instead of with a long arrow.
+- slide 2 replaces the box diagram (x → f ? → f(x)) with the function next to what an optimizer knows after 13 evaluations (`blackbox`); the budget bar below has 13 of 20 cells filled in the same colour as the points.

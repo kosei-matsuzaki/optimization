@@ -659,3 +659,48 @@ def ela_figs():
         fig, ax = plt.subplots(figsize=(1.2, 1.2)); fig.subplots_adjust(0, 0, 1, 1)
         landscape(ax, f, lim, n_levels=6, log=log, star=False)
         fig.savefig(OUT / f"{name}.png", bbox_inches=None, pad_inches=0); plt.close(fig)
+
+
+def blackbox():
+    """Slide 2: the function as it is, and what an optimizer knows after a few evaluations."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.patches import Rectangle
+
+    class Trend:                     # many local minima on one overall bowl, minimum off-centre
+        c = np.array([0.9, -0.6])
+
+        def __call__(self, x):
+            return self.grid(x[0], x[1])
+
+        def grid(self, X, Y):
+            X, Y = X - self.c[0], Y - self.c[1]
+            return 0.35 * (X * X + Y * Y) + 2.2 * (2 - np.cos(1.9 * X) - np.cos(1.9 * Y))
+    f = Trend()
+    lim = 4.0
+    rng = np.random.default_rng(8)
+    P = rng.uniform(-3.6, 3.6, (13, 2))
+    v = np.array([f(p) for p in P])
+    dots = LinearSegmentedColormap.from_list("dots", ["#22384D", "#5F7D99", "#C6D3DF"])
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 5.0))
+    ax = axes[0]
+    landscape(ax, f, lim, n_levels=10, log=False)
+    ax.scatter(P[:, 0], P[:, 1], s=70, fc="none", ec="white", lw=2.0, zorder=6)
+    ax.set_title("the function (never seen)", fontsize=22, color=GRAY, pad=10)
+    ax = axes[1]
+    ax.add_patch(Rectangle((-lim, -lim), 2 * lim, 2 * lim, fc="#F7F9FB", ec=LIGHT, lw=1.5))
+    ax.scatter(P[:, 0], P[:, 1], s=170, c=v, cmap=dots, vmin=v.min(), vmax=v.max(),
+               edgecolors="white", linewidths=1.5, zorder=5)
+    for i, col in [(int(np.argmin(v)), DARK), (int(np.argmax(v)), GRAY)]:   # best and worst value found
+        ax.scatter(*P[i], s=520, fc="none", ec=col, lw=2.2, zorder=6)
+        ax.text(P[i, 0], P[i, 1] + 0.5, f"f = {v[i]:.1f}", fontsize=21, color=col, ha="center",
+                va="bottom", fontweight="bold")
+    ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
+    ax.set_title("what the optimizer knows", fontsize=22, color=DARK, pad=10)
+    ax.text(0, -lim - 0.35, "13 numbers, nothing in between", fontsize=20, color=GRAY,
+            ha="center", va="top")
+    fig.subplots_adjust(0.01, 0.08, 0.99, 0.9, wspace=0.28)
+    fig.add_artist(FancyArrowPatch((0.475, 0.5), (0.535, 0.5), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=26, color=DARK, lw=3))
+    fig.text(0.505, 0.57, "evaluate", ha="center", va="bottom", fontsize=19, color=GRAY)
+    fig.savefig(OUT / "blackbox.png")
+    plt.close(fig)
