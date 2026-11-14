@@ -52,3 +52,10 @@ Slide-by-slide review (2026-11-14):
 - plainer words: "trials" and "children" became "new points", "strategies" became "operators", crossover rate is defined where it first appears, BBOB groups are named by what they look like ("narrow valleys", "many optima"), and operator names in the share plot are described ("DE toward the best");
 - figures: the DE panel names the difference vector and moves "new point" off the optimum; the AOS figure says what each rule does instead of repeating "share of next trials"; the rotation slide shows small axis-aligned and rotated valleys; the L-SHADE animation is drawn near its slide size so its labels stay readable; the CMA-ES animation caption no longer overlaps the panels;
 - headlines claim only what the slide shows (e.g. "Shares shift with the problem" instead of "follow what works"), and slides 13, 16 and 18 were relaid so nothing wraps or overlaps.
+
+Figure pass (2026-11-14):
+
+- landscapes use a darker four-step ramp (`style.LAND`), so valleys and contour lines stay visible on a projector; the L-SHADE animation dims its busy Rastrigin background with a white veil so the points stand out;
+- the three text-only card slides (fixed split, success rules, summary) now carry one pictogram per card, drawn in `figs.py` (`card_icons`, `signal_icons`) in the deck's colours; the summary icons repeat the picture each signal had earlier (share plot, samples on a landscape, rule above optimizer, code);
+- the ELA slide shows the samples on a landscape and one small landscape per property instead of text boxes (`ela_figs`);
+- the rotation plot labels CMA-ES next to its line instead of with a long arrow.

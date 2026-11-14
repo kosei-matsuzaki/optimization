@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Ellipse, FancyArrowPatch
 
-from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT,
+from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT, Quadratic, Rastrigin,
                    clean, landscape, points, rotated_valley)
 
 DATA = OUT.parent.parent / "figs" / "data" / "coco_ert10d.json"
@@ -265,9 +265,7 @@ def rotation():
     for (alg, kind), y in curves.items():
         c = BLUE if alg == "CMA-ES" else VERM
         ax.plot(grid, y, color=c, lw=3.2, ls="-" if kind == "separable" else "--")
-    ax.annotate("CMA-ES: both lines\noverlap", xy=(3_400, 1e-9), xytext=(22_000, 3e-9), color=BLUE,
-                fontsize=20, fontweight="bold", va="center",
-                arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=1.6))
+    ax.text(4_200, 1.5e-8, "CMA-ES\n(both lines)", color=BLUE, fontsize=20, fontweight="bold", va="center")
     ax.text(12_500, 1e-3, "DE, axis-aligned", color=VERM, fontsize=20, fontweight="bold")
     ax.text(17_000, 3e3, "DE, rotated", color=VERM, fontsize=20, fontweight="bold")
     ax.set_yscale("log"); ax.set_xlim(0, budget); ax.set_ylim(1e-10, 1e7)
@@ -531,3 +529,133 @@ def valleys():
     fig.subplots_adjust(0.01, 0.01, 0.99, 0.84, wspace=0.08)
     fig.savefig(OUT / "valleys.png")
     plt.close(fig)
+
+
+# ── pictograms for text cards (same size, same style; native boxes hold the words) ──
+ICON = (2.0, 1.25)          # inches; placed at about this size on the slide
+
+
+def _icon_ax():
+    fig, ax = plt.subplots(figsize=ICON)
+    fig.subplots_adjust(0, 0, 1, 1)
+    ax.set_xlim(0, 2.0); ax.set_ylim(0, 1.25); ax.set_aspect("equal"); ax.axis("off")
+    return fig, ax
+
+
+def _save_icon(fig, name):
+    fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None, pad_inches=0)
+    plt.close(fig)
+
+
+def card_icons():
+    from matplotlib.patches import FancyBboxPatch, Wedge, Circle
+    # CoDE: one parent, three new points, the best one kept
+    fig, ax = _icon_ax()
+    p = np.array([0.3, 0.62])
+    kids = [np.array([1.45, 1.02]), np.array([1.6, 0.62]), np.array([1.45, 0.22])]
+    for k in kids:
+        _arrow(ax, p, k, GRAY, lw=2.2, ms=14)
+    ax.plot(*p, "o", ms=16, color=DARK, mec="white", mew=1.5, zorder=8)
+    for i, k in enumerate(kids):
+        ax.plot(*k, "o", ms=15, color=VERM if i == 1 else VERM_SOFT, mec="white", mew=1.5, zorder=8)
+    ax.add_patch(Circle(kids[1], 0.17, fill=False, ec=VERM, lw=2.4, zorder=9))
+    _save_icon(fig, "icon_code")
+    # PAP: two separate populations, good points copied between them
+    fig, ax = _icon_ax()
+    rng = np.random.default_rng(2)
+    for cx, col in [(0.42, BLUE), (1.58, VERM)]:
+        ax.add_patch(FancyBboxPatch((cx - 0.36, 0.2), 0.72, 0.85, boxstyle="round,pad=0,rounding_size=0.12",
+                                    fc="white", ec=col, lw=2.2))
+        pts = np.c_[cx + rng.uniform(-0.24, 0.24, 6), rng.uniform(0.33, 0.92, 6)]
+        points(ax, pts, col, s=55, z=8)
+    _arrow(ax, (0.82, 0.78), (1.18, 0.78), DARK, lw=2.2, ms=14)
+    _arrow(ax, (1.18, 0.47), (0.82, 0.47), DARK, lw=2.2, ms=14)
+    _save_icon(fig, "icon_pap")
+    # HSES: three stages in a fixed order
+    fig, ax = _icon_ax()
+    for x0, w, col in [(0.05, 0.5, LIGHT), (0.6, 0.8, BLUE), (1.45, 0.5, LIGHT)]:
+        ax.add_patch(FancyBboxPatch((x0, 0.45), w, 0.4, boxstyle="round,pad=0,rounding_size=0.08",
+                                    fc=col, ec="none"))
+    _arrow(ax, (0.05, 0.22), (1.95, 0.22), GRAY, lw=2.0, ms=13)
+    _save_icon(fig, "icon_hses")
+    # SaDE: roulette over 4 DE operators, slices sized by success
+    fig, ax = _icon_ax()
+    shares = [0.45, 0.25, 0.18, 0.12]
+    cols = [VERM, "#E38A4F", VERM_SOFT, "#F6D8C2"]
+    a0 = 90
+    for sh, c in zip(shares, cols):
+        ax.add_patch(Wedge((1.0, 0.6), 0.55, a0 - 360 * sh, a0, fc=c, ec="white", lw=2))
+        a0 -= 360 * sh
+    ax.add_patch(plt.Polygon([[1.0, 1.08], [0.9, 1.24], [1.1, 1.24]], color=DARK, zorder=9))
+    _save_icon(fig, "icon_sade")
+    # AMALGAM-SO: several algorithms' points in one population
+    fig, ax = _icon_ax()
+    ax.add_patch(FancyBboxPatch((0.25, 0.1), 1.5, 1.05, boxstyle="round,pad=0,rounding_size=0.15",
+                                fc="white", ec=GRAY, lw=2.2))
+    rng = np.random.default_rng(5)
+    for col, n in [(BLUE, 7), (VERM, 5), (GRAY, 3)]:
+        points(ax, np.c_[rng.uniform(0.4, 1.6, n), rng.uniform(0.25, 1.0, n)], col, s=55, z=8)
+    _save_icon(fig, "icon_amalgam")
+    # MOS: DE and CMA-ES take turns; the share moves interval by interval
+    fig, ax = _icon_ax()
+    sh = [0.5, 0.6, 0.72, 0.8, 0.85]
+    for i, v in enumerate(sh):
+        x0 = 0.12 + i * 0.36
+        ax.add_patch(plt.Rectangle((x0, 0.15), 0.3, 1.0 * v, color=VERM, lw=0))
+        ax.add_patch(plt.Rectangle((x0, 0.15 + 1.0 * v), 0.3, 1.0 * (1 - v), color=BLUE, lw=0))
+    _save_icon(fig, "icon_mos")
+
+
+def signal_icons():
+    """One picture per signal on the summary slide, echoing the slide where it was introduced."""
+    from matplotlib.patches import FancyBboxPatch
+    # recent success: shares over time (as on the IMODE slide)
+    fig, ax = _icon_ax()
+    t = np.linspace(0.05, 1.95, 60)
+    rng = np.random.default_rng(1)
+    a = 0.3 + 0.08 * np.sin(5 * t) + 0.03 * rng.standard_normal(60)
+    b = 0.45 + 0.06 * np.cos(4 * t)
+    ax.stackplot(t, 1.15 * a, 1.15 * b, 1.15 * (1 - a - b), colors=[VERM_SOFT, VERM, BLUE],
+                 baseline="zero", edgecolor="white", linewidth=0.6)
+    _save_icon(fig, "sig_success")
+    # problem features: random samples on a landscape
+    fig, ax = plt.subplots(figsize=ICON); fig.subplots_adjust(0, 0, 1, 1)
+    f, _ = rotated_valley(cond=8)
+    landscape(ax, f, 4.8, star=False)
+    ax.set_aspect("auto"); ax.set_ylim(-3.0, 3.0)        # 9.6 x 6 matches the 2.0 x 1.25 in icon
+    points(ax, np.random.default_rng(3).uniform([-4.6, -2.8], [4.6, 2.8], (16, 2)), DARK, s=30, z=8)
+    _save_icon(fig, "sig_features")
+    # learned rule: a rule box above the optimizer, trained offline
+    fig, ax = _icon_ax()
+    ax.add_patch(FancyBboxPatch((0.45, 0.78), 1.1, 0.36, boxstyle="round,pad=0,rounding_size=0.08", fc=DARK, ec="none"))
+    ax.add_patch(FancyBboxPatch((0.45, 0.1), 1.1, 0.36, boxstyle="round,pad=0,rounding_size=0.08", fc=VERM_SOFT, ec="none"))
+    _arrow(ax, (0.8, 0.76), (0.8, 0.48), DARK, lw=2.2, ms=13)
+    _arrow(ax, (1.2, 0.48), (1.2, 0.76), DARK, lw=2.2, ms=13)
+    _save_icon(fig, "sig_learned")
+    # LLM-written code: lines of code
+    fig, ax = _icon_ax()
+    for i, (ind, ln) in enumerate([(0, 1.2), (0.2, 1.0), (0.4, 0.8), (0.4, 1.1), (0.2, 0.6), (0, 0.9)]):
+        y = 1.08 - i * 0.18
+        ax.plot([0.3 + ind, 0.3 + ind + ln], [y, y], color=GRAY if i % 3 else DARK, lw=6, solid_capstyle="round")
+    _save_icon(fig, "sig_llm")
+
+
+def ela_figs():
+    """ELA slide: random samples on an unknown landscape, and one small landscape per property."""
+    class Trend:                     # many local minima on top of one overall bowl
+        def __call__(self, x):
+            return float(0.4 * (x @ x) + 3 * (2 - np.cos(2.2 * x[0]) - np.cos(2.2 * x[1])))
+
+        def grid(self, X, Y):
+            return 0.4 * (X * X + Y * Y) + 3 * (2 - np.cos(2.2 * X) - np.cos(2.2 * Y))
+    fig, ax = plt.subplots(figsize=(3.0, 3.0)); fig.subplots_adjust(0, 0, 1, 1)
+    landscape(ax, Trend(), 4.0, log=False, star=False)
+    points(ax, np.random.default_rng(11).uniform(-3.8, 3.8, (40, 2)), DARK, s=46, z=8)
+    fig.savefig(OUT / "ela_samples.png", bbox_inches=None, pad_inches=0); plt.close(fig)
+    sph = Quadratic(np.eye(2))
+    sep, _ = rotated_valley(theta=0, cond=8)
+    for name, f, lim, log in [("ela_multi", Trend(), 3.0, False), ("ela_bowl", sph, 3.0, False),
+                              ("ela_sep", sep, 3.0, False)]:
+        fig, ax = plt.subplots(figsize=(1.2, 1.2)); fig.subplots_adjust(0, 0, 1, 1)
+        landscape(ax, f, lim, n_levels=6, log=log, star=False)
+        fig.savefig(OUT / f"{name}.png", bbox_inches=None, pad_inches=0); plt.close(fig)

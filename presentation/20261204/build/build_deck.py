@@ -191,6 +191,14 @@ def eq(s, name, cx, cy):
     return pic
 
 
+def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
+    """Tinted card with a pictogram centred at the top and text below it."""
+    box(s, x, top, w, h, fill=TINT)
+    pic = picture_centered(s, icon, x + w // 2, top + I(0.25), w=icon_w)
+    ty = pic.top + pic.height + I(0.2)
+    text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
+
+
 # ── chrome ─────────────────────────────────────────────────────────────────
 def nav(s, current):
     """Table of contents across the top; the current section is bold and marked below."""
@@ -401,17 +409,18 @@ def s_fixed():
                 "最も単純なのは配分を固定する方法です。CoDE は 3 つの戦略で 1 つずつ試行点を作って最良を使い、学習を持ちません。"
                 "PAP は手法ごとに部分集団と予算を事前に割り当て、良い個体を移住させます。"
                 "HSES は変数ごとの探索、CMA-ES、変数ごとの探索という段階を順に行い、CEC 2018 で 1 位でした。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T + I(0.1); h = I(3.75)
-    cards = [("CoDE", "2011", "3 DE operators each make a point; keep the best", "3 evaluations per new point"),
-             ("PAP", "2010", "each algorithm gets its own population and budget", "good points are copied between them"),
-             ("HSES", "CEC 2018, 1st", "one variable at a time → CMA-ES → one at a time again", "the order of stages is fixed")]
-    for k, (nm, tag, what, note) in enumerate(cards):
-        x = MX + k * (w + I(0.4))
-        box(s, x, top, w, h, fill=TINT)
-        text(s, x + I(0.3), top + I(0.3), w - I(0.6), h - I(0.6), [
-            [B(nm, size=T_HEAD)], {"runs": [R(tag, MUTED, size=T_SEC)], "gap": 2},
-            {"runs": [R(what)], "gap": 22},
-            {"runs": [R(note, MUTED, size=T_SEC)], "gap": 22}])
+    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
+    cards = [("CoDE", "2011", "icon_code.png", "3 DE operators each make a point; keep the best",
+              "3 evaluations per new point"),
+             ("PAP", "2010", "icon_pap.png", "each algorithm has its own population and budget",
+              "good points are copied between them"),
+             ("HSES", "CEC 2018, 1st", "icon_hses.png", "one variable at a time → CMA-ES → one at a time",
+              "the order of stages is fixed")]
+    for k, (nm, tag, icon, what, note) in enumerate(cards):
+        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
+            [B(nm), R("   " + tag, MUTED, size=T_SEC)],
+            {"runs": [R(what, size=T_SEC)], "gap": 8},
+            {"runs": [R(note, MUTED, size=T_SEC)], "gap": 8}])
     takeaway(s, "Nothing is learned during the run: the split is the designer's guess")
 
 
@@ -419,17 +428,18 @@ def s_success():
     s = content("First idea: give more to whoever succeeded",
                 "配分を実行中に変える最初の系統は、成功した演算子に多く配るものです。SaDE は直近の成功率に比例した確率のルーレットで戦略を選び、"
                 "AMALGAM-SO は生き残った子の割合で、MOS は区間ごとの改善量で取り分を動かします。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T + I(0.1); h = I(3.75)
-    cards = [("SaDE", "2009", "4 DE operators", "picked at random, weighted by recent success rate"),
-             ("AMALGAM-SO", "2009", "several algorithms in one population", "share set by how many of its new points survive"),
-             ("MOS", "2010", "DE and CMA-ES take turns", "share moves toward the one that improved more")]
-    for k, (nm, yr, what, rule) in enumerate(cards):
-        x = MX + k * (w + I(0.4))
-        box(s, x, top, w, h, fill=TINT)
-        text(s, x + I(0.3), top + I(0.3), w - I(0.6), h - I(0.6), [
-            [B(nm, size=T_HEAD)], {"runs": [R(yr, MUTED, size=T_SEC)], "gap": 2},
-            {"runs": [R(what)], "gap": 22},
-            {"runs": [B("rule  ", size=T_SEC), R(rule, size=T_SEC)], "gap": 18}])
+    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
+    cards = [("SaDE", "2009", "icon_sade.png", "4 DE operators, picked at random",
+              "weights follow each one's recent success rate"),
+             ("AMALGAM-SO", "2009", "icon_amalgam.png", "several algorithms in one population",
+              "share follows how many of its new points survive"),
+             ("MOS", "2010", "icon_mos.png", "DE and CMA-ES take turns",
+              "share moves toward the one that improved more")]
+    for k, (nm, yr, icon, what, rule) in enumerate(cards):
+        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
+            [B(nm), R("   " + yr, MUTED, size=T_SEC)],
+            {"runs": [R(what, size=T_SEC)], "gap": 8},
+            {"runs": [R(rule, MUTED, size=T_SEC)], "gap": 8}])
     takeaway(s, "What differs is the rule that turns success into shares")
 
 
@@ -529,16 +539,20 @@ def s_ela():
     s = content("Landscape analysis turns a few samples into features",
                 "成功の履歴ではなく、問題の特徴で選ぶ方向です。ELA は 50D 点ほどのサンプルから、値の分布、2 次モデルへの当てはまり、"
                 "凸性、局所探索の結果などの特徴量を計算し、多峰性や変数分離性を推定します。")
-    y = BODY_T + I(0.9)
-    node(s, MX, y, I(2.5), I(1.4), "about 50 × D\nrandom points")
-    arrow(s, MX + I(2.55), y + I(0.7), I(3.75), y + I(0.7))
+    cy = BODY_T + I(1.45)
+    picture(s, "ela_samples.png", MX, BODY_T + I(0.1), w=I(2.6))
+    label(s, MX + I(1.3), BODY_T + I(2.8), I(3.4), "about 50 × D random points", size=T_SEC, color=MUTED)
+    arrow(s, MX + I(2.7), cy, I(3.75), cy)
     groups = ["spread of the f values", "fit of a quadratic model", "convexity checks",
               "short local searches"]
     for k, g in enumerate(groups):
-        node(s, I(3.85), BODY_T + I(0.3) + k * I(0.68), I(3.4), I(0.56), g, fill=TINT, size=T_SEC, bold=False)
-    arrow(s, I(7.35), y + I(0.7), I(8.55), y + I(0.7))
-    node(s, I(8.65), y - I(0.4), I(4.0), I(2.2), "many local optima?\none big bowl?\nvariables independent?",
-         fill=WHITE, line=INK, size=T_BODY)
+        node(s, I(3.85), BODY_T + I(0.2) + k * I(0.68), I(3.4), I(0.56), g, fill=TINT, size=T_SEC, bold=False)
+    arrow(s, I(7.35), cy, I(8.25), cy)
+    for k, (icon, q) in enumerate([("ela_multi.png", "many local optima?"), ("ela_bowl.png", "one big bowl?"),
+                                   ("ela_sep.png", "variables independent?")]):
+        y = BODY_T + I(0.1) + k * I(0.98)
+        picture(s, icon, I(8.4), y, w=I(0.85))
+        text(s, I(9.45), y, SW - MX - I(9.45), I(0.85), q, anchor=MSO_ANCHOR.MIDDLE)
     takeaway(s, [B("Next: "), R("a model trained on known problems maps the features to the algorithm to run")])
     source(s, "ELA (exploratory landscape analysis): Mersmann et al. 2011;  300+ features in flacco / pflacco;  "
               "D = number of variables")
@@ -653,18 +667,16 @@ def s_compare():
                 "手がかりごとに見えるものが違います。成功の履歴は追加の評価が要らず段階に追従できるが短期的で雑音を含む。"
                 "特徴量は問題の構造を見るが計算に評価を使い、訓練分布の外では保証がない。学習した方策は両方を取り込めるが訓練コストが大きく、"
                 "まだ人手の手法を明確には上回っていない。LLM の生成は設計対象を広げるが、中身が既存手法の組み替えであることが多い。")
-    cols = [("recent success", "free; adapts as the search moves on", "short-term and noisy"),
-            ("problem features", "sees the problem's shape", "costs samples; may fail on unseen problem types"),
-            ("learned rule", "can use both signals", "costly to train; not yet ahead"),
-            ("LLM-written code", "redesigns the whole method", "often recombines known methods")]
-    w = (CW - 3 * I(0.3)) / 4; top = BODY_T + I(0.1); h = I(4.1)
-    for k, (nm, pro, con) in enumerate(cols):
-        x = MX + k * (w + I(0.3))
-        box(s, x, top, w, h, fill=TINT)
-        text(s, x + I(0.25), top + I(0.25), w - I(0.5), h - I(0.5), [
-            [B(nm)],
-            {"runs": [B("+  ", BLUE)] + [R(pro)], "gap": 20},
-            {"runs": [B("−  ", VERM)] + [R(con)], "gap": 16}])
+    cols = [("recent\nsuccess", "sig_success.png", "free; adapts as the search moves on", "short-term and noisy"),
+            ("problem\nfeatures", "sig_features.png", "sees the problem's shape", "costs samples; may fail on new kinds of problem"),
+            ("learned\nrule", "sig_learned.png", "can use both signals", "costly to train; not yet ahead"),
+            ("LLM-written\ncode", "sig_llm.png", "redesigns the whole method", "often recombines known methods")]
+    w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(4.6)
+    for k, (nm, icon, pro, con) in enumerate(cols):
+        card(s, MX + k * (w + I(0.3)), top, w, h, icon, [
+            *[{"runs": [B(ln)], "gap": 0} for ln in nm.split("\n")],
+            {"runs": [B("+  ", BLUE, size=T_SEC)] + [R(pro, size=T_SEC)], "gap": 12},
+            {"runs": [B("−  ", VERM, size=T_SEC)] + [R(con, size=T_SEC)], "gap": 10}], icon_w=I(2.1))
 
 
 def s_open():

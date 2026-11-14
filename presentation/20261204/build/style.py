@@ -17,7 +17,7 @@ OUT.mkdir(exist_ok=True)
 
 BLUE, VERM, GRAY, DARK, LIGHT = "#0072B2", "#D55E00", "#7A7A7A", "#1A1A1A", "#C8CED4"
 BLUE_SOFT, VERM_SOFT = "#9CC3DE", "#EDB48A"
-LAND = LinearSegmentedColormap.from_list("land", ["#8FA5BA", "#D5DEE7", "#F7F9FB"])
+LAND = LinearSegmentedColormap.from_list("land", ["#4A6A88", "#8DA5BC", "#C6D3DF", "#EDF1F5"])
 
 plt.rcParams.update({
     "font.family": "Arial", "font.size": 20, "mathtext.fontset": "cm",

@@ -135,7 +135,8 @@ def lpsr():
     ax = fig.add_axes([0.06, 0.3, 0.88, 0.62])
     landscape(ax, f, 5.0, n_levels=7, log=False)
     ax.set_title("many local minima (Rastrigin)", fontsize=20, color=DARK, pad=6)
-    pts = points(ax, frames[0][0], VERM, s=46, z=9)
+    ax.add_patch(plt.Rectangle((-5, -5), 10, 10, color="white", alpha=0.45, zorder=5))   # quiet background
+    pts = points(ax, frames[0][0], VERM, s=60, z=9)
     bx = fig.add_axes([0.2, 0.07, 0.74, 0.15])
     e = np.linspace(0, budget, 100)
     bx.plot(e, n0 + (nmin - n0) * e / budget, color=VERM, lw=2.4)
