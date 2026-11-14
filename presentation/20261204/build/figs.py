@@ -702,5 +702,35 @@ def blackbox():
     fig.add_artist(FancyArrowPatch((0.475, 0.5), (0.535, 0.5), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=26, color=DARK, lw=3))
     fig.text(0.505, 0.57, "evaluate", ha="center", va="bottom", fontsize=19, color=GRAY)
-    fig.savefig(OUT / "blackbox.png")
+    fig.savefig(OUT / "blackbox.png", transparent=True)
+    plt.close(fig)
+    _budget(v, dots)
+
+
+def _budget(v, cmap, n=20):
+    """The budget as cells: the used ones take the colour of the value they returned (same order
+    and colours as the points of `blackbox`), the rest are still to be given out."""
+    used = len(v)
+    fig, ax = plt.subplots(figsize=(9.6, 1.25))
+    fig.subplots_adjust(0, 0, 1, 1)
+    w, gap = 0.36, 0.08
+    x0 = 1.55
+    ax.text(x0 - 0.2, 0.62, "budget", fontsize=22, fontweight="bold", color=DARK, ha="right", va="center")
+    norm = (v - v.min()) / (v.max() - v.min())
+    for k in range(n):
+        x = x0 + k * (w + gap)
+        if k < used:
+            ax.add_patch(plt.Rectangle((x, 0.42), w, 0.4, fc=cmap(norm[k]), ec="white", lw=1.5))
+        else:
+            ax.add_patch(plt.Rectangle((x, 0.42), w, 0.4, fc="white", ec=GRAY, lw=1.5, ls=(0, (3, 2))))
+
+    def bracket(k0, k1, label, col, bold=False):
+        xa, xb = x0 + k0 * (w + gap), x0 + k1 * (w + gap) - gap
+        ax.plot([xa, xa, xb, xb], [0.33, 0.27, 0.27, 0.33], color=col, lw=1.8)
+        ax.text((xa + xb) / 2, 0.2, label, fontsize=19, color=col, ha="center", va="top",
+                fontweight="bold" if bold else "normal")
+    bracket(0, used, f"{used} used", GRAY)
+    bracket(used, n, f"{n - used} left: who gets them?", DARK, bold=True)
+    ax.set_xlim(0, x0 + n * (w + gap) + 0.1); ax.set_ylim(-0.12, 0.9); ax.axis("off")
+    fig.savefig(OUT / "budget.png", bbox_inches="tight", pad_inches=0.02, transparent=True)
     plt.close(fig)

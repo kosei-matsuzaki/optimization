@@ -272,17 +272,10 @@ def s_problem():
                 "対象は、式も勾配も使えず、点を渡すと値だけが返ってくる関数の最小化です。"
                 "左が実際の関数ですが、最適化手法はこれを見られません。見えるのは右のように、評価した点での値だけで、"
                 "点と点の間がどうなっているかはわかりません。1 回の評価にシミュレーションや学習 1 回分の時間がかかるので、"
-                "決められた評価回数でどこまで良い解に届くかで手法を比べます。")
-    picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.2), h=I(4.05))
-    yb = I(5.85); n, used, pitch = 20, 13, I(0.3)
-    x0 = SW // 2 - n * pitch // 2
-    text(s, x0 - I(1.75), yb, I(1.6), I(0.32), "budget", size=T_BODY, bold=True, align=PP_ALIGN.RIGHT,
-         anchor=MSO_ANCHOR.MIDDLE)
-    for k in range(n):
-        shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x0 + k * pitch, yb, I(0.24), I(0.32),
-              fill=RGBColor(0x3E, 0x5A, 0x75) if k < used else TINT, radius=0.04)
-    text(s, x0 + n * pitch + I(0.12), yb, I(2.6), I(0.32),
-         [[B(f"{used} of {n}"), R(" used", MUTED)]], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+                "決められた評価回数でどこまで良い解に届くかで手法を比べます。"
+                "下の予算の棒は、使った 13 回が右の点と同じ色で、残りは 7 回です。この残りを誰に配るかが今日の問いです。")
+    picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.2), h=I(3.75))
+    picture_centered(s, "budget.png", SW // 2, I(5.45), h=I(1.0))
     source(s, "Each evaluation can be a simulation or a training run: seconds to hours.  No formula, no gradient.")
 
 
