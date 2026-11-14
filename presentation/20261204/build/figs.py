@@ -76,7 +76,7 @@ def es_vs_de():
     points(ax, X, BLUE, s=90)
     ax.plot(*m, "+", color=DARK, ms=20, mew=3, zorder=8)
     ax.text(m[0] + 0.9, m[1] - 0.9, r"mean $\mathbfit{m}$", fontsize=22, color=DARK, ha="center")
-    ax.set_title("ES: sample a distribution", fontsize=24, color=BLUE, pad=10)
+    ax.set_title("ES samples a distribution", fontsize=24, color=BLUE, pad=10)
     ax = axes[1]
     landscape(ax, f, 3.0)
     pop = rng.uniform(-2.6, 2.6, (16, 2))
@@ -96,7 +96,7 @@ def es_vs_de():
     ax.text(v[0] + 0.25, v[1] - 0.3, "new point", fontsize=22, color=VERM, ha="left", va="top")
     ax.text((r2[0] + r3[0]) / 2 + 0.25, (r2[1] + r3[1]) / 2 - 0.15, "difference", fontsize=20,
             color=DARK, ha="left", va="top")
-    ax.set_title("DE: add a difference", fontsize=24, color=VERM, pad=10)
+    ax.set_title("DE adds a difference", fontsize=24, color=VERM, pad=10)
     fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.05)
     fig.savefig(OUT / "es_vs_de.png")
     plt.close(fig)
@@ -265,9 +265,9 @@ def rotation():
     for (alg, kind), y in curves.items():
         c = BLUE if alg == "CMA-ES" else VERM
         ax.plot(grid, y, color=c, lw=3.2, ls="-" if kind == "separable" else "--")
-    ax.text(4_200, 1.5e-8, "CMA-ES\n(both lines)", color=BLUE, fontsize=20, fontweight="bold", va="center")
-    ax.text(12_500, 1e-3, "DE, axis-aligned", color=VERM, fontsize=20, fontweight="bold")
-    ax.text(17_000, 3e3, "DE, rotated", color=VERM, fontsize=20, fontweight="bold")
+    ax.text(4_200, 1e-8, "CMA-ES", color=BLUE, fontsize=20, fontweight="bold", va="center")
+    ax.text(12_500, 1e-3, "DE axis-aligned", color=VERM, fontsize=20, fontweight="bold")
+    ax.text(17_000, 3e3, "DE rotated", color=VERM, fontsize=20, fontweight="bold")
     ax.set_yscale("log"); ax.set_xlim(0, budget); ax.set_ylim(1e-10, 1e7)
     ax.set_yticks([1e-10, 1e-5, 1, 1e5]); ax.set_xticks([0, 20_000, 40_000])
     ax.set_xticklabels(["0", "20k", "40k"])
@@ -358,7 +358,7 @@ def problem_dependence():
     cap = 3.2
     fig, ax = plt.subplots(figsize=(12.5, 4.8))
     groups = [(1, 5, "variables\nindependent"), (6, 9, "moderate"), (10, 14, "narrow\nvalleys"),
-              (15, 19, "many optima,\noverall trend"), (20, 24, "many optima,\nno clear trend")]
+              (15, 19, "many optima\nwith a trend"), (20, 24, "many optima\nwithout a trend")]
     for k, (a, b, lab) in enumerate(groups):
         if k % 2 == 0:
             ax.axvspan(a - 0.5, b + 0.5, color="#F2F4F6", zorder=0, lw=0)
@@ -405,8 +405,8 @@ def alloc_shares():
     rng = np.random.default_rng(0)
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e3 ** (np.arange(D) / (D - 1))
-    funcs = [("narrow, tilted valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
-             ("many local minima (Rastrigin)", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    funcs = [("narrow tilted valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+             ("many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     grid = np.linspace(0, budget, 120)
     for ax, (name, f) in zip(axes, funcs):
@@ -426,7 +426,7 @@ def alloc_shares():
     axes[0].set_ylabel("share of new points")
     axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels(["0", "50%", "100%"])
     for y, lab, c in [(0.12, "DE from random points", DARK), (0.5, "DE toward the best", "white"),
-                      (0.93, "Gaussian sampling (ES-like)", "white")]:
+                      (0.93, "ES-like Gaussian sampling", "white")]:
         axes[0].text(1500, y, lab, color=c, fontsize=18, fontweight="bold", va="center")
     fig.subplots_adjust(wspace=0.08)
     fig.savefig(OUT / "alloc_shares.png")
@@ -435,8 +435,8 @@ def alloc_shares():
 
 def biedrzycki_bars():
     """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
-    rows = [("2 parts (IDEbd + jSO)", 221_912, VERM), ("all 4 parts (EA4eig)", 159_090, GRAY),
-            ("1 part (CoBiDE)", 97_200, LIGHT)]
+    rows = [("IDEbd + jSO only", 221_912, VERM), ("all 4 parts of EA4eig", 159_090, GRAY),
+            ("CoBiDE alone", 97_200, LIGHT)]
     fig, ax = plt.subplots(figsize=(7.0, 3.0))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
@@ -450,8 +450,8 @@ def biedrzycki_bars():
 
 def selection_bars():
     """Kerschke & Trautmann 2019: mean relative ERT (lower is better)."""
-    rows = [("best single algorithm", 30.37, GRAY), ("selector, sampling cost included", 16.67, BLUE),
-            ("selector, sampling cost excluded", 13.60, BLUE_SOFT)]
+    rows = [("best single algorithm", 30.37, GRAY), ("selector with sampling cost", 16.67, BLUE),
+            ("selector without sampling cost", 13.60, BLUE_SOFT)]
     fig, ax = plt.subplots(figsize=(8.6, 3.0))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
@@ -465,7 +465,7 @@ def selection_bars():
 def llamea_bars():
     """LLaMEA (van Stein & Bäck 2025): anytime performance on BBOB 5-D (higher is better)."""
     rows = [("tuned CMA-ES", 0.742, BLUE), ("LLM-written", 0.733, VERM),
-            ("CMA-ES (default)", 0.703, BLUE_SOFT), ("DE (default)", 0.628, VERM_SOFT)]
+            ("default CMA-ES", 0.703, BLUE_SOFT), ("default DE", 0.628, VERM_SOFT)]
     fig, ax = plt.subplots(figsize=(7.0, 3.8))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v - 0.55, left=0.55, color=c, height=0.62)
@@ -488,7 +488,7 @@ def aos_rules():
     bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
     cols = ["#3D3D3D", "#8A8A8A", "#C4C4C4"]
     fig, axes = plt.subplots(1, 4, figsize=(13, 4.3), gridspec_kw=dict(wspace=0.35))
-    titles = ["credit\n(input)", "probability\nmatching", "adaptive\npursuit", "bandit (UCB)"]
+    titles = ["credit", "probability\nmatching", "adaptive\npursuit", "UCB bandit"]
     data = [q, pm, ap, None]
     for ax, t, d in zip(axes, titles, data):
         ax.set_title(t, fontsize=24, color=DARK, pad=8)
@@ -508,8 +508,8 @@ def aos_rules():
             ax.set_ylim(0, 1.15)
         ax.set_xticks(x); ax.set_xticklabels(["A", "B", "C"], fontsize=20)
         ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
-    notes = ["how well each\noperator did", "share follows credit,\nwith a floor",
-             "most to the best,\na floor for the rest", "credit + bonus\n(hatched) for rarely\nused; pick the top"]
+    notes = ["how well each\noperator did", "share follows credit\nabove a floor",
+             "most to the best\nand a floor to the rest", "hatched bonus for\nrarely used ones,\nthen pick the top"]
     for ax, t in zip(axes, notes):
         ax.text(1.0, -0.2, t, ha="center", va="top", fontsize=19, color=GRAY,
                 transform=ax.get_xaxis_transform())
@@ -685,7 +685,7 @@ def blackbox():
     ax = axes[0]
     landscape(ax, f, lim, n_levels=10, log=False)
     ax.scatter(P[:, 0], P[:, 1], s=70, fc="none", ec="white", lw=2.0, zorder=6)
-    ax.set_title("the function (never seen)", fontsize=22, color=GRAY, pad=10)
+    ax.set_title("the hidden function", fontsize=22, color=GRAY, pad=10)
     ax = axes[1]
     ax.add_patch(Rectangle((-lim, -lim), 2 * lim, 2 * lim, fc="#F7F9FB", ec=LIGHT, lw=1.5))
     ax.scatter(P[:, 0], P[:, 1], s=170, c=v, cmap=dots, vmin=v.min(), vmax=v.max(),
@@ -696,7 +696,7 @@ def blackbox():
                 va="bottom", fontweight="bold")
     ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title("what the optimizer knows", fontsize=22, color=DARK, pad=10)
-    ax.text(0, -lim - 0.35, "13 numbers, nothing in between", fontsize=20, color=GRAY,
+    ax.text(0, -lim - 0.35, "13 numbers and nothing in between", fontsize=20, color=GRAY,
             ha="center", va="top")
     fig.subplots_adjust(0.01, 0.08, 0.99, 0.9, wspace=0.28)
     fig.add_artist(FancyArrowPatch((0.475, 0.5), (0.535, 0.5), transform=fig.transFigure,
@@ -730,7 +730,7 @@ def _budget(v, cmap, n=20):
         ax.text((xa + xb) / 2, 0.2, label, fontsize=19, color=col, ha="center", va="top",
                 fontweight="bold" if bold else "normal")
     bracket(0, used, f"{used} used", GRAY)
-    bracket(used, n, f"{n - used} left: who gets them?", DARK, bold=True)
+    bracket(used, n, f"who gets the other {n - used}?", DARK, bold=True)
     ax.set_xlim(0, x0 + n * (w + gap) + 0.1); ax.set_ylim(-0.12, 0.9); ax.axis("off")
     fig.savefig(OUT / "budget.png", bbox_inches="tight", pad_inches=0.02, transparent=True)
     plt.close(fig)
