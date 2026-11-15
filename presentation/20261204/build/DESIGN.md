@@ -89,3 +89,4 @@ Less text (2026-11-15): removed every takeaway line, the notes under figures and
 - slide 3 refined: the left panel zooms onto the descent and shows four gradient steps labelled -grad f; the right panel is a literal dark box centred on the one point, with its value and four "?" directions in white.
 - slide 3 black box: the arrows and "?" are replaced by seven evaluated points with their f values (the start shown as f = 10.8, as on the left).
 - maths font for numbers and formulas (2026-11-16): figure numbers, tick labels and f values use `style.M()`; slide-level symbols (x, f(x), F, CR, q_k, 1.49x) are rendered by `math()` as Computer Modern images.
+- slide 4 rebuilt (2026-11-16): "Problems are hard in different ways but look alike". Two pairs of landscape -> black box (many local minima, narrow tilted valley), sampled at the same 7 points (`hidden_kinds`); the valley is scaled so its values fall in a similar range. The mixed-landscape panel is gone.

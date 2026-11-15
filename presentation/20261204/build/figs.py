@@ -890,3 +890,47 @@ def ea4eig_wheel():
     ax.set_xlim(-2.1, 2.1); ax.set_ylim(-1.35, 1.65); ax.set_aspect("equal"); ax.axis("off")
     fig.savefig(OUT / "ea4eig_wheel.png", transparent=True)
     plt.close(fig)
+
+
+def hidden_kinds():
+    """Slide 4: two kinds of hard landscape (top) and what the optimizer sees of each (bottom)."""
+    from matplotlib.patches import Rectangle
+    lim = 3.0
+    ras = Rastrigin()
+    val, _ = rotated_valley(theta=35, cond=40)
+
+    class Scaled:                                 # same shape, values in a range like the first
+        def __init__(self, g, a):
+            self.g, self.a = g, a
+
+        def __call__(self, x):
+            return self.a * self.g(x)
+
+        def grid(self, X, Y):
+            return self.a * self.g.grid(X, Y)
+    kinds = [("many local minima", ras, False), ("narrow tilted valley", Scaled(val, 0.12), True)]
+    P = np.array([[-2.1, 1.3], [0.3, 1.8], [1.5, 0.8], [-0.9, 0.0], [1.0, -0.9], [-1.9, -1.6],
+                  [0.1, -2.2]])
+    fig = plt.figure(figsize=(13.0, 3.25))
+    w, gap, pair_gap = 0.205, 0.055, 0.09
+    lefts = [0.0, w + gap, 2 * w + gap + pair_gap, 3 * w + 2 * gap + pair_gap]
+    BOX = "#2E3B48"
+    for c, (name, f, log) in enumerate(kinds):
+        ax = fig.add_axes([lefts[2 * c], 0.0, w, 0.82])
+        landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
+        ax.scatter(P[:, 0], P[:, 1], s=90, fc="none", ec="white", lw=2.4, zorder=6)
+        bx = fig.add_axes([lefts[2 * c + 1], 0.0, w, 0.82])
+        bx.add_patch(Rectangle((-lim, -lim), 2 * lim, 2 * lim, fc=BOX, ec="none"))
+        for q in P:
+            bx.plot(*q, "o", ms=12, color="white", mec=DARK, mew=2, zorder=9)
+            bx.text(q[0] + 0.2, q[1] + 0.18, M(f"{f(q):.1f}"), fontsize=23, color="white",
+                    ha="left", va="bottom")
+        bx.set_xlim(-lim, lim); bx.set_ylim(-lim, lim); bx.set_aspect("equal"); bx.axis("off")
+        mid = (lefts[2 * c] + lefts[2 * c + 1] + w) / 2
+        fig.text(mid, 0.87, name, ha="center", va="bottom", fontsize=24, color=DARK)
+        a0 = lefts[2 * c] + w
+        fig.add_artist(FancyArrowPatch((a0 + 0.008, 0.41), (a0 + gap - 0.008, 0.41),
+                                       transform=fig.transFigure, arrowstyle="-|>",
+                                       mutation_scale=22, color=DARK, lw=2.6))
+    fig.savefig(OUT / "hidden_kinds.png", transparent=True)
+    plt.close(fig)

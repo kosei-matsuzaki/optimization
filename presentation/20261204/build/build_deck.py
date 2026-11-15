@@ -775,13 +775,15 @@ def s_examples():
 
 
 def s_hard():
-    s = content("Two kinds of landscape make f hard, and real ones mix them",
-                "f を地形として描くと、難しさは主に二種類です。"
-                "左は小さな谷がたくさんある地形で、坂を下るだけの方法は近くの谷で止まります。"
-                "中央は細長く傾いた谷で、変数を一つずつ動かしてもほとんど進めません。"
-                "実際の問題はこの両方を混ぜて持っていて、しかも手元からはどちらの性質が強いか見えません。")
-    picture_centered(s, "difficulties.png", SW // 2, BODY_T - I(0.1), w=CW)
-
+    s = content("Problems are hard in different ways but look alike",
+                "難しさの種類は問題によって違います。"
+                "左は小さな谷がたくさんある地形で、近くの谷で止まりやすい問題です。"
+                "右は細長く傾いた谷で、谷に沿って進まないとなかなか下れない問題です。"
+                "どちらの種類かで効く手法が変わります。"
+                "ところが下の段のように、外から見えるのは同じ 7 点の値だけです。"
+                "数字を見てもどちらの地形かは分かりません。"
+                "どの手法を使えばよいかが事前に分からない。これが今日の出発点です。")
+    picture_centered(s, "hidden_kinds.png", SW // 2, BODY_T, w=CW)
 
 def s_purpose():
     s = content("The aim is to do well on problems we have not seen",
