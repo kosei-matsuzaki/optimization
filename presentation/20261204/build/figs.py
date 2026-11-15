@@ -76,7 +76,7 @@ def es_vs_de():
     points(ax, X, BLUE, s=90)
     ax.plot(*m, "+", color=DARK, ms=20, mew=3, zorder=8)
     ax.text(m[0] + 0.9, m[1] - 0.9, r"mean $\mathbfit{m}$", fontsize=22, color=DARK, ha="center")
-    ax.set_title("ES samples a distribution", fontsize=24, color=BLUE, pad=10)
+    ax.set_title("evolution strategy", fontsize=24, color=BLUE, pad=10)
     ax = axes[1]
     landscape(ax, f, 3.0)
     pop = rng.uniform(-2.6, 2.6, (16, 2))
@@ -96,7 +96,7 @@ def es_vs_de():
     ax.text(v[0] + 0.25, v[1] - 0.3, "new point", fontsize=22, color=VERM, ha="left", va="top")
     ax.text((r2[0] + r3[0]) / 2 + 0.25, (r2[1] + r3[1]) / 2 - 0.15, "difference", fontsize=20,
             color=DARK, ha="left", va="top")
-    ax.set_title("DE adds a difference", fontsize=24, color=VERM, pad=10)
+    ax.set_title("differential evolution", fontsize=24, color=VERM, pad=10)
     fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.05)
     fig.savefig(OUT / "es_vs_de.png")
     plt.close(fig)
@@ -472,7 +472,9 @@ def llamea_bars():
         ax.text(v + 0.004, i, f"{v:.3f}", va="center", fontsize=22, color=DARK)
         ax.text(0.545, i, lab, va="center", ha="right", fontsize=22, color=DARK,
                 fontweight="bold" if i == 1 else "normal")
-    ax.invert_yaxis(); ax.set_xlim(0.55, 0.78); ax.axis("off")
+    ax.plot([0.55, 0.55], [-0.45, 3.45], color=GRAY, lw=1.5)
+    ax.text(0.55, 3.75, "0.55", ha="center", va="top", fontsize=19, color=GRAY)
+    ax.invert_yaxis(); ax.set_xlim(0.55, 0.78); ax.set_ylim(4.0, -0.6); ax.axis("off")
     fig.savefig(OUT / "llamea.png")
     plt.close(fig)
 
@@ -508,11 +510,8 @@ def aos_rules():
             ax.set_ylim(0, 1.15)
         ax.set_xticks(x); ax.set_xticklabels(["A", "B", "C"], fontsize=20)
         ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
-    notes = ["how well each\noperator did", "share follows credit\nabove a floor",
-             "most to the best\nand a floor to the rest", "hatched bonus for\nrarely used ones,\nthen pick the top"]
-    for ax, t in zip(axes, notes):
-        ax.text(1.0, -0.2, t, ha="center", va="top", fontsize=19, color=GRAY,
-                transform=ax.get_xaxis_transform())
+    axes[3].text(1.0, -0.2, "hatched part\nis a bonus", ha="center", va="top", fontsize=19, color=GRAY,
+                 transform=axes[3].get_xaxis_transform())
     fig.savefig(OUT / "aos_rules.png")
     plt.close(fig)
 
@@ -697,8 +696,6 @@ def blackbox():
                 va="bottom", fontweight="bold")
     ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title("what the optimizer knows", fontsize=22, color=DARK, pad=10)
-    ax.text(0, -lim - 0.35, "13 numbers and nothing in between", fontsize=20, color=GRAY,
-            ha="center", va="top")
     fig.subplots_adjust(0.01, 0.08, 0.99, 0.9, wspace=0.28)
     fig.add_artist(FancyArrowPatch((0.475, 0.5), (0.535, 0.5), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=26, color=DARK, lw=3))
@@ -799,10 +796,7 @@ def difficulties():
     for ax, (f, lim, log, title) in zip(axes, panels):
         landscape(ax, f, lim, n_levels=9 if not log else 14, log=log)
         ax.set_title(title, fontsize=22, color=DARK, pad=10)
-    notes = ["a simple descent gets stuck", "steps along the axes go nowhere", "and we cannot see which"]
-    for ax, t in zip(axes, notes):
-        ax.text(0.5, -0.06, t, transform=ax.transAxes, ha="center", va="top", fontsize=20, color=GRAY)
-    fig.subplots_adjust(0.01, 0.1, 0.99, 0.9, wspace=0.08)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.08)
     fig.savefig(OUT / "difficulties.png", transparent=True)
     plt.close(fig)
 

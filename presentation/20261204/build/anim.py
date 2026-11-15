@@ -69,7 +69,7 @@ def cma_vs_iso():
             m, s, C, X = run[i]
             pts.set_offsets(X); _set_ellipse(ell, m, s, C)
             path.append(m); trail.set_data(*np.array(path).T)
-        lab.set_text(f"generation {i + 1}")
+        lab.set_text("")
 
     fig.subplots_adjust(0.01, 0.11, 0.99, 0.93, wspace=0.04)
     anim = FuncAnimation(fig, draw, frames=G)
@@ -134,7 +134,7 @@ def lpsr():
     fig = plt.figure(figsize=(4.9, 5.6))
     ax = fig.add_axes([0.06, 0.3, 0.88, 0.62])
     landscape(ax, f, 5.0, n_levels=7, log=False)
-    ax.set_title("Rastrigin with many local minima", fontsize=20, color=DARK, pad=6)
+    ax.set_title("Rastrigin", fontsize=20, color=DARK, pad=6)
     ax.add_patch(plt.Rectangle((-5, -5), 10, 10, color="white", alpha=0.45, zorder=5))   # quiet background
     pts = points(ax, frames[0][0], VERM, s=60, z=9)
     bx = fig.add_axes([0.2, 0.07, 0.74, 0.15])
