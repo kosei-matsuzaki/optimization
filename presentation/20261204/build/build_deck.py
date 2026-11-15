@@ -173,6 +173,14 @@ def picture(s, name, l, t, w=None, h=None):
     return s.shapes.add_picture(str(FIG / name), l, t, **kw)
 
 
+def picture_fit(s, name, l, t, maxw, maxh):
+    """Largest size that fits a maxw x maxh box, anchored at its top-left corner."""
+    from PIL import Image
+    iw, ih = Image.open(FIG / name).size
+    scale = min(int(maxw) / iw, int(maxh) / ih)
+    return s.shapes.add_picture(str(FIG / name), l, t, width=int(iw * scale), height=int(ih * scale))
+
+
 def picture_centered(s, name, cx, t, w=None, h=None):
     pic = picture(s, name, 0, t, w=w, h=h)
     pic.left = int(cx) - pic.width // 2
@@ -192,10 +200,10 @@ def eq(s, name, cx, cy):
 
 
 def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
-    """Tinted card with a pictogram centred at the top and text below it."""
+    """Tinted card with a pictogram at the top and text below it, both on the same left edge."""
     box(s, x, top, w, h, fill=TINT)
-    pic = picture_centered(s, icon, x + w // 2, top + I(0.25), w=icon_w)
-    ty = pic.top + pic.height + I(0.2)
+    picture_fit(s, icon, x + I(0.3), top + I(0.25), icon_w, I(1.15))
+    ty = top + I(0.25) + I(1.15) + I(0.2)
     text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
 
 
@@ -302,7 +310,7 @@ def s_question():
             ("select by features", "before or during", "problem features", "ELA 2011, Deep-ELA 2025"),
             ("learned rule", "every generation", "rules learned earlier", "DE-DDQN 2019, RL-DAS 2024"),
             ("LLM-written code", "when designing", "benchmark score", "EoH 2024, LLaMEA 2025")]
-    x0, top = MX, BODY_T + I(0.1)
+    x0, top = MX, BODY_T - I(0.05)
     cw = [I(3.35), I(2.35), I(2.6), CW - I(8.3)]
     for k, cells in enumerate([("approach", "decided when", "based on", "examples")] + rows):
         h = I(0.62)
@@ -347,7 +355,7 @@ def s_lpsr_gif():
                 "最初は広く探し、終わりは少ない個体で一つの谷を詰めます。"
                 "CEC は IEEE が毎年開く最適化手法の競技会です。"
                 "L-SHADE は 2014 年に優勝し、その後の DE 系の優勝手法の多くがこれを土台にしています。")
-    picture(s, "lpsr.gif", MX + I(0.3), BODY_T - I(0.15), h=I(4.85))
+    picture(s, "lpsr.gif", MX, BODY_T - I(0.15), h=I(4.85))
     x = I(6.3)
     text(s, x, BODY_T + I(0.3), SW - MX - x, I(4.2), [
         [B("Learns its settings", VERM)],
@@ -415,7 +423,7 @@ def s_rules():
             ("IMODE", "CEC 2020, 1st", "3 DE operators", "by improvement, every generation"),
             ("EA4eig", "CEC 2022, 1st*", "4 algorithms", "one algorithm per generation by successes")]
     cw = [I(2.75), I(1.7), I(2.7), CW - I(7.15)]
-    top = BODY_T + I(0.05)
+    top = BODY_T - I(0.05)
     for k, cells in enumerate([("algorithm", "result", "parts", "how the shares are set")] + rows):
         h = I(0.64); y = top + k * h
         if k % 2 == 1:
@@ -454,9 +462,9 @@ def s_biedrzycki():
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
-    picture(s, "biedrzycki.png", MX, BODY_T + I(0.2), w=I(7.6))
+    picture(s, "biedrzycki.png", MX, BODY_T - I(0.05), w=I(7.6))
     x = I(8.9)
-    text(s, x, BODY_T + I(0.1), SW - MX - x, I(4.0), [
+    text(s, x, BODY_T - I(0.05), SW - MX - x, I(4.0), [
         [B("Fix one bug")], {"runs": [R("jSO evaluated points outside the bounds, and once fixed EA4eig drops to 2nd", size=T_SEC)], "gap": 2},
         [B("Fix a bug the others hid")], {"runs": [R("IDEbd alone becomes the best", size=T_SEC)], "gap": 2},
         [B("Key settings never tuned")], {"runs": [R("the two most influential were hard-coded", size=T_SEC)], "gap": 2},
@@ -473,7 +481,7 @@ def s_ela():
                 "使うのは値の分布と 2 次モデルへの当てはまり、凸性、短い局所探索の結果です。"
                 "これで多峰性や変数の独立性を推定します。")
     cy = BODY_T + I(1.45)
-    picture(s, "ela_samples.png", MX, BODY_T + I(0.1), w=I(2.6))
+    picture(s, "ela_samples.png", MX, BODY_T - I(0.05), w=I(2.6))
     label(s, MX + I(1.3), BODY_T + I(2.8), I(3.4), "about 50 × D random points", size=T_SEC, color=MUTED)
     arrow(s, MX + I(2.7), cy, I(3.75), cy)
     groups = ["spread of the f values", "fit of a quadratic model", "convexity checks",
@@ -483,7 +491,7 @@ def s_ela():
     arrow(s, I(7.35), cy, I(8.25), cy)
     for k, (icon, q) in enumerate([("ela_multi.png", "many local optima?"), ("ela_bowl.png", "one big bowl?"),
                                    ("ela_sep.png", "variables independent?")]):
-        y = BODY_T + I(0.1) + k * I(0.98)
+        y = BODY_T - I(0.05) + k * I(0.98)
         picture(s, icon, I(8.4), y, w=I(0.85))
         text(s, I(9.45), y, SW - MX - I(9.45), I(0.85), q, anchor=MSO_ANCHOR.MIDDLE)
     takeaway(s, "A model trained on known problems then maps the features to an algorithm")
@@ -498,7 +506,7 @@ def s_select_before():
                 "特徴量から最良の手法を当てる分類器を学習します。"
                 "新しい問題では 50D 点ほどを評価して特徴量を求め、分類器が選んだ手法を走らせます。"
                 "Kerschke と Trautmann の結果では、単一で最良の手法のほぼ半分の評価回数で済みました。")
-    y1, h = BODY_T + I(0.05), I(0.95)
+    y1, h = BODY_T - I(0.05), I(0.95)
     node(s, MX, y1 + I(0.35), I(1.9), h, "known\nproblems", size=T_SEC)
     node(s, I(3.2), y1, I(3.0), I(0.75), "run all 12 algorithms", fill=TINT, size=T_SEC, bold=False)
     node(s, I(3.2), y1 + I(0.95), I(3.0), I(0.75), "compute ELA features", fill=TINT, size=T_SEC, bold=False)
@@ -507,7 +515,7 @@ def s_select_before():
     node(s, I(6.9), y1 + I(0.35), I(2.6), h, "train a\nclassifier", fill=INK, color=WHITE, size=T_SEC)
     arrow(s, I(6.25), y1 + I(0.38), I(6.85), y1 + I(0.72), color=INK)
     arrow(s, I(6.25), y1 + I(1.32), I(6.85), y1 + I(0.98), color=INK)
-    node(s, I(10.2), y1 + I(0.35), I(2.48), h, "new problem\nsample, predict, run",
+    node(s, I(10.2), y1 + I(0.35), I(2.48), h, "new problem:\nsample and pick".replace(":", ""),
          fill=TINT_ES, color=BLUE, size=T_SEC)
     arrow(s, I(9.55), y1 + I(0.82), I(10.15), y1 + I(0.82), color=INK)
     text(s, MX, BODY_T + I(2.1), CW, I(0.4), "evaluations needed relative to the best choice for each problem, "
@@ -525,10 +533,10 @@ def s_switch():
                 "まず CMA-ES を短く走らせ、評価済みの点から特徴を計算します。"
                 "各手法の成績を予測し、CMA-ES の状態を引き継いで最良の手法に切り替えます。"
                 "追加の評価は要りません。")
-    text(s, MX, BODY_T + I(0.05), I(3.8), I(1.3), [[B("1.49×", BLUE, size=60)]])
-    text(s, MX, BODY_T + I(1.3), I(3.8), I(1.2), "median speed-up computed from past runs, without the cost of switching",
+    text(s, MX, BODY_T - I(0.05), I(2.9), I(1.3), [[B("1.49×", BLUE, size=60)]])
+    text(s, MX, BODY_T + I(1.2), I(2.9), I(1.2), "median speed-up computed from past runs, without the cost of switching",
          size=T_SEC, color=MUTED)
-    text(s, I(4.9), BODY_T + I(0.35), I(7.8), I(1.2), [[B("Kostovska et al. made it work in 2022")],
+    text(s, MX + I(3.15), BODY_T - I(0.05) + I(0.2), SW - 2 * MX - I(3.15), I(1.2), [[B("Kostovska et al. made it work in 2022")],
         {"runs": [R("It reuses the points CMA-ES already evaluated and needs no extra evaluations", size=T_SEC)], "gap": 4}])
     y = BODY_T + I(2.9)
     steps = [("run CMA-ES\nbriefly", TINT_ES, BLUE), ("features from\nits samples", TINT, INK),
@@ -552,13 +560,13 @@ def s_metabbo():
                 "DE-DDQN は演算子の選択を、LDE は F と CR を、GLEET は広く探すか詰めるかを学びます。"
                 "2024 年の RL-DAS は実行中に DE の手法そのものを切り替え、切り替え前の状態を引き継ぎます。"
                 "ただし MetaBox の比較では、標準的なテスト関数では CMA-ES など人手の手法がまだ強いです。")
-    node(s, MX, BODY_T + I(0.2), I(3.6), I(1.0), "learned rule", fill=INK, color=WHITE)
-    node(s, MX, BODY_T + I(2.75), I(3.6), I(1.0), "optimizer\nsuch as DE", fill=TINT_DE, color=VERM)
-    arrow(s, MX + I(0.9), BODY_T + I(1.25), MX + I(0.9), BODY_T + I(2.7), color=INK)
-    arrow(s, MX + I(2.7), BODY_T + I(2.7), MX + I(2.7), BODY_T + I(1.25), color=INK)
-    text(s, MX + I(1.0), BODY_T + I(1.45), I(1.5), I(1.1), [[B("action", size=T_SMALL)],
+    node(s, MX, BODY_T - I(0.05), I(3.6), I(1.0), "learned rule", fill=INK, color=WHITE)
+    node(s, MX, BODY_T + I(2.5), I(3.6), I(1.0), "optimizer\nsuch as DE", fill=TINT_DE, color=VERM)
+    arrow(s, MX + I(0.9), BODY_T + I(1.0), MX + I(0.9), BODY_T + I(2.45), color=INK)
+    arrow(s, MX + I(2.7), BODY_T + I(2.45), MX + I(2.7), BODY_T + I(1.0), color=INK)
+    text(s, MX + I(1.0), BODY_T + I(1.2), I(1.5), I(1.1), [[B("action", size=T_SMALL)],
          {"runs": [R("operator, F, CR", MUTED, size=T_SMALL)], "gap": 0}], size=T_SMALL)
-    text(s, MX + I(2.8), BODY_T + I(1.45), I(1.6), I(1.1), [[B("state", size=T_SMALL)],
+    text(s, MX + I(2.8), BODY_T + I(1.2), I(1.6), I(1.1), [[B("state", size=T_SMALL)],
          {"runs": [R("spread, progress", MUTED, size=T_SMALL)], "gap": 0},
          {"runs": [B("reward", size=T_SMALL)], "gap": 4},
          {"runs": [R("improvement", MUTED, size=T_SMALL)], "gap": 0}], size=T_SMALL)
@@ -567,7 +575,7 @@ def s_metabbo():
                                     ("LDE  2021", "sets F and CR for each point"),
                                     ("GLEET  2024", "balances wide search and focusing"),
                                     ("RL-DAS  2024", "switches among DE algorithms during the run")]):
-        y = BODY_T + k * I(0.92)
+        y = BODY_T - I(0.05) + k * I(0.92)
         text(s, x, y, SW - MX - x, I(0.9), [[B(nm)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 2}])
     takeaway(s, "On standard test functions hand-designed methods such as CMA-ES still win")
     source(s, "Called meta-black-box optimization.  Ma et al., IEEE TEVC 30(2), 2026.  Guo et al., IEEE TSMC, 2024.  "
@@ -580,19 +588,19 @@ def s_llm_loop():
                 "LLM がコードを書き、ベンチマークで採点し、成績とエラーをプロンプトに戻して改良させます。"
                 "EoH と ReEvo は主に組合せ最適化で、LLaMEA は BBOB の連続最適化で手法を生成しました。")
     cx = I(4.0)
-    node(s, MX, BODY_T + I(0.4), I(2.6), I(1.1), "LLM", fill=INK, color=WHITE, size=T_HEAD)
-    node(s, I(4.3), BODY_T + I(0.4), I(3.0), I(1.1), "optimizer\ncode", fill=TINT, size=T_BODY)
-    node(s, I(4.3), BODY_T + I(2.8), I(3.0), I(1.1), "score on\nbenchmarks", fill=TINT, size=T_BODY)
-    arrow(s, MX + I(2.6), BODY_T + I(0.95), I(4.25), BODY_T + I(0.95), color=INK)
-    arrow(s, I(5.8), BODY_T + I(1.52), I(5.8), BODY_T + I(2.75), color=INK)
-    arrow(s, I(4.25), BODY_T + I(3.35), MX + I(1.3), BODY_T + I(3.35), color=INK)
-    arrow(s, MX + I(1.3), BODY_T + I(3.35), MX + I(1.3), BODY_T + I(1.55), color=INK)
-    text(s, MX + I(1.45), BODY_T + I(2.15), I(2.6), I(0.8), "score and errors\ngo into the prompt", size=T_SEC, color=MUTED)
+    node(s, MX, BODY_T - I(0.05), I(2.6), I(1.1), "LLM", fill=INK, color=WHITE, size=T_HEAD)
+    node(s, I(4.3), BODY_T - I(0.05), I(3.0), I(1.1), "optimizer\ncode", fill=TINT, size=T_BODY)
+    node(s, I(4.3), BODY_T + I(2.35), I(3.0), I(1.1), "score on\nbenchmarks", fill=TINT, size=T_BODY)
+    arrow(s, MX + I(2.6), BODY_T + I(0.50), I(4.25), BODY_T + I(0.50), color=INK)
+    arrow(s, I(5.8), BODY_T + I(1.07), I(5.8), BODY_T + I(2.30), color=INK)
+    arrow(s, I(4.25), BODY_T + I(2.90), MX + I(1.3), BODY_T + I(2.90), color=INK)
+    arrow(s, MX + I(1.3), BODY_T + I(2.90), MX + I(1.3), BODY_T + I(1.10), color=INK)
+    text(s, MX + I(1.45), BODY_T + I(1.70), I(2.6), I(0.8), "score and errors\ngo into the prompt", size=T_SEC, color=MUTED)
     x = I(8.2)
     for k, (nm, what) in enumerate([("EoH  2024", "each candidate is an idea in words plus its code"),
                                     ("ReEvo  2024", "the LLM compares good and bad code and writes hints"),
                                     ("LLaMEA  2025", "writes continuous optimizers, scored on BBOB")]):
-        y = BODY_T + I(0.2) + k * I(1.3)
+        y = BODY_T - I(0.05) + k * I(1.3)
         text(s, x, y, SW - MX - x, I(1.2), [[B(nm)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 2}])
     source(s, "Liu et al., ICML 2024.  Ye et al., NeurIPS 2024.  van Stein & Bäck, IEEE TEVC 29(2), 2025.")
 
@@ -603,9 +611,9 @@ def s_llamea():
                 "中身は JADE に近い適応型 DE だと著者自身が述べています。"
                 "Quantum Flux という名前も LLM が付けたものです。"
                 "後続の研究は、生成コードが繰り返すうちに複雑になることと、公平に比べると単純な基準手法でも十分戦えることを指摘しています。")
-    picture(s, "llamea.png", MX, BODY_T + I(0.1), w=I(7.9))
+    picture(s, "llamea.png", MX, BODY_T - I(0.05), w=I(7.9))
     x = I(8.9)
-    text(s, x, BODY_T + I(0.1), SW - MX - x, I(4.2), [
+    text(s, x, BODY_T - I(0.05), SW - MX - x, I(4.2), [
         [B("A known DE inside")], {"runs": [R("It is close to JADE, and names like \"Quantum Flux\" were made up by the LLM", size=T_SEC)], "gap": 2},
         [B("Code keeps growing")], {"runs": [R("and the extra complexity can hurt", size=T_SEC)], "gap": 2},
         [B("Simple baselines hold up")], {"runs": [R("when compared on equal terms", size=T_SEC)], "gap": 2},
@@ -650,8 +658,8 @@ def s_open():
             ("2", "Better signals", "success is short-term and\nfeatures cost samples"),
             ("3", "Fair comparison", "tune every method equally and\ntest on unseen problems")]):
         x = MX + k * (w + I(0.4))
-        box(s, x, BODY_T + I(0.1), w, I(2.7), fill=TINT)
-        text(s, x + I(0.3), BODY_T + I(0.3), w - I(0.6), I(2.4), [
+        box(s, x, BODY_T - I(0.05), w, I(2.7), fill=TINT)
+        text(s, x + I(0.3), BODY_T - I(0.05) + I(0.25), w - I(0.6), I(2.4), [
             [B(n, MUTED, size=T_BIG)], {"runs": [B(hd)], "gap": 4},
             {"runs": [R(d.replace("\n", " "), size=T_SEC)], "gap": 8}])
     text(s, MX, I(4.95), CW, I(1.2),
@@ -713,18 +721,22 @@ def s_examples():
                 "どれも f は動かすことしかできず、中の式は見えません。しかも 1 回ごとに時間がかかります。")
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
     cards = [("Tune a network", "ex_nn.png", "training settings", "validation error",
-              "5 to 30 min of training", "CMA-ES on 30 GPUs"),
+              "a 5 to 30 min run", "CMA-ES on 30 GPUs"),
              ("Design an antenna", "ex_antenna.png", "wire shape", "fit to the spec",
               "one simulation", "flew on NASA's ST5"),
              ("Teach a robot to walk", "ex_robot.png", "controller weights", "distance walked",
               "one simulated walk", "ES trained a humanoid")]
+    lab_w = I(0.75)                           # label column, so every value starts at the same x
     for k, (nm, icon, x_, f_, cost, case) in enumerate(cards):
-        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
-            [B(nm)],
-            {"runs": [B("x  ", BLUE, size=T_SEC), R(x_, size=T_SEC)], "gap": 8},
-            {"runs": [B("f(x)  ", BLUE, size=T_SEC), R(f_, size=T_SEC)], "gap": 3},
-            {"runs": [B("cost  ", VERM, size=T_SEC), R(cost, size=T_SEC)], "gap": 3},
-            {"runs": [R(case, MUTED, size=T_SEC)], "gap": 8}], icon_w=I(1.6))
+        x = MX + k * (w + I(0.4)); xl = x + I(0.3); xv = xl + lab_w
+        box(s, x, top, w, h, fill=TINT)
+        picture_fit(s, icon, xl, top + I(0.25), I(2.0), I(1.0))
+        text(s, xl, top + I(1.45), w - I(0.6), I(0.45), nm, bold=True)
+        for r_, (lab, val, col) in enumerate([("x", x_, BLUE), ("f(x)", f_, BLUE), ("cost", cost, VERM)]):
+            y = top + I(2.05) + r_ * I(0.42)
+            text(s, xl, y, lab_w, I(0.4), lab, size=T_SEC, bold=True, color=col)
+            text(s, xv, y, w - I(0.6) - lab_w, I(0.4), val, size=T_SEC)
+        text(s, xl, top + I(3.4), w - I(0.6), I(0.4), case, size=T_SEC, color=MUTED)
     takeaway(s, "We can run f but not look inside it, and every run costs time")
     source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
               "Salimans et al., arXiv 1703.03864, 2017.")
@@ -780,15 +792,12 @@ def s_ea():
                 "これを繰り返すと集団が良い谷に集まります。"
                 "図は DE の実際の動きで、世代 0、4、12 の集団です。"
                 "新しい点の作り方が手法ごとに違い、次のスライドで代表的な二つを見ます。")
-    picture_centered(s, "ea_strip.png", SW // 2, BODY_T - I(0.05), h=I(3.75))
+    pic = picture_centered(s, "ea_strip.png", SW // 2, BODY_T - I(0.05), h=I(3.75))
     steps = ["make points from good ones", "evaluate them", "keep the better ones"]
-    w = I(3.4); y = I(5.7)
-    x0 = SW // 2 - (3 * w + 2 * I(0.6)) // 2
+    pw = pic.width / 3; gap = I(0.15); y = I(5.7)
     for k, t_ in enumerate(steps):
-        x = x0 + k * (w + I(0.6))
-        node(s, x, y, w, I(0.6), t_, fill=TINT, size=T_SEC, bold=False)
-        if k < 2:
-            arrow(s, x + w + I(0.05), y + I(0.3), x + w + I(0.55), y + I(0.3), color=INK)
+        x = pic.left + int(k * pw) + gap // 2
+        node(s, x, y, int(pw) - gap, I(0.6), t_, fill=TINT, size=T_SEC, bold=False)
     source(s, "A real DE run on the mixed landscape of the previous slide, 24 points.  Repeat until the budget runs out.")
 
 
@@ -807,16 +816,20 @@ def s_early():
             ("follow\nsuccess", [("SaDE  2009", "icon_sade.png", "pick by success rate"),
                                  ("AMALGAM-SO  2009", "icon_amalgam.png", "share by survivors"),
                                  ("MOS  2010", "icon_mos.png", "share by improvement")])]
-    lab_w = I(1.35); gap = I(0.2)
+    lab_w = I(1.2); gap = I(0.2)
     w = (CW - lab_w - 2 * gap) / 3; h = I(1.8)
     for r_, (lab, items) in enumerate(rows):
         y = BODY_T - I(0.05) + r_ * (h + I(0.25))
-        text(s, MX, y, lab_w, h, lab, size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, MX, y, lab_w, h, lab, size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         for k, (nm, icon, what) in enumerate(items):
             x = MX + lab_w + k * (w + gap)
             box(s, x, y, w, h, fill=TINT)
-            picture(s, icon, x + I(0.15), y + (h - I(0.78)) // 2, h=I(0.78))
-            text(s, x + I(1.45), y, w - I(1.55), h, [[B(nm, size=T_SEC)],
+            ib_w, ib_h = I(0.9), I(0.75)
+            pic = picture_fit(s, icon, x + I(0.2), y, ib_w, ib_h)
+            pic.top = y + (h - pic.height) // 2
+            name, year = nm.split("  ")
+            text(s, x + I(0.2) + ib_w + I(0.2), y, w - ib_w - I(0.6), h, [[B(name, size=T_SEC)],
+                 {"runs": [R(year, MUTED, size=T_SEC)], "gap": 0},
                  {"runs": [R(what, size=T_SEC)], "gap": 4}], anchor=MSO_ANCHOR.MIDDLE)
     takeaway(s, "Later methods keep this loop and change only the rule")
 
@@ -828,7 +841,7 @@ def s_imode():
                 "評価して、演算子ごとに平均の改善率を求めます。ここでは 0.5、1.2、0.3% でした。"
                 "これを合計で割ると 25、60、15% になり、10 から 90% の範囲に収めたものが次の取り分です。"
                 "良い点に向かう DE が改善したので、次の世代はその演算子に多く配られます。")
-    picture_centered(s, "imode_step.png", SW // 2, BODY_T, h=I(3.8))
+    picture_centered(s, "imode_step.png", SW // 2, BODY_T - I(0.05), h=I(3.8))
     takeaway(s, "Repeated every generation, this rule gives the share curves on the next slide")
     source(s, "The numbers are only an example.  rand is DE from random points, best is DE toward the best and "
               "ES is ES-like sampling.")

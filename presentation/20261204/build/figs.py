@@ -545,6 +545,7 @@ def _icon_ax():
 def _save_icon(fig, name):
     fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None, pad_inches=0)
     plt.close(fig)
+    _crop_alpha(OUT / f"{name}.png", 200, pad=2)      # trim to the drawing, so edges align on the slide
 
 
 def card_icons():

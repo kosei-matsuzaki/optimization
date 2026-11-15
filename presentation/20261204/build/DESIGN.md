@@ -74,3 +74,9 @@ Restructure (2026-11-15), after feedback that the deck had more results than met
 - new step-by-step method slides: one IMODE generation with numbers (`s_imode`), EA4eig's roulette (`s_ea4eig`), the train-then-select pipeline of an ELA selector (`s_select_before`, with its result), and concrete state, action and reward for learned rules with RL-DAS 2024 added;
 - removed the rotation slide (its point is in the landscape slide) and the winners timeline (its point is in the EA4eig analysis takeaway); 25 content slides as before.
 - Background ends with a purpose slide (`s_purpose`: goal, why it matters, Rice 1976), and the evolutionary algorithm, ES, DE, CMA-ES and SHADE slides form their own section, Building blocks; the header now sizes its seven columns by label length.
+
+Alignment pass (2026-11-15):
+
+- one top line for content (`BODY_T - 0.05"`) on every slide, so charts, diagrams, cards and text columns start level;
+- icons are cropped to their drawing and placed in fixed boxes (`picture_fit`) on the same left edge as the card text; label and value columns inside cards (x, f(x), cost; name, year, what) start at fixed x positions;
+- step boxes sit under their panels (slide 6), side text lines up with the box below it (slide 22), and the two halves of the learned-rule diagram have equal gaps.
