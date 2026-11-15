@@ -937,25 +937,31 @@ def hidden_kinds():
 
 
 def slope_fails():
-    """Slide 4 (A): plain slope-following on the two kinds of landscape."""
+    """Slide 4: try a nearby point and move if it is better (a (1+1) hill climber), real runs."""
     ras = Rastrigin()
-    val, R = rotated_valley(theta=35, cond=15)
-    H = val.H
+    val, R = rotated_valley(theta=35, cond=40)
 
-    def gd(grad, x0, lr, n):
-        p = [np.array(x0, float)]
+    def climb(f, x0, sigma, n, seed):
+        rng = np.random.default_rng(seed)
+        x = np.array(x0, float); fx = f(x); path, tried = [x.copy()], []
         for _ in range(n):
-            p.append(p[-1] - lr * grad(p[-1]))
-        return np.array(p)
-    rg = lambda x: 2 * x + 20 * np.pi * np.sin(2 * np.pi * x)
-    pa = gd(rg, [-0.56, 0.6], 0.0015, 160)
-    pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.7 * R[:, 1], 0.0617, 7)
+            y = x + sigma * rng.standard_normal(2)
+            fy = f(y)
+            if fy < fx:
+                x, fx = y, fy; path.append(x.copy())
+            else:
+                tried.append(y)
+        return np.array(path), np.array(tried)
+    pa, ta = climb(ras, [-0.62, 0.66], 0.1, 60, 0)
+    pb, tb = climb(val, -2.4 * R[:, 0] + 0.25 * R[:, 1], 0.5, 40, 6)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
-    for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "many local minima"),
-                                          (axes[1], val, pb, True, 3.0, "narrow tilted valley")]:
-        landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
+    for ax, f, path, tried, log, lim, ctr, title in [
+            (axes[0], ras, pa, ta, False, 2.0, (0.0, 0.0), "many local minima"),
+            (axes[1], val, pb, tb, True, 1.9, tuple(pb[0] * 0.45), "narrow tilted valley")]:
+        landscape(ax, f, lim, n_levels=10 if not log else 18, log=log, center=ctr)
+        ax.scatter(tried[:, 0], tried[:, 1], s=22, color="white", alpha=0.8, lw=0, zorder=5)
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-        k = int(np.searchsorted(seg, (0.82 if not log else 0.9) * seg[-1]))
+        k = max(0, int(np.searchsorted(seg, 0.85 * seg[-1])) - 1)
         ax.plot(*path[:k + 1].T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
         _arrow(ax, path[k], path[-1], VERM, lw=3.2, ms=24)      # one arrowhead, at the end point
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
@@ -963,7 +969,6 @@ def slope_fails():
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
     fig.savefig(OUT / "slope_fails.png", transparent=True)
     plt.close(fig)
-
 
 def two_kinds():
     """Slide 4 (B): the two kinds of landscape, large."""
