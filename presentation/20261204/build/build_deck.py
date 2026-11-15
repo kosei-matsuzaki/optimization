@@ -701,26 +701,44 @@ def s_refs():
 # ── beginner background ───────────────────────────────────────────────────
 def s_examples():
     sec("Background")
-    s = content("Many real problems give only a score for each try",
+    s = content("Many real problems can only be tried and scored",
                 "最初に、なぜこういう最適化が要るのかを三つの例で示します。"
-                "一つ目はニューラルネットの設定の調整です。学習率などを決めて学習させ、検証誤差を見ます。"
-                "Loshchilov と Hutter は CMA-ES で CNN の設定を調整し、30 台の GPU で並列に評価しました。"
-                "二つ目はアンテナの形の設計です。NASA の ST5 衛星には進化計算で設計したアンテナが 2006 年に載りました。"
-                "三つ目はロボットの制御です。Salimans らは進化戦略で、シミュレータの人型ロボットを歩かせる方策を学習しました。"
-                "どれも式はなく、試して点数を測るしかありません。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
-    cards = [("Tune a network", "ex_nn.png", "try a learning rate and other settings",
-              "score is the error after one training run"),
-             ("Design an antenna", "ex_antenna.png", "try wire lengths and angles",
-              "score comes from an electromagnetic simulation"),
-             ("Teach a robot to walk", "ex_robot.png", "try the weights of a controller",
-              "score is the distance walked in a physics simulator")]
-    for k, (nm, icon, x_, f_) in enumerate(cards):
-        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
-            [B(nm)],
-            {"runs": [R(x_, size=T_SEC)], "gap": 8},
-            {"runs": [R(f_, MUTED, size=T_SEC)], "gap": 6}], icon_w=I(1.9))
-    takeaway(s, "In each case f is a program you run, not a formula you can differentiate")
+                "どの例でも、こちらが選ぶ値の組 x と、試すと返ってくる点数 f(x) があります。"
+                "ニューラルネットでは学習率などを選び、5 分から 30 分学習させて誤差を測ります。"
+                "Loshchilov と Hutter はこれを CMA-ES で行い、30 台の GPU で並列に評価しました。"
+                "アンテナでは針金の長さと角度を選び、電磁界シミュレーションで仕様にどれだけ合うかを測ります。"
+                "こうして設計したアンテナが 2006 年に NASA の ST5 衛星に載りました。"
+                "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
+                "Salimans らは進化戦略で人型ロボットを歩かせました。"
+                "どれも f は走らせるプログラムで、微分できる式ではありません。")
+    lab_w = I(2.0)
+    w = (CW - lab_w) / 3
+    cols = [("Tune a network", "ex_nn.png",
+             ["learning rate and more", "error after a 5 to 30 minute training run",
+              "CMA-ES on 30 GPUs"]),
+            ("Design an antenna", "ex_antenna.png",
+             ["wire lengths and angles", "how well a simulated beam meets the spec",
+              "flown on NASA's ST5"]),
+            ("Teach a robot to walk", "ex_robot.png",
+             ["weights of the controller", "how far it walks in a physics simulator",
+              "ES trained a humanoid"])]
+    for k, (title, icon, cells) in enumerate(cols):
+        cx = MX + lab_w + k * w + w // 2
+        picture_centered(s, icon, cx, BODY_T - I(0.15), h=I(1.15))
+        label(s, cx, BODY_T + I(1.05), w, title, size=T_BODY, bold=True, h=I(0.45))
+    rows = [("x", "what we try"), ("f(x)", "what we get"), ("case", "a known use")]
+    top, rh = BODY_T + I(1.6), I(0.74)
+    for r_, (sym, what) in enumerate(rows):
+        y = top + r_ * rh
+        if r_ % 2 == 0:
+            box(s, MX, y, CW, rh, fill=TINT)
+        text(s, MX + I(0.2), y, lab_w - I(0.2), rh, [[B(sym)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 0}],
+             anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
+        for k, (_, _, cells) in enumerate(cols):
+            x = MX + lab_w + k * w
+            text(s, x + I(0.2), y, w - I(0.35), rh, cells[r_], size=T_SEC,
+                 color=MUTED if r_ == 2 else INK, anchor=MSO_ANCHOR.MIDDLE)
+    takeaway(s, "In each case f is a program we run, not a formula we can differentiate")
     source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
               "Salimans et al., arXiv 1703.03864, 2017.")
 

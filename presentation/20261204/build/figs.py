@@ -768,6 +768,11 @@ def example_icons():
     wire = np.array([[1.0, 0.2], [1.0, 0.45], [0.75, 0.6], [1.15, 0.75], [0.85, 0.92], [1.25, 1.05],
                      [1.05, 1.18]])
     ax.plot(*wire.T, color=VERM, lw=4, solid_capstyle="round", solid_joinstyle="round")
+    from matplotlib.patches import Arc
+    for r_ in (0.22, 0.38, 0.54):                  # radiated waves on both sides
+        for th in (0, 180):
+            ax.add_patch(Arc((1.0, 0.75), 2 * r_ + 0.5, 2 * r_ + 0.5, theta1=th - 35, theta2=th + 35,
+                             color=GRAY, lw=2.2))
     _save_icon(fig, "ex_antenna")
     # a walking robot in a simulator
     fig, ax = _icon_ax()
