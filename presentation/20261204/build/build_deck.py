@@ -762,7 +762,7 @@ def s_examples():
         x = MX + k * (w + I(0.4)); xl = x + I(0.3); xv = xl + lab_w
         box(s, x, top, w, h, fill=TINT)
         picture_fit(s, icon, xl, top + I(0.25), w - I(0.6), I(1.0))
-        text(s, xl, top + I(1.45), w - I(0.6), I(0.45), nm, bold=True)
+        text(s, xl, top + I(1.45), w - I(0.6), I(0.45), nm, bold=True, align=PP_ALIGN.CENTER)
         for r_, (lab, val, col) in enumerate([("x", x_, BLUE), ("f(x)", f_, BLUE), ("cost", cost, VERM)]):
             y = top + I(2.05) + r_ * I(0.42)
             if lab == "cost":
