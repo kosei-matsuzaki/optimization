@@ -934,3 +934,43 @@ def hidden_kinds():
                                        mutation_scale=22, color=DARK, lw=2.6))
     fig.savefig(OUT / "hidden_kinds.png", transparent=True)
     plt.close(fig)
+
+
+def slope_fails():
+    """Slide 4 (A): plain slope-following on the two kinds of landscape."""
+    ras = Rastrigin()
+    val, R = rotated_valley(theta=35, cond=40)
+    H = val.H
+
+    def gd(grad, x0, lr, n):
+        p = [np.array(x0, float)]
+        for _ in range(n):
+            p.append(p[-1] - lr * grad(p[-1]))
+        return np.array(p)
+    rg = lambda x: 2 * x + 20 * np.pi * np.sin(2 * np.pi * x)
+    pa = gd(rg, [-1.45, 1.62], 0.0015, 120)
+    pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.45 * R[:, 1], 0.0235, 16)
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
+    for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.3, "many local minima"),
+                                          (axes[1], val, pb, True, 3.0, "narrow tilted valley")]:
+        landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
+        ax.plot(*path.T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
+        ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
+        ax.plot(*path[-1], "o", ms=13, color=VERM, mec="white", mew=2, zorder=9)
+        ax.set_title(title, fontsize=24, color=DARK, pad=10)
+    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
+    fig.savefig(OUT / "slope_fails.png", transparent=True)
+    plt.close(fig)
+
+
+def two_kinds():
+    """Slide 4 (B): the two kinds of landscape, large."""
+    val, _ = rotated_valley(theta=35, cond=40)
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
+    for ax, f, log, title in [(axes[0], Rastrigin(), False, "many local minima"),
+                              (axes[1], val, True, "narrow tilted valley")]:
+        landscape(ax, f, 3.0, n_levels=10 if not log else 14, log=log)
+        ax.set_title(title, fontsize=24, color=DARK, pad=10)
+    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
+    fig.savefig(OUT / "two_kinds.png", transparent=True)
+    plt.close(fig)

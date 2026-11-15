@@ -775,15 +775,27 @@ def s_examples():
 
 
 def s_hard():
-    s = content("Problems are hard in different ways but look alike",
-                "難しさの種類は問題によって違います。"
-                "左は小さな谷がたくさんある地形で、近くの谷で止まりやすい問題です。"
+    s = content("Even following the slope fails in two ways",
+                "式が分かって坂を下れても、うまくいかない地形が二つあります。"
+                "左は小さな谷がたくさんある地形で、坂を下ると近くのくぼみで止まり、★には届きません。"
+                "右は細長く傾いた谷で、坂の向きが谷の向きとずれているので、左右に振れながらほとんど進みません。"
+                "実際の問題はこうした難しさを持っていて、しかもどちらの種類かは事前に分かりません。"
+                "そこで、点の集まりを使う進化計算のような工夫が要ります。")
+    picture_centered(s, "slope_fails.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
+
+
+def s_hard_b():
+    s = content("Two kinds of landscape make search hard",
+                "探索を難しくする地形は主に二種類です。"
+                "左は小さな谷がたくさんある地形で、近くのくぼみで止まりやすい問題です。"
                 "右は細長く傾いた谷で、谷に沿って進まないとなかなか下れない問題です。"
-                "どちらの種類かで効く手法が変わります。"
-                "ところが下の段のように、外から見えるのは同じ 7 点の値だけです。"
-                "数字を見てもどちらの地形かは分かりません。"
-                "どの手法を使えばよいかが事前に分からない。これが今日の出発点です。")
-    picture_centered(s, "hidden_kinds.png", SW // 2, BODY_T, w=CW)
+                "どちらの種類かで効く手法が変わり、しかも事前には分かりません。")
+    pic = picture_centered(s, "two_kinds.png", SW // 2, BODY_T - I(0.05), h=I(4.1))
+    pw = pic.width // 2
+    callout(s, pic.left + I(0.2), pic.top + pic.height + I(0.3), pw - I(0.5), I(0.55),
+            "stops in a nearby dip", tip=(pic.left + pw // 2, pic.top + pic.height - I(0.1)))
+    callout(s, pic.left + pw + I(0.3), pic.top + pic.height + I(0.3), pw - I(0.5), I(0.55),
+            "steps must follow the valley", tip=(pic.left + pw + pw // 2, pic.top + pic.height - I(0.1)))
 
 def s_purpose():
     s = content("The aim is to do well on problems we have not seen",
@@ -898,7 +910,7 @@ def s_ea4eig():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_examples(); s_problem(); s_hard(); s_purpose()
+s_examples(); s_problem(); s_hard(); s_hard_b(); s_purpose()
 s_ea()
 s_two(); s_cma_gif(); s_lpsr_gif(); s_dependence(); s_question()
 s_loop(); s_early(); s_aos(); s_rules(); s_imode(); s_shares()
