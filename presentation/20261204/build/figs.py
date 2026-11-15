@@ -939,7 +939,7 @@ def hidden_kinds():
 def slope_fails():
     """Slide 4 (A): plain slope-following on the two kinds of landscape."""
     ras = Rastrigin()
-    val, R = rotated_valley(theta=35, cond=40)
+    val, R = rotated_valley(theta=35, cond=15)
     H = val.H
 
     def gd(grad, x0, lr, n):
@@ -949,12 +949,19 @@ def slope_fails():
         return np.array(p)
     rg = lambda x: 2 * x + 20 * np.pi * np.sin(2 * np.pi * x)
     pa = gd(rg, [-0.56, 0.6], 0.0015, 160)
-    pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.45 * R[:, 1], 0.0235, 16)
+    pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.7 * R[:, 1], 0.0617, 7)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "many local minima"),
                                           (axes[1], val, pb, True, 3.0, "narrow tilted valley")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
-        ax.plot(*path.T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
+        if log:                                  # valley: every step is an arrow, so the zigzag reads
+            for a_, b_ in zip(path[:-1], path[1:]):
+                _arrow(ax, a_, b_, VERM, lw=2.8, ms=15)
+        else:
+            ax.plot(*path.T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
+            seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+            k = max(1, int(np.searchsorted(seg, 0.5 * seg[-1])))
+            _arrow(ax, path[k - 1], path[k], VERM, lw=3.2, ms=24)
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
         ax.plot(*path[-1], "o", ms=13, color=VERM, mec="white", mew=2, zorder=9)
         ax.set_title(title, fontsize=24, color=DARK, pad=10)
