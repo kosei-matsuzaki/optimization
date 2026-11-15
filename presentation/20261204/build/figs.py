@@ -948,10 +948,10 @@ def slope_fails():
             p.append(p[-1] - lr * grad(p[-1]))
         return np.array(p)
     rg = lambda x: 2 * x + 20 * np.pi * np.sin(2 * np.pi * x)
-    pa = gd(rg, [-1.45, 1.62], 0.0015, 120)
+    pa = gd(rg, [-0.56, 0.6], 0.0015, 160)
     pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.45 * R[:, 1], 0.0235, 16)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
-    for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.3, "many local minima"),
+    for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "many local minima"),
                                           (axes[1], val, pb, True, 3.0, "narrow tilted valley")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
         ax.plot(*path.T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
