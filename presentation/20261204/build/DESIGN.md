@@ -73,3 +73,4 @@ Restructure (2026-11-15), after feedback that the deck had more results than met
 - the 2009 to 2018 methods share one slide (`s_early`), and the roadmap lists example methods with years up to 2025;
 - new step-by-step method slides: one IMODE generation with numbers (`s_imode`), EA4eig's roulette (`s_ea4eig`), the train-then-select pipeline of an ELA selector (`s_select_before`, with its result), and concrete state, action and reward for learned rules with RL-DAS 2024 added;
 - removed the rotation slide (its point is in the landscape slide) and the winners timeline (its point is in the EA4eig analysis takeaway); 25 content slides as before.
+- Background ends with a purpose slide (`s_purpose`: goal, why it matters, Rice 1976), and the evolutionary algorithm, ES, DE, CMA-ES and SHADE slides form their own section, Building blocks; the header now sizes its seven columns by label length.

@@ -45,7 +45,7 @@ CW = SW - 2 * MX
 HEAD_T = I(0.78)
 BODY_T = I(1.7)
 NAV_T = I(0.2)           # section header (table of contents) on every slide
-NAV = ["Background", "Combine in one run", "Do parts help?", "Select by features",
+NAV = ["Background", "Building blocks", "Combine in one run", "Do parts help?", "Select by features",
        "Learned & generated", "Summary"]
 FOOT_T = I(7.0)
 SRC_T = I(6.55)
@@ -202,8 +202,9 @@ def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
 # ── chrome ─────────────────────────────────────────────────────────────────
 def nav(s, current):
     """Table of contents across the top; the current section is bold and marked below."""
-    widths = [I(1.75), I(2.5), I(1.95), I(2.2), I(2.35)]
-    widths.append(CW - sum(widths, I(0)))
+    pad = 8                                   # characters of space after each label
+    total = sum(len(n) + pad for n in NAV)
+    widths = [int(CW * (len(n) + pad) / total) for n in NAV]
     y_line = NAV_T + I(0.36)
     line_ = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y_line, MX + CW, y_line)
     line_.line.color.rgb = LINE; line_.line.width = Pt(1)
@@ -664,6 +665,7 @@ def s_refs():
         "Loshchilov & Hutter, arXiv 1604.07269, 2016 — tuning with CMA-ES",
         "Hornby et al., Evol. Comput. 19(1), 2011 — evolved antenna",
         "Salimans et al., arXiv 1703.03864, 2017 — ES for control",
+        "Rice, Advances in Computers 15, 1976 — algorithm selection",
         "Qin, Huang, Suganthan, IEEE TEVC 13(2), 2009 — SaDE",
         "Vrugt et al., IEEE TEVC 13(2), 2009 — AMALGAM-SO",
         "Thierens, GECCO 2005 — adaptive pursuit",
@@ -733,9 +735,42 @@ def s_hard():
     takeaway(s, "Each kind favours a different algorithm, which is why we want to combine them")
 
 
+def s_purpose():
+    s = content("The aim is to do well on problems we have not seen",
+                "この分野の目的を一枚にまとめます。"
+                "新しい問題が来たとき、どの手法が向くかは事前に分かりません。"
+                "全部の手法を試せば分かりますが、それでは足りない評価回数をさらに使ってしまいます。"
+                "しかも同じ問題で手法によって 1000 倍の差がつくことがあり、選び方の影響は大きいです。"
+                "そこで、次の評価をどの手法や演算子に配るかを、データに基づいて自動で決める方法を研究します。"
+                "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
+    y, h = BODY_T + I(0.15), I(1.2)
+    node(s, MX, y + I(0.35), I(2.6), h, "a new\nproblem", fill=TINT)
+    arrow(s, MX + I(2.65), y + I(0.95), I(3.85), y + I(0.95), color=INK)
+    node(s, I(3.9), y + I(0.35), I(3.4), h, "who gets the\nnext evaluation?", fill=INK, color=WHITE)
+    algs = [("CMA-ES", TINT_ES, BLUE), ("DE", TINT_DE, VERM), ("other operators", TINT, HYB)]
+    for k, (nm, fill, col) in enumerate(algs):
+        ya = y + k * I(0.68)
+        node(s, I(8.25), ya, I(2.4), I(0.56), nm, fill=fill, color=col, size=T_SEC)
+        arrow(s, I(7.35), y + I(0.95), I(8.2), ya + I(0.28), color=LINE, weight=2.5)
+        arrow(s, I(10.7), ya + I(0.28), I(11.2), y + I(0.95), color=LINE, weight=2.5)
+    node(s, I(11.25), y + I(0.35), SW - MX - I(11.25), h, "good result\nin budget", fill=WHITE, line=INK,
+         size=T_SEC)
+    w = (CW - 2 * I(0.4)) / 3; yt = BODY_T + I(2.45)
+    cols = [("Goal", "pick or mix algorithms automatically, before or during the run"),
+            ("Why it matters", "two good algorithms can differ 1000 times on one function, "
+                               "and trying both uses up the budget"),
+            ("Where it comes from", "Rice stated the algorithm selection problem in 1976")]
+    for k, (hd, d) in enumerate(cols):
+        x = MX + k * (w + I(0.4))
+        box(s, x, yt, w, I(2.25), fill=TINT)
+        text(s, x + I(0.3), yt + I(0.25), w - I(0.6), I(1.9), [[B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}])
+    source(s, "Rice, Advances in Computers 15, 1976.  The 1000-times gap is from the COCO data shown later.")
+
+
 def s_ea():
+    sec("Building blocks")
     s = content("Evolutionary algorithms improve a population of points",
-                "そこで使われるのが進化計算です。"
+                "ここからは組合せの部品になる手法の仕組みです。まず進化計算の基本です。"
                 "点の集まりである集団を持ち、良い点をもとに新しい点を作り、評価して良い方を残します。"
                 "これを繰り返すと集団が良い谷に集まります。"
                 "図は DE の実際の動きで、世代 0、4、12 の集団です。"
@@ -819,7 +854,8 @@ def s_ea4eig():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_examples(); s_problem(); s_hard(); s_ea()
+s_examples(); s_problem(); s_hard(); s_purpose()
+s_ea()
 s_two(); s_cma_gif(); s_lpsr_gif(); s_dependence(); s_question()
 s_loop(); s_early(); s_aos(); s_rules(); s_imode(); s_shares()
 s_ea4eig(); s_biedrzycki()
