@@ -85,3 +85,4 @@ Less text (2026-11-15): removed every takeaway line, the notes under figures and
 
 - vertical centring: `center.py` renders without centring, measures each slide's body between the headline and the source line (or page number), and writes `center_offsets.json`; `build_deck.py` shifts all shapes except the header, headline, page number and source line. Slides 4, 7 and 8 have larger figures.
 - slide 3 is a plain contrast: "what is there" (landscape with the 13 points as rings) against "what we see" (the same points shaded by value, with "?" placed automatically in the emptiest space); the budget bar is gone.
+- slide 3 now contrasts what each side can do: with a formula, gradient descent from a start point down to the optimum; as a black box, the same start gives one value and four dashed directions marked "?".

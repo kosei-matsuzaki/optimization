@@ -677,37 +677,40 @@ def blackbox():
             return 0.35 * (X * X + Y * Y) + 2.2 * (2 - np.cos(1.9 * X) - np.cos(1.9 * Y))
     f = Trend()
     lim = 4.0
-    rng = np.random.default_rng(8)
-    P = rng.uniform(-3.6, 3.6, (13, 2))
-    v = np.array([f(p) for p in P])
-    dots = LinearSegmentedColormap.from_list("dots", ["#22384D", "#5F7D99", "#C6D3DF"])
+
+    def grad(x, h=1e-5):
+        return np.array([(f(x + e) - f(x - e)) / (2 * h) for e in np.eye(2) * h])
+    x0 = np.array([-0.85, 1.1])                      # far from the optimum but inside its basin
+    path = [x0]
+    for _ in range(40):
+        path.append(path[-1] - 0.12 * grad(path[-1]))
+    path = np.array(path)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     ax = axes[0]
     landscape(ax, f, lim, n_levels=10, log=False)
-    ax.scatter(P[:, 0], P[:, 1], s=80, fc="none", ec="white", lw=2.2, zorder=6)
-    ax.set_title("what is there", fontsize=24, color=GRAY, pad=10)
+    end = int(np.argmax(np.linalg.norm(path - path[-1], axis=1) < 0.15))   # stop just short of the star
+    ax.plot(*path[:end].T, color=VERM, lw=3.4, zorder=7)
+    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path[:end], axis=0), axis=1))]
+    for frac in (0.35, 0.7):                    # arrowheads placed by distance along the path
+        k = int(np.searchsorted(seg, frac * seg[-1]))
+        _arrow(ax, path[k - 1], path[k], VERM, lw=3.4, ms=24)
+    ax.plot(*x0, "o", ms=13, color=DARK, mec="white", mew=2, zorder=9)
+    ax.text(x0[0], x0[1] + 0.35, "start", fontsize=21, color=DARK, ha="center", va="bottom",
+            fontweight="bold")
+    ax.set_title("formula known", fontsize=24, color=DARK, pad=10)
     ax = axes[1]
     ax.add_patch(Rectangle((-lim, -lim), 2 * lim, 2 * lim, fc="#F7F9FB", ec=LIGHT, lw=1.5))
-    g = np.linspace(-3.2, 3.2, 33); G = np.array([(a, b) for a in g for b in g])
-    marks = []                                     # "?" in the emptiest places, away from points and each other
-    for _ in range(4):
-        d = np.min(np.linalg.norm(G[:, None] - np.vstack([P] + [np.array(marks).reshape(-1, 2)])[None], axis=2), axis=1)
-        marks.append(G[np.argmax(d)])
-    for qx, qy in marks:
-        ax.text(qx, qy, "?", fontsize=54, color="#D5DDE5", ha="center", va="center", zorder=2,
+    for d in np.array([[1, 0], [0, 1], [-1, 0], [0, -1]], float):
+        _arrow(ax, x0 + 0.3 * d, x0 + 1.5 * d, GRAY, lw=2.6, ms=18, ls=(0, (4, 3)))
+        ax.text(*(x0 + 2.0 * d), "?", fontsize=40, color=GRAY, ha="center", va="center",
                 fontweight="bold")
-    ax.scatter(P[:, 0], P[:, 1], s=190, c=v, cmap=dots, vmin=v.min(), vmax=v.max(),
-               edgecolors="white", linewidths=1.5, zorder=5)
-    for i, col in [(int(np.argmin(v)), DARK), (int(np.argmax(v)), GRAY)]:   # best and worst value found
-        ax.scatter(*P[i], s=560, fc="none", ec=col, lw=2.2, zorder=6)
-        ax.text(P[i, 0], P[i, 1] + 0.5, f"{v[i]:.1f}", fontsize=22, color=col, ha="center",
-                va="bottom", fontweight="bold")
+    ax.plot(*x0, "o", ms=13, color=DARK, mec="white", mew=2, zorder=9)
+    ax.text(x0[0] + 0.3, x0[1] + 0.75, f"f = {f(x0):.1f}", fontsize=22, color=DARK, ha="left",
+            va="bottom", fontweight="bold")
+
     ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
-    ax.set_title("what we see", fontsize=24, color=DARK, pad=10)
-    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.26)
-    fig.add_artist(FancyArrowPatch((0.47, 0.47), (0.54, 0.47), transform=fig.transFigure,
-                                   arrowstyle="-|>", mutation_scale=28, color=DARK, lw=3))
-    fig.text(0.505, 0.53, "evaluate", ha="center", va="bottom", fontsize=20, color=GRAY)
+    ax.set_title("black box", fontsize=24, color=DARK, pad=10)
+    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
     fig.savefig(OUT / "blackbox.png", transparent=True)
     plt.close(fig)
 
