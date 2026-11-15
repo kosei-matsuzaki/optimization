@@ -10,3 +10,4 @@ handout/*.fls
 handout/*.log
 handout/*.out
 handout/preview/
+build/render/measure/

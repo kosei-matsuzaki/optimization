@@ -82,3 +82,5 @@ Alignment pass (2026-11-15):
 - step boxes sit under their panels (slide 6), side text lines up with the box below it (slide 22), and the two halves of the learned-rule diagram have equal gaps.
 
 Less text (2026-11-15): removed every takeaway line, the notes under figures and the case lines on slide 2; source lines are bare citations; list items are one short line; the three notes that are still needed (F and CR, q_k, the 1.49x upper bound) are speech bubbles (`callout`). The cut axis of the LLaMEA chart is now marked in the figure.
+
+- vertical centring: `center.py` renders without centring, measures each slide's body between the headline and the source line (or page number), and writes `center_offsets.json`; `build_deck.py` shifts all shapes except the header, headline, page number and source line. Slides 4, 7 and 8 have larger figures.

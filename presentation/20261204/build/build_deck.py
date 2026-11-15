@@ -18,6 +18,7 @@ from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
 STATIC = "--static" in sys.argv
+NOCENTER = "--nocenter" in sys.argv      # build without vertical centring (used by center.py to measure)
 HERE = Path(__file__).resolve().parent
 FIG = HERE / "figs"
 FONT = "Arial"
@@ -238,6 +239,8 @@ def content(headline, note):
     text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL, color=FOOT,
          align=PP_ALIGN.RIGHT)
     s.notes_slide.notes_text_frame.text = note
+    for sh in s.shapes:                       # nav, headline and page number stay put when centring
+        sh.name = "chrome"
     return s
 
 
@@ -263,8 +266,9 @@ def takeaway(s, runs):
 
 
 def source(s, runs):
-    text(s, MX, SRC_T, CW, I(0.35), [runs if isinstance(runs, list) else [R(runs, MUTED)]],
-         size=T_SMALL, color=MUTED)
+    tb = text(s, MX, SRC_T, CW, I(0.35), [runs if isinstance(runs, list) else [R(runs, MUTED)]],
+              size=T_SMALL, color=MUTED)
+    tb.name = "source"
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -347,7 +351,7 @@ def s_two():
                 "組合せの部品として最もよく使われるのが CMA-ES と DE です。"
                 "ES は分布から点を生成します。"
                 "DE は集団の 2 点の差を別の点に足します。")
-    picture_centered(s, "es_vs_de.png", SW // 2, BODY_T, h=I(4.6))
+    picture_centered(s, "es_vs_de.png", SW // 2, BODY_T, h=I(4.95))
 
 
 def s_cma_gif():
@@ -355,7 +359,7 @@ def s_cma_gif():
                 "CMA-ES は良かったステップの方向に分布を伸ばして谷の形を学びます。"
                 "左は形を学ばない ES で右が CMA-ES です。"
                 "変数どうしが絡んだ細長い谷に強いのが特徴です。")
-    picture_centered(s, "cma_vs_iso.gif", SW // 2, BODY_T, h=I(4.6))
+    picture_centered(s, "cma_vs_iso.gif", SW // 2, BODY_T, h=I(4.95))
 
 
 def s_lpsr_gif():
@@ -747,7 +751,7 @@ def s_hard():
                 "左は小さな谷がたくさんある地形で、坂を下るだけの方法は近くの谷で止まります。"
                 "中央は細長く傾いた谷で、変数を一つずつ動かしてもほとんど進めません。"
                 "実際の問題はこの両方を混ぜて持っていて、しかも手元からはどちらの性質が強いか見えません。")
-    picture_centered(s, "difficulties.png", SW // 2, BODY_T - I(0.1), h=I(3.95))
+    picture_centered(s, "difficulties.png", SW // 2, BODY_T - I(0.1), w=CW)
 
 
 def s_purpose():
@@ -871,6 +875,15 @@ s_ea4eig(); s_biedrzycki()
 s_ela(); s_select_before(); s_switch()
 s_metabbo(); s_llm_loop(); s_llamea()
 s_compare(); s_open(); s_refs()
+
+# Vertical centring: center.py measures each rendered slide and stores how far its body must move.
+OFFSETS = HERE / "center_offsets.json"
+if not NOCENTER and OFFSETS.exists():
+    import json
+    for k, dy in json.loads(OFFSETS.read_text()).items():
+        for sh in prs.slides[int(k)].shapes:
+            if sh.name not in ("chrome", "source"):
+                sh.top = sh.top + int(I(dy))
 
 out = (HERE / "render" / "20261204_static.pptx") if STATIC else (HERE.parent / "20261204.pptx")
 out.parent.mkdir(exist_ok=True)
