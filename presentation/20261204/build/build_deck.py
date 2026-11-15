@@ -267,7 +267,6 @@ def title_slide():
 
 # ── Introduction ───────────────────────────────────────────────────────────
 def s_problem():
-    sec("Background")
     s = content("We only see f(x), and each evaluation is expensive",
                 "式も勾配も使えず、点を渡すと値だけが返る関数を最小化します。"
                 "左が実際の関数ですが手法からは見えません。"
@@ -297,14 +296,14 @@ def s_question():
                 "そこで複数の手法を組み合わせたり選んだりします。"
                 "今日はいつ決めるかと何を手がかりにするかでこれを整理します。"
                 "表の上から順に話し、途中で組み合わせた部品が本当に効いているかの検証を挟みます。")
-    rows = [("fixed split", "before the run", "nothing"),
-            ("adapt during the run", "every generation", "recent success"),
-            ("select by features", "before or during the run", "features of the problem"),
-            ("learned rule", "every generation", "trained on other problems"),
-            ("LLM-written algorithm", "when designing", "benchmark score")]
+    rows = [("fixed split", "before the run", "nothing", "CoDE 2011, HSES 2018"),
+            ("adapt during the run", "every generation", "recent success", "SaDE 2009, EA4eig 2022"),
+            ("select by features", "before or during", "problem features", "ELA 2011, Deep-ELA 2025"),
+            ("learned rule", "every generation", "rules learned earlier", "DE-DDQN 2019, RL-DAS 2024"),
+            ("LLM-written code", "when designing", "benchmark score", "EoH 2024, LLaMEA 2025")]
     x0, top = MX, BODY_T + I(0.1)
-    cw = [I(3.6), I(3.9), CW - I(7.5)]
-    for k, cells in enumerate([("approach", "decided when", "based on")] + rows):
+    cw = [I(3.35), I(2.35), I(2.6), CW - I(8.3)]
+    for k, cells in enumerate([("approach", "decided when", "based on", "examples")] + rows):
         h = I(0.62)
         y = top + k * h
         if k % 2 == 1:
@@ -312,8 +311,8 @@ def s_question():
         x = x0
         for ci, (val, w) in enumerate(zip(cells, cw)):
             hdr = k == 0
-            text(s, x + I(0.3), y, w - I(0.3), h, val, size=T_SEC if hdr else T_BODY,
-                 bold=hdr or ci == 0, color=MUTED if hdr else INK, anchor=MSO_ANCHOR.MIDDLE)
+            text(s, x + I(0.25), y, w - I(0.25), h, val, size=T_SEC if hdr or ci > 0 else T_BODY,
+                 bold=hdr or ci == 0, color=MUTED if hdr or ci == 3 else INK, anchor=MSO_ANCHOR.MIDDLE)
             x += w
     takeaway(s, "Along the way we check whether the combined parts help")
 
@@ -361,27 +360,11 @@ def s_lpsr_gif():
               "CEC is a yearly IEEE contest.")
 
 
-def s_rotation():
-    s = content("DE depends on the axes and CMA-ES does not",
-                "同じ細長い谷を座標軸に沿った版と傾けた版で比べました。"
-                "CMA-ES は 2 本の線が重なり、傾きの影響を受けません。"
-                "交叉率の小さい DE は軸に沿った版なら解けますが、傾けるとほとんど進みません。"
-                "得意な問題がほぼ逆なので組み合わせたくなります。")
-    picture(s, "rotation.png", MX, BODY_T, h=I(4.6))
-    x = I(9.3)
-    picture(s, "valleys.png", x, BODY_T - I(0.05), w=SW - MX - x)
-    text(s, x, BODY_T + I(1.95), SW - MX - x, I(3.0), [
-        [B("CMA-ES", BLUE)], {"runs": [R("same speed either way", size=T_SEC)], "gap": 2},
-        [B("DE", VERM)], {"runs": [R("changes a few coordinates at a time, so it stalls once the valley is tilted",
-                                     size=T_SEC)], "gap": 2},
-    ], gap=20)
-    source(s, "Our runs on one valley in 10 variables, median of 5.  Dashed lines are the rotated version.  DE uses CR = 0.1.")
-
-
-# ── Online allocation ──────────────────────────────────────────────────────
 def s_loop():
-    s = content("To adapt during the run, methods share one loop",
-                "実行中に配分を変える手法はすべてこのループで書けます。"
+    sec("Combine in one run")
+    s = content("Methods that combine operators share one loop",
+                "一つの実行の中で演算子を組み合わせる手法はすべてこのループで書けます。"
+                "配分を固定する手法は、下の矢印で取り分を変えない特別な場合です。"
                 "各演算子が取り分に応じて新しい点を作ります。"
                 "評価して良い点を残し、各演算子の働きを信用として測ります。"
                 "その信用を次の取り分に変えます。"
@@ -406,49 +389,6 @@ def s_loop():
     arrow(s, MX + I(1.2), yb + I(0.33), MX + I(1.2), cy + I(0.75), color=INK)
     text(s, I(8.1), yb + I(0.35), I(3.3), I(0.4), "selection rule", size=T_SEC, color=MUTED,
          align=PP_ALIGN.CENTER)
-
-
-def s_fixed():
-    sec("Combine in one run")
-    s = content("The simplest methods fix the split before the run",
-                "最も単純なのは配分を固定する方法です。"
-                "CoDE は 3 つの演算子で 1 点ずつ作って最良を残します。"
-                "PAP は手法ごとに集団と予算を先に決め、良い点をやり取りします。"
-                "HSES は変数ごとの探索と CMA-ES を決まった順に行い、CEC 2018 で優勝しました。"
-                "どれも実行中には何も学びません。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
-    cards = [("CoDE", "2011", "icon_code.png", "3 DE operators each make a point and the best is kept",
-              "3 evaluations per new point"),
-             ("PAP", "2010", "icon_pap.png", "each algorithm has its own population and budget",
-              "good points are copied between them"),
-             ("HSES", "CEC 2018, 1st", "icon_hses.png", "one variable at a time → CMA-ES → one at a time",
-              "the order of stages is fixed")]
-    for k, (nm, tag, icon, what, note) in enumerate(cards):
-        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
-            [B(nm), R("   " + tag, MUTED, size=T_SEC)],
-            {"runs": [R(what, size=T_SEC)], "gap": 8},
-            {"runs": [R(note, MUTED, size=T_SEC)], "gap": 8}])
-    takeaway(s, "Nothing is learned during the run, so the split is the designer's guess")
-
-
-def s_success():
-    s = content("Adaptive methods give more to whoever succeeded",
-                "最初の系統は成功した演算子に多く配るものです。"
-                "SaDE は直近の成功率に比例した確率で演算子を選びます。"
-                "AMALGAM-SO は生き残った点の数で、MOS は区間ごとの改善量で取り分を動かします。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
-    cards = [("SaDE", "2009", "icon_sade.png", "picks one of 4 DE operators at random",
-              "weights follow each one's recent success rate"),
-             ("AMALGAM-SO", "2009", "icon_amalgam.png", "several algorithms in one population",
-              "share follows how many of its new points survive"),
-             ("MOS", "2010", "icon_mos.png", "DE and CMA-ES take turns",
-              "share moves toward the one that improved more")]
-    for k, (nm, yr, icon, what, rule) in enumerate(cards):
-        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
-            [B(nm), R("   " + yr, MUTED, size=T_SEC)],
-            {"runs": [R(what, size=T_SEC)], "gap": 8},
-            {"runs": [R(rule, MUTED, size=T_SEC)], "gap": 8}])
-    takeaway(s, "What differs is the rule that turns success into shares")
 
 
 def s_aos():
@@ -506,13 +446,13 @@ def s_shares():
 
 # ── Do parts help? ─────────────────────────────────────────────────────────
 def s_biedrzycki():
-    sec("Do parts help?")
     s = content("Two of EA4eig's four parts beat all four",
                 "CEC 2022 の優勝手法 EA4eig を詳しく調べた研究です。"
                 "4 つの部品すべてを使うより、IDEbd と jSO の 2 つだけの方がずっと良い成績でした。"
                 "範囲外の点を評価する不具合を直すと EA4eig は 2 位に下がります。"
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
-                "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。")
+                "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
+                "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
     picture(s, "biedrzycki.png", MX, BODY_T + I(0.2), w=I(7.6))
     x = I(8.9)
     text(s, x, BODY_T + I(0.1), SW - MX - x, I(4.0), [
@@ -520,35 +460,10 @@ def s_biedrzycki():
         [B("Fix a bug the others hid")], {"runs": [R("IDEbd alone becomes the best", size=T_SEC)], "gap": 2},
         [B("Key settings never tuned")], {"runs": [R("the two most influential were hard-coded", size=T_SEC)], "gap": 2},
     ], gap=20)
-    takeaway(s, "More parts did not help here, so test each part by removing it")
+    takeaway(s, "More parts did not help, and the 2024 winner L-SRTDE is a single DE")
     source(s, "Biedrzycki, Evol. Comput. 34(2), 2026.  CEC 2022 score in 10 and 20 variables, higher is better.")
 
 
-def s_winners():
-    s = content("Combined methods and single DEs take turns winning",
-                "競技会の優勝手法を並べると、組合せの手法と単一の DE が交互に勝っています。"
-                "2024 年の優勝手法 L-SRTDE も単一戦略の DE です。"
-                "組み合わせれば勝てるわけではありません。")
-    items = [("2014", "L-SHADE", False), ("2017", "EBOwithCMAR", True), ("2018", "HSES", True),
-             ("2020", "IMODE", True), ("2021", "NL-SHADE-RSP", False), ("2022", "EA4eig*", True),
-             ("2024", "L-SRTDE", False)]
-    lab_w = I(1.9)
-    n = len(items); w = (CW - lab_w - (n - 1) * I(0.12)) / n
-    rows_y = {True: BODY_T + I(0.5), False: BODY_T + I(2.4)}
-    text(s, MX, rows_y[True], lab_w, I(1.2), "combine\nmethods", size=T_BODY, bold=True, color=HYB,
-         anchor=MSO_ANCHOR.MIDDLE)
-    text(s, MX, rows_y[False], lab_w, I(1.2), "single DE", size=T_BODY, bold=True, color=VERM,
-         anchor=MSO_ANCHOR.MIDDLE)
-    for k, (yr, nm, combo) in enumerate(items):
-        x = MX + lab_w + k * (w + I(0.12))
-        label(s, x + w // 2, BODY_T, w, yr, size=T_SEC, color=MUTED, bold=True)
-        node(s, x, rows_y[combo], w, I(1.2), nm.replace("NL-SHADE-RSP", "NL-\nSHADE-\nRSP").replace("EBOwithCMAR", "EBO-\nwith-\nCMAR"),
-             fill=TINT if combo else TINT_DE, color=INK if combo else VERM, size=16)
-    takeaway(s, [B("The 2024 winner L-SRTDE is a single-strategy DE")])
-    source(s, "* 2nd after a bug fix.  2015 is left out because it allowed tuning per problem.")
-
-
-# ── Select by features ─────────────────────────────────────────────────────
 def s_ela():
     sec("Select by features")
     s = content("Landscape analysis turns a few samples into features",
@@ -576,15 +491,27 @@ def s_ela():
 
 
 def s_select_before():
-    s = content("Choosing before the run needs about half the evaluations",
-                "ELA 特徴量と分類器で 12 手法から 1 つを実行前に選ぶと、単一で最良の手法のほぼ半分の評価回数で済みました。"
-                "最近は部品を組み替えたモジュール型の CMA-ES や DE から選ぶ研究や、特徴量そのものを深層学習で作る Deep-ELA もあります。")
-    text(s, MX, BODY_T, CW, I(0.5), "evaluations needed relative to the best choice for each problem, lower is better",
-         size=T_SEC, color=MUTED)
-    picture(s, "selection.png", MX, BODY_T + I(0.55), h=I(2.8))
-    text(s, MX, I(5.2), CW, I(1.0), [
-        [R("Newer work picks among modular CMA-ES and DE variants or learns the features with Deep-ELA",
-           size=T_SEC)]])
+    s = content("A trained selector needs about half the evaluations",
+                "選択器は知っている問題で訓練します。"
+                "訓練用の問題それぞれで全手法を走らせてどれが最良かを記録し、同じ問題で ELA 特徴量も計算します。"
+                "特徴量から最良の手法を当てる分類器を学習します。"
+                "新しい問題では 50D 点ほどを評価して特徴量を求め、分類器が選んだ手法を走らせます。"
+                "Kerschke と Trautmann の結果では、単一で最良の手法のほぼ半分の評価回数で済みました。")
+    y1, h = BODY_T + I(0.05), I(0.95)
+    node(s, MX, y1 + I(0.35), I(1.9), h, "known\nproblems", size=T_SEC)
+    node(s, I(3.2), y1, I(3.0), I(0.75), "run all 12 algorithms", fill=TINT, size=T_SEC, bold=False)
+    node(s, I(3.2), y1 + I(0.95), I(3.0), I(0.75), "compute ELA features", fill=TINT, size=T_SEC, bold=False)
+    arrow(s, MX + I(1.95), y1 + I(0.82), I(3.15), y1 + I(0.38), color=INK)
+    arrow(s, MX + I(1.95), y1 + I(0.82), I(3.15), y1 + I(1.32), color=INK)
+    node(s, I(6.9), y1 + I(0.35), I(2.6), h, "train a\nclassifier", fill=INK, color=WHITE, size=T_SEC)
+    arrow(s, I(6.25), y1 + I(0.38), I(6.85), y1 + I(0.72), color=INK)
+    arrow(s, I(6.25), y1 + I(1.32), I(6.85), y1 + I(0.98), color=INK)
+    node(s, I(10.2), y1 + I(0.35), I(2.48), h, "new problem\nsample, predict, run",
+         fill=TINT_ES, color=BLUE, size=T_SEC)
+    arrow(s, I(9.55), y1 + I(0.82), I(10.15), y1 + I(0.82), color=INK)
+    text(s, MX, BODY_T + I(2.1), CW, I(0.4), "evaluations needed relative to the best choice for each problem, "
+         "lower is better", size=T_SEC, color=MUTED)
+    picture(s, "selection.png", MX, BODY_T + I(2.5), h=I(2.15))
     source(s, "Kerschke & Trautmann, Evol. Comput. 27(1), 2019.  BBOB in 2 to 10 variables with 12 algorithms.")
 
 
@@ -619,27 +546,31 @@ def s_metabbo():
     sec("Learned & generated")
     s = content("Learning the rule itself from many problems",
                 "配分や設定の規則を多くの問題で学習させる研究で、メタブラックボックス最適化と呼ばれます。"
-                "下で DE などが問題を解き、上の規則が状態を見て演算子や設定を決めます。"
-                "成績を報酬にして強化学習で鍛えます。"
-                "DE-DDQN は演算子の選択を、LDE は F と CR を、GLEET は広く探すか詰めるかの配分を学びます。"
+                "下で DE などが問題を解き、上の規則が集団の広がりや進み具合を見て、演算子や F と CR を決めます。"
+                "改善量を報酬にして強化学習で鍛え、訓練に使っていない問題で試します。"
+                "DE-DDQN は演算子の選択を、LDE は F と CR を、GLEET は広く探すか詰めるかを学びます。"
+                "2024 年の RL-DAS は実行中に DE の手法そのものを切り替え、切り替え前の状態を引き継ぎます。"
                 "ただし MetaBox の比較では、標準的なテスト関数では CMA-ES など人手の手法がまだ強いです。")
-    node(s, MX, BODY_T + I(0.2), I(3.3), I(1.1), "learned rule", fill=INK, color=WHITE)
-    node(s, MX, BODY_T + I(2.6), I(3.3), I(1.1), "optimizer\nsuch as DE", fill=TINT_DE, color=VERM)
-    arrow(s, MX + I(1.1), BODY_T + I(1.32), MX + I(1.1), BODY_T + I(2.55), color=INK)
-    arrow(s, MX + I(2.2), BODY_T + I(2.55), MX + I(2.2), BODY_T + I(1.32), color=INK)
-    text(s, MX - I(0.05), BODY_T + I(1.7), I(1.1), I(0.5), "action", size=T_SMALL, color=MUTED,
-         align=PP_ALIGN.RIGHT)
-    text(s, MX + I(2.35), BODY_T + I(1.55), I(1.6), I(0.8), "state and\nreward", size=T_SMALL, color=MUTED)
-    x = I(5.0)
+    node(s, MX, BODY_T + I(0.2), I(3.6), I(1.0), "learned rule", fill=INK, color=WHITE)
+    node(s, MX, BODY_T + I(2.75), I(3.6), I(1.0), "optimizer\nsuch as DE", fill=TINT_DE, color=VERM)
+    arrow(s, MX + I(0.9), BODY_T + I(1.25), MX + I(0.9), BODY_T + I(2.7), color=INK)
+    arrow(s, MX + I(2.7), BODY_T + I(2.7), MX + I(2.7), BODY_T + I(1.25), color=INK)
+    text(s, MX + I(1.0), BODY_T + I(1.45), I(1.5), I(1.1), [[B("action", size=T_SMALL)],
+         {"runs": [R("operator, F, CR", MUTED, size=T_SMALL)], "gap": 0}], size=T_SMALL)
+    text(s, MX + I(2.8), BODY_T + I(1.45), I(1.6), I(1.1), [[B("state", size=T_SMALL)],
+         {"runs": [R("spread, progress", MUTED, size=T_SMALL)], "gap": 0},
+         {"runs": [B("reward", size=T_SMALL)], "gap": 4},
+         {"runs": [R("improvement", MUTED, size=T_SMALL)], "gap": 0}], size=T_SMALL)
+    x = I(5.3)
     for k, (nm, what) in enumerate([("DE-DDQN  2019", "picks a DE operator for each point"),
                                     ("LDE  2021", "sets F and CR for each point"),
-                                    ("GLEET  2024", "balances wide search and focusing for each point")]):
-        y = BODY_T + I(0.1) + k * I(1.1)
-        text(s, x, y, SW - MX - x, I(1.0), [[B(nm)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 2}])
-    text(s, x, BODY_T + I(3.3), SW - MX - x, I(0.5), [[R("all three are trained by reinforcement learning",
-                                                          MUTED, size=T_SEC)]])
+                                    ("GLEET  2024", "balances wide search and focusing"),
+                                    ("RL-DAS  2024", "switches among DE algorithms during the run")]):
+        y = BODY_T + k * I(0.92)
+        text(s, x, y, SW - MX - x, I(0.9), [[B(nm)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 2}])
     takeaway(s, "On standard test functions hand-designed methods such as CMA-ES still win")
-    source(s, "This line of work is called meta-black-box optimization.  Ma et al., IEEE TEVC 30(2), 2026.  MetaBox, NeurIPS 2023.")
+    source(s, "Called meta-black-box optimization.  Ma et al., IEEE TEVC 30(2), 2026.  Guo et al., IEEE TSMC, 2024.  "
+              "MetaBox, NeurIPS 2023.")
 
 
 def s_llm_loop():
@@ -730,6 +661,9 @@ def s_open():
 def s_refs():
     s = content("Key references", "主な参考文献です。全体は配布資料に載せています。")
     left = [
+        "Loshchilov & Hutter, arXiv 1604.07269, 2016 — tuning with CMA-ES",
+        "Hornby et al., Evol. Comput. 19(1), 2011 — evolved antenna",
+        "Salimans et al., arXiv 1703.03864, 2017 — ES for control",
         "Qin, Huang, Suganthan, IEEE TEVC 13(2), 2009 — SaDE",
         "Vrugt et al., IEEE TEVC 13(2), 2009 — AMALGAM-SO",
         "Thierens, GECCO 2005 — adaptive pursuit",
@@ -747,6 +681,7 @@ def s_refs():
         "Kostovska et al., PPSN XVII, 2022 — per-run selection",
         "Ma et al., IEEE TEVC 30(2), 2026 — MetaBBO survey",
         "Ma et al., NeurIPS 2023 — MetaBox",
+        "Guo et al., IEEE TSMC, 2024 — RL-DAS",
         "Liu et al., ICML 2024 — EoH",
         "Ye et al., NeurIPS 2024 — ReEvo",
         "van Stein & Bäck, IEEE TEVC 29(2), 2025 — LLaMEA",
@@ -756,17 +691,138 @@ def s_refs():
         cite, _, name = line.partition(" — ")
         return [B(name + "  "), R(cite)] if name else [R(cite)]
     w = (CW - I(0.35)) / 2
-    text(s, MX, BODY_T, w, I(4.8), [entry(l) for l in left], size=T_SMALL, gap=8)
-    text(s, MX + w + I(0.35), BODY_T, w, I(4.8), [entry(l) for l in right], size=T_SMALL, gap=8)
+    text(s, MX, BODY_T - I(0.1), w, I(4.9), [entry(l) for l in left], size=T_SMALL, gap=5)
+    text(s, MX + w + I(0.35), BODY_T - I(0.1), w, I(4.9), [entry(l) for l in right], size=T_SMALL, gap=5)
     source(s, "The handout has the full list.")
+
+
+# ── beginner background ───────────────────────────────────────────────────
+def s_examples():
+    sec("Background")
+    s = content("Many real problems give only a score for each try",
+                "最初に、なぜこういう最適化が要るのかを三つの例で示します。"
+                "一つ目はニューラルネットの設定の調整です。学習率などを決めて学習させ、検証誤差を見ます。"
+                "Loshchilov と Hutter は CMA-ES で CNN の設定を調整し、30 台の GPU で並列に評価しました。"
+                "二つ目はアンテナの形の設計です。NASA の ST5 衛星には進化計算で設計したアンテナが 2006 年に載りました。"
+                "三つ目はロボットの制御です。Salimans らは進化戦略で、シミュレータの人型ロボットを歩かせる方策を学習しました。"
+                "どれも式はなく、試して点数を測るしかありません。")
+    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
+    cards = [("Tune a network", "ex_nn.png", "try a learning rate and other settings",
+              "score is the error after one training run"),
+             ("Design an antenna", "ex_antenna.png", "try wire lengths and angles",
+              "score comes from an electromagnetic simulation"),
+             ("Teach a robot to walk", "ex_robot.png", "try the weights of a controller",
+              "score is the distance walked in a physics simulator")]
+    for k, (nm, icon, x_, f_) in enumerate(cards):
+        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
+            [B(nm)],
+            {"runs": [R(x_, size=T_SEC)], "gap": 8},
+            {"runs": [R(f_, MUTED, size=T_SEC)], "gap": 6}], icon_w=I(1.9))
+    takeaway(s, "In each case f is a program you run, not a formula you can differentiate")
+    source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
+              "Salimans et al., arXiv 1703.03864, 2017.")
+
+
+def s_hard():
+    s = content("Two kinds of landscape make f hard, and real ones mix them",
+                "f を地形として描くと、難しさは主に二種類です。"
+                "左は小さな谷がたくさんある地形で、坂を下るだけの方法は近くの谷で止まります。"
+                "中央は細長く傾いた谷で、変数を一つずつ動かしてもほとんど進めません。"
+                "実際の問題はこの両方を混ぜて持っていて、しかも手元からはどちらの性質が強いか見えません。")
+    picture_centered(s, "difficulties.png", SW // 2, BODY_T - I(0.1), h=I(3.95))
+    takeaway(s, "Each kind favours a different algorithm, which is why we want to combine them")
+
+
+def s_ea():
+    s = content("Evolutionary algorithms improve a population of points",
+                "そこで使われるのが進化計算です。"
+                "点の集まりである集団を持ち、良い点をもとに新しい点を作り、評価して良い方を残します。"
+                "これを繰り返すと集団が良い谷に集まります。"
+                "図は DE の実際の動きで、世代 0、4、12 の集団です。"
+                "新しい点の作り方が手法ごとに違い、次のスライドで代表的な二つを見ます。")
+    picture_centered(s, "ea_strip.png", SW // 2, BODY_T - I(0.05), h=I(3.75))
+    steps = ["make points from good ones", "evaluate them", "keep the better ones"]
+    w = I(3.4); y = I(5.7)
+    x0 = SW // 2 - (3 * w + 2 * I(0.6)) // 2
+    for k, t_ in enumerate(steps):
+        x = x0 + k * (w + I(0.6))
+        node(s, x, y, w, I(0.6), t_, fill=TINT, size=T_SEC, bold=False)
+        if k < 2:
+            arrow(s, x + w + I(0.05), y + I(0.3), x + w + I(0.55), y + I(0.3), color=INK)
+    source(s, "A real DE run on the mixed landscape of the previous slide, 24 points.  Repeat until the budget runs out.")
+
+
+# ── step-by-step method slides ────────────────────────────────────────────
+def s_early():
+    s = content("The first methods fixed the split or followed success",
+                "初期の手法は二種類です。"
+                "上の段は配分を固定する手法です。CoDE は 3 つの演算子で 1 点ずつ作って最良を残します。"
+                "PAP は手法ごとに集団と予算を先に決めて良い点をやり取りします。HSES は段階を決まった順に行い、CEC 2018 で優勝しました。"
+                "下の段は成功した演算子に多く配る手法です。SaDE は成功率に比例した確率で選び、"
+                "AMALGAM-SO は生き残った点の数で、MOS は改善量で取り分を動かします。"
+                "どれも 2009 年から 2018 年の手法で、後の競技会の手法の土台です。")
+    rows = [("fixed", [("CoDE  2011", "icon_code.png", "3 operators, keep the best"),
+                       ("PAP  2010", "icon_pap.png", "own population and budget"),
+                       ("HSES  2018", "icon_hses.png", "stages in a fixed order")]),
+            ("follow\nsuccess", [("SaDE  2009", "icon_sade.png", "pick by success rate"),
+                                 ("AMALGAM-SO  2009", "icon_amalgam.png", "share by survivors"),
+                                 ("MOS  2010", "icon_mos.png", "share by improvement")])]
+    lab_w = I(1.35); gap = I(0.2)
+    w = (CW - lab_w - 2 * gap) / 3; h = I(1.8)
+    for r_, (lab, items) in enumerate(rows):
+        y = BODY_T - I(0.05) + r_ * (h + I(0.25))
+        text(s, MX, y, lab_w, h, lab, size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        for k, (nm, icon, what) in enumerate(items):
+            x = MX + lab_w + k * (w + gap)
+            box(s, x, y, w, h, fill=TINT)
+            picture(s, icon, x + I(0.15), y + (h - I(0.78)) // 2, h=I(0.78))
+            text(s, x + I(1.45), y, w - I(1.55), h, [[B(nm, size=T_SEC)],
+                 {"runs": [R(what, size=T_SEC)], "gap": 4}], anchor=MSO_ANCHOR.MIDDLE)
+    takeaway(s, "Later methods keep this loop and change only the rule")
+
+
+def s_imode():
+    s = content("One IMODE generation turns improvement into new shares",
+                "IMODE の規則を 1 世代分、数字で追います。"
+                "今の取り分が 40、35、25% なら、100 個の新しい点をその割合で 3 つの演算子に作らせます。"
+                "評価して、演算子ごとに平均の改善率を求めます。ここでは 0.5、1.2、0.3% でした。"
+                "これを合計で割ると 25、60、15% になり、10 から 90% の範囲に収めたものが次の取り分です。"
+                "良い点に向かう DE が改善したので、次の世代はその演算子に多く配られます。")
+    picture_centered(s, "imode_step.png", SW // 2, BODY_T, h=I(3.8))
+    takeaway(s, "Repeated every generation, this rule gives the share curves on the next slide")
+    source(s, "The numbers are only an example.  rand is DE from random points, best is DE toward the best and "
+              "ES is ES-like sampling.")
+
+
+def s_ea4eig():
+    sec("Do parts help?")
+    s = content("EA4eig hands each generation to one of four algorithms",
+                "CEC 2022 の優勝手法 EA4eig の仕組みです。"
+                "4 つの手法がそれぞれ成功回数を持ち、その割合でルーレットを回します。"
+                "当たった手法が共有の集団で 1 世代を進めます。"
+                "新しい点が親に勝つたびにその手法の成功回数が 1 増えます。"
+                "どれかの割合が 20 分の 1 を下回ったら、全員の回数を 2 に戻します。"
+                "次のスライドで、この 4 つの部品が本当に必要だったかを見ます。")
+    picture(s, "ea4eig_wheel.png", MX + I(0.3), BODY_T - I(0.1), h=I(4.2))
+    x = I(6.6)
+    steps = [("1", "spin the wheel", "slices follow each algorithm's success count"),
+             ("2", "run one generation", "the winner updates the shared population"),
+             ("3", "count successes", "each new point that beats its parent adds 1"),
+             ("4", "reset if needed", "if a slice falls below 1/20, all counts go back to 2")]
+    for k, (n, hd, d) in enumerate(steps):
+        y = BODY_T + k * I(1.02)
+        text(s, x, y, I(0.5), I(0.9), n, size=T_BIG, bold=True, color=MUTED)
+        text(s, x + I(0.6), y + I(0.02), SW - MX - x - I(0.6), I(0.95),
+             [[B(hd)], {"runs": [R(d, MUTED, size=T_SEC)], "gap": 2}])
+    source(s, "Bujok & Kolenovský, IEEE CEC 2022.  The rule is read from the authors' competition code.")
 
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_problem()
-s_two(); s_cma_gif(); s_lpsr_gif(); s_rotation(); s_dependence(); s_question()
-s_fixed(); s_loop(); s_success(); s_aos(); s_rules(); s_shares()
-s_biedrzycki(); s_winners()
+s_examples(); s_problem(); s_hard(); s_ea()
+s_two(); s_cma_gif(); s_lpsr_gif(); s_dependence(); s_question()
+s_loop(); s_early(); s_aos(); s_rules(); s_imode(); s_shares()
+s_ea4eig(); s_biedrzycki()
 s_ela(); s_select_before(); s_switch()
 s_metabbo(); s_llm_loop(); s_llamea()
 s_compare(); s_open(); s_refs()

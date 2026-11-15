@@ -8,7 +8,7 @@ import json
 import cma
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Ellipse, FancyArrowPatch
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch
 
 from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT, Quadratic, Rastrigin,
                    clean, landscape, points, rotated_valley)
@@ -548,7 +548,7 @@ def _save_icon(fig, name):
 
 
 def card_icons():
-    from matplotlib.patches import FancyBboxPatch, Wedge, Circle
+    from matplotlib.patches import FancyBboxPatch, Wedge
     # CoDE: one parent, three new points, the best one kept
     fig, ax = _icon_ax()
     p = np.array([0.3, 0.62])
@@ -733,4 +733,142 @@ def _budget(v, cmap, n=20):
     bracket(used, n, f"who gets the other {n - used}?", DARK, bold=True)
     ax.set_xlim(0, x0 + n * (w + gap) + 0.1); ax.set_ylim(-0.12, 0.9); ax.axis("off")
     fig.savefig(OUT / "budget.png", bbox_inches="tight", pad_inches=0.02, transparent=True)
+    plt.close(fig)
+
+
+# ── beginner background and step-by-step method figures ─────────────────────
+class _Trend:
+    """Many local minima on one overall bowl, minimum off-centre (shared by several figures)."""
+    c = np.array([0.9, -0.6])
+
+    def __call__(self, x):
+        return self.grid(x[0], x[1])
+
+    def grid(self, X, Y):
+        X, Y = X - self.c[0], Y - self.c[1]
+        return 0.35 * (X * X + Y * Y) + 2.2 * (2 - np.cos(1.9 * X) - np.cos(1.9 * Y))
+
+
+def example_icons():
+    """Three real uses of black-box optimization, one pictogram each."""
+    # a neural network
+    fig, ax = _icon_ax()
+    layers = [[0.35, 0.65, 0.95], [0.2, 0.5, 0.8, 1.1], [0.45, 0.85]]
+    xs = [0.45, 1.0, 1.55]
+    for (xa, la), (xb, lb) in zip(zip(xs, layers), zip(xs[1:], layers[1:])):
+        for ya in la:
+            for yb in lb:
+                ax.plot([xa, xb], [ya, yb], color=LIGHT, lw=1.4, zorder=1)
+    for x, la in zip(xs, layers):
+        points(ax, np.c_[[x] * len(la), la], BLUE, s=110, z=5)
+    _save_icon(fig, "ex_nn")
+    # an evolved wire antenna on a ground plate
+    fig, ax = _icon_ax()
+    ax.add_patch(plt.Rectangle((0.55, 0.12), 0.9, 0.08, color=GRAY, lw=0))
+    wire = np.array([[1.0, 0.2], [1.0, 0.45], [0.75, 0.6], [1.15, 0.75], [0.85, 0.92], [1.25, 1.05],
+                     [1.05, 1.18]])
+    ax.plot(*wire.T, color=VERM, lw=4, solid_capstyle="round", solid_joinstyle="round")
+    _save_icon(fig, "ex_antenna")
+    # a walking robot in a simulator
+    fig, ax = _icon_ax()
+    ax.plot([0.15, 1.85], [0.12, 0.12], color=LIGHT, lw=3)
+    body = dict(color=DARK, lw=4, solid_capstyle="round")
+    ax.add_patch(Circle((1.02, 1.05), 0.12, color=DARK))
+    ax.plot([1.0, 0.95], [0.92, 0.55], **body)                       # torso
+    ax.plot([0.95, 0.75, 0.68], [0.55, 0.35, 0.13], **body)          # back leg
+    ax.plot([0.95, 1.15, 1.32], [0.55, 0.33, 0.16], **body)          # front leg
+    ax.plot([0.98, 0.8, 0.72], [0.82, 0.68, 0.78], **body)           # arm
+    ax.plot([0.98, 1.18, 1.3], [0.82, 0.7, 0.58], **body)
+    _arrow(ax, (1.45, 0.75), (1.85, 0.75), GRAY, lw=2.4, ms=14)
+    _save_icon(fig, "ex_robot")
+
+
+def difficulties():
+    """What makes f hard: many traps, a narrow tilted valley, and both at once without knowing."""
+    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.6))
+    f2, _ = rotated_valley(theta=35, cond=60)
+    panels = [(Rastrigin(), 3.2, False, "many local minima"),
+              (f2, 3.0, True, "a narrow tilted valley"),
+              (_Trend(), 4.0, False, "real problems mix them")]
+    for ax, (f, lim, log, title) in zip(axes, panels):
+        landscape(ax, f, lim, n_levels=9 if not log else 14, log=log)
+        ax.set_title(title, fontsize=22, color=DARK, pad=10)
+    notes = ["a simple descent gets stuck", "steps along the axes go nowhere", "and we cannot see which"]
+    for ax, t in zip(axes, notes):
+        ax.text(0.5, -0.06, t, transform=ax.transAxes, ha="center", va="top", fontsize=20, color=GRAY)
+    fig.subplots_adjust(0.01, 0.1, 0.99, 0.9, wspace=0.08)
+    fig.savefig(OUT / "difficulties.png", transparent=True)
+    plt.close(fig)
+
+
+def ea_strip():
+    """A real DE run on the mixed landscape: the population at three moments."""
+    f = _Trend()
+    rng = np.random.default_rng(3)
+    n, F, CR = 24, 0.6, 0.9
+    P = rng.uniform(-3.8, 3.8, (n, 2)); fit = np.array([f(p) for p in P])
+    snaps = {0: P.copy()}
+    for g in range(1, 13):
+        for i in range(n):
+            a, b, c = rng.choice([j for j in range(n) if j != i], 3, replace=False)
+            v = P[a] + F * (P[b] - P[c])
+            m = rng.random(2) < CR; m[rng.integers(2)] = True
+            u = np.clip(np.where(m, v, P[i]), -4, 4); fu = f(u)
+            if fu <= fit[i]:
+                P[i], fit[i] = u, fu
+        if g in (4, 12):
+            snaps[g] = P.copy()
+    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.5))
+    for ax, (g, X) in zip(axes, snaps.items()):
+        landscape(ax, f, 4.0, n_levels=10, log=False)
+        points(ax, X, VERM, s=70, z=8)
+        ax.set_title(f"generation {g}", fontsize=22, color=DARK, pad=10)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.88, wspace=0.08)
+    fig.savefig(OUT / "ea_strip.png", transparent=True)
+    plt.close(fig)
+
+
+def imode_step():
+    """One IMODE generation with illustrative numbers: shares -> improvement -> new shares."""
+    p = np.array([0.40, 0.35, 0.25]); q = np.array([0.5, 1.2, 0.3])
+    new = np.clip(q / q.sum(), 0.1, 0.9); new = new / new.sum()
+    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.4), gridspec_kw=dict(wspace=0.55))
+    data = [(p, "shares now", lambda v: f"{v:.0%}"), (q, "mean improvement", lambda v: f"{v:.1f}%"),
+            (new, "new shares", lambda v: f"{v:.0%}")]
+    for ax, (d, title, fmt) in zip(axes, data):
+        ax.bar(range(3), d, color=OP_COL, width=0.7)
+        for i, v in enumerate(d):
+            ax.text(i, v + max(d) * 0.04, fmt(v), ha="center", va="bottom", fontsize=20, color=DARK)
+        ax.set_title(title, fontsize=22, color=DARK, pad=14)
+        ax.set_ylim(0, max(d) * 1.3); ax.set_yticks([])
+        ax.set_xticks(range(3)); ax.set_xticklabels(["rand", "best", "ES"], fontsize=19)
+        clean(ax); ax.spines["left"].set_visible(False)
+    for x, t in [(0.355, "make and score\n100 new points"), (0.655, "normalize and\nkeep in 10–90%")]:
+        fig.add_artist(FancyArrowPatch((x - 0.035, 0.5), (x + 0.035, 0.5), transform=fig.transFigure,
+                                       arrowstyle="-|>", mutation_scale=24, color=DARK, lw=2.6))
+        fig.text(x, 0.58, t, ha="center", va="bottom", fontsize=17, color=GRAY)
+    fig.savefig(OUT / "imode_step.png", transparent=True)
+    plt.close(fig)
+
+
+def ea4eig_wheel():
+    """EA4eig's roulette: four algorithms, slices sized by success counts."""
+    from matplotlib.patches import Wedge
+    counts = [("IDEbd", 9, VERM), ("jSO", 6, "#E38A4F"), ("CMA-ES", 4, BLUE), ("CoBiDE", 3, VERM_SOFT)]
+    tot = sum(c for _, c, _ in counts)
+    fig, ax = plt.subplots(figsize=(4.6, 4.6)); fig.subplots_adjust(0, 0, 1, 1)
+    a0 = 90 + 180 * counts[0][1] / tot          # the pointer lands in the middle of the first slice
+    for name, c, col in counts:
+        a1 = a0 - 360 * c / tot
+        ax.add_patch(Wedge((0, 0), 1.0, a1, a0, fc=col, ec="white", lw=3))
+        mid = np.deg2rad((a0 + a1) / 2)
+        x, y = 1.12 * np.cos(mid), 1.12 * np.sin(mid)
+        if abs(x) < 0.15 and y > 0:              # the slice under the pointer: label above it
+            y = 1.45
+        ax.text(x, y, name, ha="left" if x > 0.15 else "right" if x < -0.15 else "center",
+                va="center", fontsize=20, color=DARK, fontweight="bold")
+        a0 = a1
+    ax.add_patch(plt.Polygon([[0, 1.02], [-0.11, 1.24], [0.11, 1.24]], color=DARK))
+    ax.set_xlim(-2.1, 2.1); ax.set_ylim(-1.35, 1.65); ax.set_aspect("equal"); ax.axis("off")
+    fig.savefig(OUT / "ea4eig_wheel.png", transparent=True)
     plt.close(fig)

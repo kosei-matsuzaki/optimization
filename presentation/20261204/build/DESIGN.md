@@ -66,3 +66,10 @@ Writing pass (2026-11-15), slides, notes and handout:
 - no colon or semicolon lead-ins, no em dashes, no parenthetical asides in headlines, labels or figures; source lines are short sentences;
 - speaker notes and the handout use short Japanese sentences with few commas, and section or figure references are written into the sentence instead of in brackets;
 - headlines state what the slide shows rather than a general remark.
+
+Restructure (2026-11-15), after feedback that the deck had more results than methods, looked dated, and jumped into CMA-ES and DE too early:
+
+- Background now starts for beginners: three real uses (network tuning, the ST5 antenna, a walking robot), the black-box view, two kinds of hard landscape, and how an evolutionary algorithm improves a population, before ES, DE, CMA-ES and SHADE;
+- the 2009 to 2018 methods share one slide (`s_early`), and the roadmap lists example methods with years up to 2025;
+- new step-by-step method slides: one IMODE generation with numbers (`s_imode`), EA4eig's roulette (`s_ea4eig`), the train-then-select pipeline of an ELA selector (`s_select_before`, with its result), and concrete state, action and reward for learned rules with RL-DAS 2024 added;
+- removed the rotation slide (its point is in the landscape slide) and the winners timeline (its point is in the EA4eig analysis takeaway); 25 content slides as before.
