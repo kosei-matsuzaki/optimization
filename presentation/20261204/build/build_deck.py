@@ -194,6 +194,31 @@ def fade(pic, amount=30000):
     blip.append(blip.makeelement(qn("a:alphaModFix"), {"amt": str(amount)}))
 
 
+def math(s, tex, l, t, size=T_SEC, color=INK, anchor="left", cy=False):
+    """Maths on the slide in the figures' font: rendered once as a cropped PNG at native size."""
+    import hashlib
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams["mathtext.fontset"] = "cm"
+    rgb = "#%02X%02X%02X" % (color[0], color[1], color[2])
+    key = hashlib.md5(f"{tex}|{size}|{rgb}".encode()).hexdigest()[:10]
+    path = FIG / f"m_{key}.png"
+    if not path.exists():
+        dpi = 220
+        fig = plt.figure(figsize=(8, 1.5)); fig.patch.set_alpha(0)
+        fig.text(0.5, 0.5, f"${tex}$", ha="center", va="center", fontsize=size, color=rgb)
+        fig.savefig(path, dpi=dpi, transparent=True)
+        plt.close(fig)
+        from PIL import Image
+        im = Image.open(path); bb = im.getchannel("A").getbbox()
+        im.crop((bb[0] - 3, bb[1] - 3, bb[2] + 3, bb[3] + 3)).save(path, dpi=(dpi, dpi))
+    pic = s.shapes.add_picture(str(path), 0, 0)
+    pic.left = int(l) - (pic.width if anchor == "right" else pic.width // 2 if anchor == "center" else 0)
+    pic.top = int(t) - pic.height // 2 if cy else int(t)
+    return pic
+
+
 def eq(s, name, cx, cy):
     pic = s.shapes.add_picture(str(FIG / f"{name}.png"), 0, 0)
     pic.left = int(cx) - pic.width // 2
@@ -374,8 +399,10 @@ def s_lpsr_gif():
     x = I(6.3); y0 = BODY_T + I(0.3)
     text(s, x, y0, SW - MX - x, I(0.45), [[B("Reuses the F and CR that worked", VERM)]])
     callout(s, x + I(0.4), y0 + I(0.7), SW - MX - x - I(0.4), I(0.95),
-            [[B("F  "), R("step size")], [B("CR  "), R("share of coordinates changed")]],
+            [[R("        step size")], [R("        share of coordinates changed")]],
             tip=(x + I(1.6), y0 + I(0.42)))
+    math(s, "F", x + I(0.6), y0 + I(0.97), size=T_SEC + 2, cy=True)
+    math(s, "CR", x + I(0.6), y0 + I(1.31), size=T_SEC + 2, cy=True)
     text(s, x, y0 + I(1.85), SW - MX - x, I(0.45), [[B("Shrinks from 18 × D points to 4", VERM)]])
     text(s, x, y0 + I(2.75), SW - MX - x, I(0.45), [[B("L-SHADE won CEC 2014")]])
 
@@ -448,7 +475,8 @@ def s_rules():
     text(s, MX, I(5.5), I(2.4), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     eq(s, "eq_imode", I(5.4), I(5.8))
     callout(s, I(9.0), I(5.3), SW - MX - I(9.0), I(0.95),
-            [R("q"), SUB("k"), R(" is the improvement made by operator k")], tip=(I(8.0), I(5.8)))
+            [R("       each operator's gain")], tip=(I(8.0), I(5.8)))
+    math(s, "q_k", I(9.2), I(5.77), size=T_SEC + 2, cy=True)
     source(s, "* 2nd after a bug fix, Biedrzycki 2026.")
 
 
@@ -540,7 +568,7 @@ def s_switch():
                 "まず CMA-ES を短く走らせ、評価済みの点から特徴を計算します。"
                 "各手法の成績を予測し、CMA-ES の状態を引き継いで最良の手法に切り替えます。"
                 "追加の評価は要りません。")
-    text(s, MX, BODY_T - I(0.05), I(2.9), I(1.3), [[B("1.49×", BLUE, size=60)]])
+    math(s, r"1.49{\times}", MX, BODY_T + I(0.05), size=60, color=BLUE)
     callout(s, MX, BODY_T + I(1.4), I(2.9), I(0.9), "an upper bound from past runs",
             tip=(MX + I(1.2), BODY_T + I(0.95)))
     text(s, MX + I(3.15), BODY_T - I(0.05) + I(0.2), SW - 2 * MX - I(3.15), I(1.2), [[B("Kostovska et al. 2022 need no extra evaluations")]])
@@ -737,7 +765,10 @@ def s_examples():
         text(s, xl, top + I(1.45), w - I(0.6), I(0.45), nm, bold=True)
         for r_, (lab, val, col) in enumerate([("x", x_, BLUE), ("f(x)", f_, BLUE), ("cost", cost, VERM)]):
             y = top + I(2.05) + r_ * I(0.42)
-            text(s, xl, y, lab_w, I(0.4), lab, size=T_SEC, bold=True, color=col)
+            if lab == "cost":
+                text(s, xl, y, lab_w, I(0.4), lab, size=T_SEC, bold=True, color=col)
+            else:
+                math(s, "f(x)" if lab == "f(x)" else "x", xl, y + I(0.2), size=T_SEC + 2, color=col, cy=True)
             text(s, xv, y, w - I(0.6) - lab_w, I(0.4), val, size=T_SEC)
     source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
               "Salimans et al., arXiv 1703.03864, 2017.")

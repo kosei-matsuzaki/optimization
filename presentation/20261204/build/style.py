@@ -45,6 +45,22 @@ def landscape(ax, f, lim, n_levels=14, center=(0.0, 0.0), log=True, star=True, r
     ax.set_aspect("equal"); ax.axis("off")
 
 
+def M(v):
+    """Numbers and formulas in figures use the maths font (Computer Modern), like -grad f."""
+    t = str(v).replace(",", "{,}").replace("%", r"\%").replace("×", r"\times").replace("−", "-")
+    return f"${t}$"
+
+
+def math_ticks(ax, x=True, y=True):
+    """Draw the current numeric tick labels in the maths font."""
+    from matplotlib.ticker import FuncFormatter
+    fmt = FuncFormatter(lambda v, _: M(f"{v:g}"))
+    if x:
+        ax.xaxis.set_major_formatter(fmt)
+    if y:
+        ax.yaxis.set_major_formatter(fmt)
+
+
 def points(ax, xy, color, s=80, alpha=1.0, z=5):
     xy = np.atleast_2d(xy)
     return ax.scatter(xy[:, 0], xy[:, 1], s=s, color=color, edgecolors="white",

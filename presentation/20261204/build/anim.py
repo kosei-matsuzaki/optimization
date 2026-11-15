@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.patches import Ellipse
 
-from style import (BLUE, DARK, GRAY, OUT, VERM, Rastrigin, landscape, points,
+from style import (BLUE, DARK, GRAY, OUT, VERM, M, Rastrigin, landscape, points,
                    rotated_valley)
 
 FPS = 4
@@ -143,6 +143,7 @@ def lpsr():
     dot, = bx.plot([], [], "o", color=VERM, ms=11, mec="white", mew=1.5)
     bx.set_xlim(0, budget); bx.set_ylim(0, n0 * 1.1)
     bx.set_xticks([]); bx.set_yticks([0, n0])
+    bx.set_yticklabels([M(0), M(n0)])
     bx.tick_params(labelsize=21)
     bx.set_ylabel("points", fontsize=21)
     bx.set_xlabel("evaluations used", fontsize=21)

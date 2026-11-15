@@ -88,3 +88,4 @@ Less text (2026-11-15): removed every takeaway line, the notes under figures and
 - slide 3 now contrasts what each side can do: with a formula, gradient descent from a start point down to the optimum; as a black box, the same start gives one value and four dashed directions marked "?".
 - slide 3 refined: the left panel zooms onto the descent and shows four gradient steps labelled -grad f; the right panel is a literal dark box centred on the one point, with its value and four "?" directions in white.
 - slide 3 black box: the arrows and "?" are replaced by seven evaluated points with their f values (the start shown as f = 10.8, as on the left).
+- maths font for numbers and formulas (2026-11-16): figure numbers, tick labels and f values use `style.M()`; slide-level symbols (x, f(x), F, CR, q_k, 1.49x) are rendered by `math()` as Computer Modern images.

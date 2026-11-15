@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Ellipse, FancyArrowPatch
 
-from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT, Quadratic, Rastrigin,
+from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT, M, Quadratic, Rastrigin, math_ticks,
                    clean, landscape, points, rotated_valley)
 
 DATA = OUT.parent.parent / "figs" / "data" / "coco_ert10d.json"
@@ -270,7 +270,8 @@ def rotation():
     ax.text(17_000, 3e3, "DE rotated", color=VERM, fontsize=20, fontweight="bold")
     ax.set_yscale("log"); ax.set_xlim(0, budget); ax.set_ylim(1e-10, 1e7)
     ax.set_yticks([1e-10, 1e-5, 1, 1e5]); ax.set_xticks([0, 20_000, 40_000])
-    ax.set_xticklabels(["0", "20k", "40k"])
+    ax.set_yticklabels([M("10^{-10}"), M("10^{-5}"), M("1"), M("10^{5}")])
+    ax.set_xticklabels([M("0"), M(r"20{,}000"), M(r"40{,}000")])
     ax.set_xlabel("evaluations"); ax.set_ylabel("best f")
     clean(ax)
     fig.savefig(OUT / "rotation.png")
@@ -378,8 +379,8 @@ def problem_dependence():
     ax.text(25.0, 1.8, "IPOP-CMA-ES\nfaster", color=BLUE, fontsize=20, fontweight="bold", va="center")
     ax.text(25.0, -1.8, "L-SHADE\nfaster", color=VERM, fontsize=20, fontweight="bold", va="center")
     ax.set_xlim(0.4, 24.6); ax.set_ylim(-cap - 0.6, cap + 1.2)
-    ax.set_xticks(range(1, 25)); ax.set_xticklabels([str(i) for i in range(1, 25)])
-    ax.set_yticks([-3, 0, 3]); ax.set_yticklabels(["1000×", "same", "1000×"])
+    ax.set_xticks(range(1, 25)); ax.set_xticklabels([M(i) for i in range(1, 25)])
+    ax.set_yticks([-3, 0, 3]); ax.set_yticklabels([M("1000×"), "same", M("1000×")])
     ax.set_xlabel("BBOB function")
     for s in ("top", "right", "bottom"):
         ax.spines[s].set_visible(False)
@@ -420,11 +421,13 @@ def alloc_shares():
         ax.stackplot(grid, S.T, colors=OP_COL, edgecolor="white", linewidth=0.8)
         ax.set_title(name, fontsize=22, color=DARK, pad=8)
         ax.set_xlim(0, budget); ax.set_ylim(0, 1)
-        ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels(["0", "15k", "30k"])
+        ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels([M("0"), M("15{,}000"), M("30{,}000")])
+        if ax is axes[1]:                        # the panels touch: drop the right panel's 0
+            ax.set_xticks([15_000, 30_000]); ax.set_xticklabels([M("15{,}000"), M("30{,}000")])
         ax.set_xlabel("evaluations")
         clean(ax)
     axes[0].set_ylabel("share of new points")
-    axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels(["0", "50%", "100%"])
+    axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0"), M("50%"), M("100%")])
     for y, lab, c in [(0.12, "DE from random points", DARK), (0.5, "DE toward the best", "white"),
                       (0.93, "ES-like Gaussian sampling", "white")]:
         axes[0].text(1500, y, lab, color=c, fontsize=18, fontweight="bold", va="center")
@@ -440,7 +443,7 @@ def biedrzycki_bars():
     fig, ax = plt.subplots(figsize=(7.0, 3.0))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
-        ax.text(v + 3_000, i, f"{v:,}", va="center", fontsize=22, color=DARK)
+        ax.text(v + 3_000, i, M(f"{v:,}"), va="center", fontsize=24, color=DARK)
         ax.text(-4_000, i, lab, va="center", ha="right", fontsize=22,
                 color=VERM if i == 0 else DARK, fontweight="bold" if i < 2 else "normal")
     ax.invert_yaxis(); ax.set_xlim(0, 260_000); ax.axis("off")
@@ -455,7 +458,7 @@ def selection_bars():
     fig, ax = plt.subplots(figsize=(8.6, 3.0))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
-        ax.text(v + 0.5, i, f"{v:.2f}", va="center", fontsize=19, color=DARK)
+        ax.text(v + 0.5, i, M(f"{v:.2f}"), va="center", fontsize=21, color=DARK)
         ax.text(-0.6, i, lab, va="center", ha="right", fontsize=20, color=DARK)
     ax.invert_yaxis(); ax.set_xlim(0, 36); ax.axis("off")
     fig.savefig(OUT / "selection.png")
@@ -469,11 +472,11 @@ def llamea_bars():
     fig, ax = plt.subplots(figsize=(7.0, 3.8))
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v - 0.55, left=0.55, color=c, height=0.62)
-        ax.text(v + 0.004, i, f"{v:.3f}", va="center", fontsize=22, color=DARK)
+        ax.text(v + 0.004, i, M(f"{v:.3f}"), va="center", fontsize=24, color=DARK)
         ax.text(0.545, i, lab, va="center", ha="right", fontsize=22, color=DARK,
                 fontweight="bold" if i == 1 else "normal")
     ax.plot([0.55, 0.55], [-0.45, 3.45], color=GRAY, lw=1.5)
-    ax.text(0.55, 3.75, "0.55", ha="center", va="top", fontsize=19, color=GRAY)
+    ax.text(0.55, 3.75, M("0.55"), ha="center", va="top", fontsize=21, color=GRAY)
     ax.invert_yaxis(); ax.set_xlim(0.55, 0.78); ax.set_ylim(4.0, -0.6); ax.axis("off")
     fig.savefig(OUT / "llamea.png")
     plt.close(fig)
@@ -498,7 +501,7 @@ def aos_rules():
         if d is not None:
             ax.bar(x, d, color=cols, width=0.7)
             for i, v in enumerate(d):
-                ax.text(i, v + 0.02, f"{v:.2f}", ha="center", fontsize=20, color=DARK)
+                ax.text(i, v + 0.02, M(f"{v:.2f}"), ha="center", fontsize=22, color=DARK)
             ax.set_ylim(0, 1.0)
         else:
             ax.bar(x, q, color=cols, width=0.7)
@@ -697,7 +700,7 @@ def blackbox():
     ax.plot(*x0, "o", ms=16, color="white", mec=DARK, mew=3, zorder=9)
     import matplotlib.patheffects as pe
     halo = [pe.withStroke(linewidth=5, foreground="white")]
-    ax.text(x0[0] + 0.25, x0[1] + 0.25, f"f = {f(x0):.1f}", fontsize=24, color=DARK, ha="left",
+    ax.text(x0[0] + 0.25, x0[1] + 0.25, M(f"f = {f(x0):.1f}"), fontsize=27, color=DARK, ha="left",
             va="bottom", fontweight="bold", path_effects=halo)
     mid = (steps[0] + steps[1]) / 2
     ax.text(mid[0] + 0.22, mid[1] + 0.05, r"$-\nabla f$", fontsize=30, color=VERM, ha="left",
@@ -711,7 +714,7 @@ def blackbox():
                             [0.15, 1.5], [1.45, -0.4]])
     for k, q in enumerate(probes):
         ax.plot(*q, "o", ms=16 if k == 0 else 13, color="white", mec=DARK, mew=3 if k == 0 else 2, zorder=9)
-        ax.text(q[0] + 0.22, q[1] + 0.2, (f"f = {f(q):.1f}" if k == 0 else f"{f(q):.1f}"), fontsize=24 if k == 0 else 22, color="white",
+        ax.text(q[0] + 0.22, q[1] + 0.2, M(f"f = {f(q):.1f}" if k == 0 else f"{f(q):.1f}"), fontsize=27 if k == 0 else 25, color="white",
                 ha="left", va="bottom", fontweight="bold")
     ax.set_xlim(view[0] - lim, view[0] + lim); ax.set_ylim(view[1] - lim, view[1] + lim); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title("black box", fontsize=24, color=DARK, pad=10)
@@ -848,8 +851,8 @@ def imode_step():
     p = np.array([0.40, 0.35, 0.25]); q = np.array([0.5, 1.2, 0.3])
     new = np.clip(q / q.sum(), 0.1, 0.9); new = new / new.sum()
     fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.4), gridspec_kw=dict(wspace=0.55))
-    data = [(p, "shares now", lambda v: f"{v:.0%}"), (q, "mean improvement", lambda v: f"{v:.1f}%"),
-            (new, "new shares", lambda v: f"{v:.0%}")]
+    data = [(p, "shares now", lambda v: M(f"{v:.0%}")), (q, "mean improvement", lambda v: M(f"{v:.1f}%")),
+            (new, "new shares", lambda v: M(f"{v:.0%}"))]
     for ax, (d, title, fmt) in zip(axes, data):
         ax.bar(range(3), d, color=OP_COL, width=0.7)
         for i, v in enumerate(d):
@@ -858,7 +861,7 @@ def imode_step():
         ax.set_ylim(0, max(d) * 1.3); ax.set_yticks([])
         ax.set_xticks(range(3)); ax.set_xticklabels(["rand", "best", "ES"], fontsize=19)
         clean(ax); ax.spines["left"].set_visible(False)
-    for x, t in [(0.355, "make and score\n100 new points"), (0.655, "normalize and\nkeep in 10–90%")]:
+    for x, t in [(0.355, "make and score\n" + M("100") + " new points"), (0.655, "normalize and\nkeep in " + M("10") + "–" + M("90%"))]:
         fig.add_artist(FancyArrowPatch((x - 0.035, 0.5), (x + 0.035, 0.5), transform=fig.transFigure,
                                        arrowstyle="-|>", mutation_scale=24, color=DARK, lw=2.6))
         fig.text(x, 0.58, t, ha="center", va="bottom", fontsize=17, color=GRAY)
