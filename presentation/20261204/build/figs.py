@@ -694,11 +694,14 @@ def blackbox():
     for a, b in zip(steps[:-1], steps[1:]):
         _arrow(ax, a, b, VERM, lw=3.4, ms=22)
     points(ax, steps[1:-1], VERM, s=70, z=8)
-    ax.plot(*x0, "o", ms=15, color="white", mec=DARK, mew=2.5, zorder=9)
-    mid = (steps[0] + steps[1]) / 2
+    ax.plot(*x0, "o", ms=16, color="white", mec=DARK, mew=3, zorder=9)
     import matplotlib.patheffects as pe
-    ax.text(mid[0] + 0.22, mid[1] + 0.12, r"$-\nabla f$", fontsize=30, color=DARK, ha="left",
-            va="center", path_effects=[pe.withStroke(linewidth=5, foreground="white")])
+    halo = [pe.withStroke(linewidth=5, foreground="white")]
+    ax.text(x0[0] + 0.25, x0[1] + 0.25, f"f = {f(x0):.1f}", fontsize=24, color=DARK, ha="left",
+            va="bottom", fontweight="bold", path_effects=halo)
+    mid = (steps[0] + steps[1]) / 2
+    ax.text(mid[0] + 0.22, mid[1] + 0.05, r"$-\nabla f$", fontsize=30, color=VERM, ha="left",
+            va="center", path_effects=halo)
     ax.set_title("formula known", fontsize=24, color=DARK, pad=10)
     ax = axes[1]
     BOX = "#2E3B48"
@@ -708,7 +711,7 @@ def blackbox():
         _arrow(ax, x0 + 0.22 * d, x0 + 1.0 * d, "#9FB0C0", lw=2.8, ms=20, ls=(0, (4, 3)))
         ax.text(*(x0 + 1.35 * d), "?", fontsize=40, color="white", ha="center", va="center",
                 fontweight="bold")
-    ax.plot(*x0, "o", ms=15, color="white", mec=BOX, mew=2.5, zorder=9)
+    ax.plot(*x0, "o", ms=16, color="white", mec=DARK, mew=3, zorder=9)
     ax.text(x0[0] + 0.25, x0[1] + 0.25, f"f = {f(x0):.1f}", fontsize=24, color="white", ha="left",
             va="bottom", fontweight="bold")
     ax.set_xlim(view[0] - lim, view[0] + lim); ax.set_ylim(view[1] - lim, view[1] + lim); ax.set_aspect("equal"); ax.axis("off")
