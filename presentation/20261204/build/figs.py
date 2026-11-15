@@ -685,30 +685,33 @@ def blackbox():
     for _ in range(40):
         path.append(path[-1] - 0.12 * grad(path[-1]))
     path = np.array(path)
+    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    steps = path[[int(np.searchsorted(seg, t * seg[-1])) for t in (0, 0.36, 0.64, 0.84)]]
+    view = (x0 + f.c) / 2; lim = 2.4                 # zoom onto the descent so the steps read large
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     ax = axes[0]
-    landscape(ax, f, lim, n_levels=10, log=False)
-    end = int(np.argmax(np.linalg.norm(path - path[-1], axis=1) < 0.15))   # stop just short of the star
-    ax.plot(*path[:end].T, color=VERM, lw=3.4, zorder=7)
-    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path[:end], axis=0), axis=1))]
-    for frac in (0.35, 0.7):                    # arrowheads placed by distance along the path
-        k = int(np.searchsorted(seg, frac * seg[-1]))
-        _arrow(ax, path[k - 1], path[k], VERM, lw=3.4, ms=24)
-    ax.plot(*x0, "o", ms=13, color=DARK, mec="white", mew=2, zorder=9)
-    ax.text(x0[0], x0[1] + 0.35, "start", fontsize=21, color=DARK, ha="center", va="bottom",
-            fontweight="bold")
+    landscape(ax, f, lim, n_levels=12, log=False, center=tuple(view))
+    for a, b in zip(steps[:-1], steps[1:]):
+        _arrow(ax, a, b, VERM, lw=3.4, ms=22)
+    points(ax, steps[1:-1], VERM, s=70, z=8)
+    ax.plot(*x0, "o", ms=15, color="white", mec=DARK, mew=2.5, zorder=9)
+    mid = (steps[0] + steps[1]) / 2
+    import matplotlib.patheffects as pe
+    ax.text(mid[0] + 0.22, mid[1] + 0.12, r"$-\nabla f$", fontsize=30, color=DARK, ha="left",
+            va="center", path_effects=[pe.withStroke(linewidth=5, foreground="white")])
     ax.set_title("formula known", fontsize=24, color=DARK, pad=10)
     ax = axes[1]
-    ax.add_patch(Rectangle((-lim, -lim), 2 * lim, 2 * lim, fc="#F7F9FB", ec=LIGHT, lw=1.5))
+    BOX = "#2E3B48"
+    view = x0                                        # a black box has no map: centre on the one point
+    ax.add_patch(Rectangle((view[0] - lim, view[1] - lim), 2 * lim, 2 * lim, fc=BOX, ec="none"))
     for d in np.array([[1, 0], [0, 1], [-1, 0], [0, -1]], float):
-        _arrow(ax, x0 + 0.3 * d, x0 + 1.5 * d, GRAY, lw=2.6, ms=18, ls=(0, (4, 3)))
-        ax.text(*(x0 + 2.0 * d), "?", fontsize=40, color=GRAY, ha="center", va="center",
+        _arrow(ax, x0 + 0.22 * d, x0 + 1.0 * d, "#9FB0C0", lw=2.8, ms=20, ls=(0, (4, 3)))
+        ax.text(*(x0 + 1.35 * d), "?", fontsize=40, color="white", ha="center", va="center",
                 fontweight="bold")
-    ax.plot(*x0, "o", ms=13, color=DARK, mec="white", mew=2, zorder=9)
-    ax.text(x0[0] + 0.3, x0[1] + 0.75, f"f = {f(x0):.1f}", fontsize=22, color=DARK, ha="left",
+    ax.plot(*x0, "o", ms=15, color="white", mec=BOX, mew=2.5, zorder=9)
+    ax.text(x0[0] + 0.25, x0[1] + 0.25, f"f = {f(x0):.1f}", fontsize=24, color="white", ha="left",
             va="bottom", fontweight="bold")
-
-    ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
+    ax.set_xlim(view[0] - lim, view[0] + lim); ax.set_ylim(view[1] - lim, view[1] + lim); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title("black box", fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
     fig.savefig(OUT / "blackbox.png", transparent=True)
