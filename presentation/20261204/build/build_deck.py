@@ -711,33 +711,19 @@ def s_examples():
                 "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
                 "Salimans らは進化戦略で人型ロボットを歩かせました。"
                 "どれも f は走らせるプログラムで、微分できる式ではありません。")
-    lab_w = I(2.0)
-    w = (CW - lab_w) / 3
-    cols = [("Tune a network", "ex_nn.png",
-             ["learning rate and more", "error after a 5 to 30 minute training run",
-              "CMA-ES on 30 GPUs"]),
-            ("Design an antenna", "ex_antenna.png",
-             ["wire lengths and angles", "how well a simulated beam meets the spec",
-              "flown on NASA's ST5"]),
-            ("Teach a robot to walk", "ex_robot.png",
-             ["weights of the controller", "how far it walks in a physics simulator",
-              "ES trained a humanoid"])]
-    for k, (title, icon, cells) in enumerate(cols):
-        cx = MX + lab_w + k * w + w // 2
-        picture_centered(s, icon, cx, BODY_T - I(0.15), h=I(1.15))
-        label(s, cx, BODY_T + I(1.05), w, title, size=T_BODY, bold=True, h=I(0.45))
-    rows = [("x", "what we try"), ("f(x)", "what we get"), ("case", "a known use")]
-    top, rh = BODY_T + I(1.6), I(0.74)
-    for r_, (sym, what) in enumerate(rows):
-        y = top + r_ * rh
-        if r_ % 2 == 0:
-            box(s, MX, y, CW, rh, fill=TINT)
-        text(s, MX + I(0.2), y, lab_w - I(0.2), rh, [[B(sym)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 0}],
-             anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
-        for k, (_, _, cells) in enumerate(cols):
-            x = MX + lab_w + k * w
-            text(s, x + I(0.2), y, w - I(0.35), rh, cells[r_], size=T_SEC,
-                 color=MUTED if r_ == 2 else INK, anchor=MSO_ANCHOR.MIDDLE)
+    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
+    cards = [("Tune a network", "ex_nn.png", "learning rate and more",
+              "error after a 5 to 30 minute training run", "CMA-ES on 30 GPUs"),
+             ("Design an antenna", "ex_antenna.png", "wire lengths and angles",
+              "how well a simulated beam meets the spec", "flown on NASA's ST5"),
+             ("Teach a robot to walk", "ex_robot.png", "weights of the controller",
+              "how far it walks in a physics simulator", "ES trained a humanoid")]
+    for k, (nm, icon, x_, f_, case) in enumerate(cards):
+        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
+            [B(nm)],
+            {"runs": [B("x  ", size=T_SEC), R(x_, size=T_SEC)], "gap": 8},
+            {"runs": [B("f(x)  ", size=T_SEC), R(f_, size=T_SEC)], "gap": 4},
+            {"runs": [R(case, MUTED, size=T_SEC)], "gap": 8}], icon_w=I(1.9))
     takeaway(s, "In each case f is a program we run, not a formula we can differentiate")
     source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
               "Salimans et al., arXiv 1703.03864, 2017.")
