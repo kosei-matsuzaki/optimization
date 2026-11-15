@@ -174,11 +174,12 @@ def picture(s, name, l, t, w=None, h=None):
 
 
 def picture_fit(s, name, l, t, maxw, maxh):
-    """Largest size that fits a maxw x maxh box, anchored at its top-left corner."""
+    """Largest size that fits a maxw x maxh box, centred horizontally in it."""
     from PIL import Image
     iw, ih = Image.open(FIG / name).size
     scale = min(int(maxw) / iw, int(maxh) / ih)
-    return s.shapes.add_picture(str(FIG / name), l, t, width=int(iw * scale), height=int(ih * scale))
+    w, h = int(iw * scale), int(ih * scale)
+    return s.shapes.add_picture(str(FIG / name), int(l) + (int(maxw) - w) // 2, t, width=w, height=h)
 
 
 def picture_centered(s, name, cx, t, w=None, h=None):
@@ -200,9 +201,9 @@ def eq(s, name, cx, cy):
 
 
 def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
-    """Tinted card with a pictogram at the top and text below it, both on the same left edge."""
+    """Tinted card with a pictogram centred at the top and left-aligned text below it."""
     box(s, x, top, w, h, fill=TINT)
-    picture_fit(s, icon, x + I(0.3), top + I(0.25), icon_w, I(1.15))
+    picture_fit(s, icon, x + I(0.3), top + I(0.25), w - I(0.6), I(1.15))
     ty = top + I(0.25) + I(1.15) + I(0.2)
     text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
 
@@ -355,7 +356,7 @@ def s_lpsr_gif():
                 "最初は広く探し、終わりは少ない個体で一つの谷を詰めます。"
                 "CEC は IEEE が毎年開く最適化手法の競技会です。"
                 "L-SHADE は 2014 年に優勝し、その後の DE 系の優勝手法の多くがこれを土台にしています。")
-    picture(s, "lpsr.gif", MX, BODY_T - I(0.15), h=I(4.85))
+    picture_centered(s, "lpsr.gif", (MX + I(6.0)) // 2, BODY_T - I(0.15), h=I(4.85))
     x = I(6.3)
     text(s, x, BODY_T + I(0.3), SW - MX - x, I(4.2), [
         [B("Learns its settings", VERM)],
@@ -462,7 +463,7 @@ def s_biedrzycki():
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
-    picture(s, "biedrzycki.png", MX, BODY_T - I(0.05), w=I(7.6))
+    picture_centered(s, "biedrzycki.png", (MX + I(8.6)) // 2, BODY_T - I(0.05), w=I(7.6))
     x = I(8.9)
     text(s, x, BODY_T - I(0.05), SW - MX - x, I(4.0), [
         [B("Fix one bug")], {"runs": [R("jSO evaluated points outside the bounds, and once fixed EA4eig drops to 2nd", size=T_SEC)], "gap": 2},
@@ -519,8 +520,8 @@ def s_select_before():
          fill=TINT_ES, color=BLUE, size=T_SEC)
     arrow(s, I(9.55), y1 + I(0.82), I(10.15), y1 + I(0.82), color=INK)
     text(s, MX, BODY_T + I(2.1), CW, I(0.4), "evaluations needed relative to the best choice for each problem, "
-         "lower is better", size=T_SEC, color=MUTED)
-    picture(s, "selection.png", MX, BODY_T + I(2.5), h=I(2.15))
+         "lower is better", size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
+    picture_centered(s, "selection.png", SW // 2, BODY_T + I(2.5), h=I(2.15))
     source(s, "Kerschke & Trautmann, Evol. Comput. 27(1), 2019.  BBOB in 2 to 10 variables with 12 algorithms.")
 
 
@@ -611,7 +612,7 @@ def s_llamea():
                 "中身は JADE に近い適応型 DE だと著者自身が述べています。"
                 "Quantum Flux という名前も LLM が付けたものです。"
                 "後続の研究は、生成コードが繰り返すうちに複雑になることと、公平に比べると単純な基準手法でも十分戦えることを指摘しています。")
-    picture(s, "llamea.png", MX, BODY_T - I(0.05), w=I(7.9))
+    picture_centered(s, "llamea.png", (MX + I(8.6)) // 2, BODY_T - I(0.05), w=I(7.6))
     x = I(8.9)
     text(s, x, BODY_T - I(0.05), SW - MX - x, I(4.2), [
         [B("A known DE inside")], {"runs": [R("It is close to JADE, and names like \"Quantum Flux\" were made up by the LLM", size=T_SEC)], "gap": 2},
@@ -730,7 +731,7 @@ def s_examples():
     for k, (nm, icon, x_, f_, cost, case) in enumerate(cards):
         x = MX + k * (w + I(0.4)); xl = x + I(0.3); xv = xl + lab_w
         box(s, x, top, w, h, fill=TINT)
-        picture_fit(s, icon, xl, top + I(0.25), I(2.0), I(1.0))
+        picture_fit(s, icon, xl, top + I(0.25), w - I(0.6), I(1.0))
         text(s, xl, top + I(1.45), w - I(0.6), I(0.45), nm, bold=True)
         for r_, (lab, val, col) in enumerate([("x", x_, BLUE), ("f(x)", f_, BLUE), ("cost", cost, VERM)]):
             y = top + I(2.05) + r_ * I(0.42)
@@ -856,7 +857,7 @@ def s_ea4eig():
                 "新しい点が親に勝つたびにその手法の成功回数が 1 増えます。"
                 "どれかの割合が 20 分の 1 を下回ったら、全員の回数を 2 に戻します。"
                 "次のスライドで、この 4 つの部品が本当に必要だったかを見ます。")
-    picture(s, "ea4eig_wheel.png", MX + I(0.3), BODY_T - I(0.1), h=I(4.2))
+    picture_centered(s, "ea4eig_wheel.png", (MX + I(6.3)) // 2, BODY_T - I(0.1), h=I(4.2))
     x = I(6.6)
     steps = [("1", "spin the wheel", "slices follow each algorithm's success count"),
              ("2", "run one generation", "the winner updates the shared population"),

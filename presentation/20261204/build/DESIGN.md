@@ -78,5 +78,5 @@ Restructure (2026-11-15), after feedback that the deck had more results than met
 Alignment pass (2026-11-15):
 
 - one top line for content (`BODY_T - 0.05"`) on every slide, so charts, diagrams, cards and text columns start level;
-- icons are cropped to their drawing and placed in fixed boxes (`picture_fit`) on the same left edge as the card text; label and value columns inside cards (x, f(x), cost; name, year, what) start at fixed x positions;
+- figures are centred: icons are cropped to their drawing and centred in fixed boxes (`picture_fit`), and a figure beside text is centred in its column; text stays left-aligned; label and value columns inside cards (x, f(x), cost; name, year, what) start at fixed x positions;
 - step boxes sit under their panels (slide 6), side text lines up with the box below it (slide 22), and the two halves of the learned-rule diagram have equal gaps.
