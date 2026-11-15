@@ -298,17 +298,13 @@ def title_slide():
 
 # ── Introduction ───────────────────────────────────────────────────────────
 def s_problem():
-    s = content("We only see f(x), and each evaluation is expensive",
-                "式も勾配も使えず、点を渡すと値だけが返る関数を最小化します。"
-                "左が実際の関数ですが手法からは見えません。"
-                "見えるのは右の 13 個の値だけです。"
-                "1 回の評価にはシミュレーションや学習 1 回分の時間がかかります。"
-                "そのため決められた回数でどこまで良い解に届くかで手法を比べます。"
-                "予算はあと 7 回です。"
-                "これを誰に配るかが今日の問いです。")
-    picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.2), h=I(3.75))
-    picture_centered(s, "budget.png", SW // 2, I(5.45), h=I(1.0))
-
+    s = content("We only see f(x) at the points we tried",
+                "左が実際の関数で、右が手法から見えるものです。"
+                "同じ 13 点を評価しましたが、右には 13 個の値しかありません。"
+                "最良の点は 4.7 ですが、本当の最適解は別の場所にあります。"
+                "点と点の間はまったく分かりません。"
+                "しかも 1 回の評価には学習やシミュレーションの時間がかかるので、むやみに点を増やせません。")
+    picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 def s_dependence():
     s = content("Neither algorithm wins on every function",

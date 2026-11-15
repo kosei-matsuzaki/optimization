@@ -681,28 +681,35 @@ def blackbox():
     P = rng.uniform(-3.6, 3.6, (13, 2))
     v = np.array([f(p) for p in P])
     dots = LinearSegmentedColormap.from_list("dots", ["#22384D", "#5F7D99", "#C6D3DF"])
-    fig, axes = plt.subplots(1, 2, figsize=(10.8, 5.0))
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     ax = axes[0]
     landscape(ax, f, lim, n_levels=10, log=False)
-    ax.scatter(P[:, 0], P[:, 1], s=70, fc="none", ec="white", lw=2.0, zorder=6)
-    ax.set_title("the hidden function", fontsize=22, color=GRAY, pad=10)
+    ax.scatter(P[:, 0], P[:, 1], s=80, fc="none", ec="white", lw=2.2, zorder=6)
+    ax.set_title("what is there", fontsize=24, color=GRAY, pad=10)
     ax = axes[1]
     ax.add_patch(Rectangle((-lim, -lim), 2 * lim, 2 * lim, fc="#F7F9FB", ec=LIGHT, lw=1.5))
-    ax.scatter(P[:, 0], P[:, 1], s=170, c=v, cmap=dots, vmin=v.min(), vmax=v.max(),
+    g = np.linspace(-3.2, 3.2, 33); G = np.array([(a, b) for a in g for b in g])
+    marks = []                                     # "?" in the emptiest places, away from points and each other
+    for _ in range(4):
+        d = np.min(np.linalg.norm(G[:, None] - np.vstack([P] + [np.array(marks).reshape(-1, 2)])[None], axis=2), axis=1)
+        marks.append(G[np.argmax(d)])
+    for qx, qy in marks:
+        ax.text(qx, qy, "?", fontsize=54, color="#D5DDE5", ha="center", va="center", zorder=2,
+                fontweight="bold")
+    ax.scatter(P[:, 0], P[:, 1], s=190, c=v, cmap=dots, vmin=v.min(), vmax=v.max(),
                edgecolors="white", linewidths=1.5, zorder=5)
     for i, col in [(int(np.argmin(v)), DARK), (int(np.argmax(v)), GRAY)]:   # best and worst value found
-        ax.scatter(*P[i], s=520, fc="none", ec=col, lw=2.2, zorder=6)
-        ax.text(P[i, 0], P[i, 1] + 0.5, f"f = {v[i]:.1f}", fontsize=21, color=col, ha="center",
+        ax.scatter(*P[i], s=560, fc="none", ec=col, lw=2.2, zorder=6)
+        ax.text(P[i, 0], P[i, 1] + 0.5, f"{v[i]:.1f}", fontsize=22, color=col, ha="center",
                 va="bottom", fontweight="bold")
     ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
-    ax.set_title("what the optimizer knows", fontsize=22, color=DARK, pad=10)
-    fig.subplots_adjust(0.01, 0.08, 0.99, 0.9, wspace=0.28)
-    fig.add_artist(FancyArrowPatch((0.475, 0.5), (0.535, 0.5), transform=fig.transFigure,
-                                   arrowstyle="-|>", mutation_scale=26, color=DARK, lw=3))
-    fig.text(0.505, 0.57, "evaluate", ha="center", va="bottom", fontsize=19, color=GRAY)
+    ax.set_title("what we see", fontsize=24, color=DARK, pad=10)
+    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.26)
+    fig.add_artist(FancyArrowPatch((0.47, 0.47), (0.54, 0.47), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=28, color=DARK, lw=3))
+    fig.text(0.505, 0.53, "evaluate", ha="center", va="bottom", fontsize=20, color=GRAY)
     fig.savefig(OUT / "blackbox.png", transparent=True)
     plt.close(fig)
-    _budget(v, dots)
 
 
 def _budget(v, cmap, n=20):
