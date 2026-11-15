@@ -954,16 +954,11 @@ def slope_fails():
     for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "many local minima"),
                                           (axes[1], val, pb, True, 3.0, "narrow tilted valley")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
-        if log:                                  # valley: every step is an arrow, so the zigzag reads
-            for a_, b_ in zip(path[:-1], path[1:]):
-                _arrow(ax, a_, b_, VERM, lw=2.8, ms=15)
-        else:
-            ax.plot(*path.T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
-            seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-            k = max(1, int(np.searchsorted(seg, 0.5 * seg[-1])))
-            _arrow(ax, path[k - 1], path[k], VERM, lw=3.2, ms=24)
+        seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+        k = int(np.searchsorted(seg, (0.82 if not log else 0.9) * seg[-1]))
+        ax.plot(*path[:k + 1].T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
+        _arrow(ax, path[k], path[-1], VERM, lw=3.2, ms=24)      # one arrowhead, at the end point
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
-        ax.plot(*path[-1], "o", ms=13, color=VERM, mec="white", mew=2, zorder=9)
         ax.set_title(title, fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
     fig.savefig(OUT / "slope_fails.png", transparent=True)
