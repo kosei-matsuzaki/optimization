@@ -960,10 +960,7 @@ def slope_fails():
             (axes[1], val, pb, tb, True, 1.9, tuple(pb[0] * 0.45), "narrow tilted valley")]:
         landscape(ax, f, lim, n_levels=10 if not log else 18, log=log, center=ctr)
         ax.scatter(tried[:, 0], tried[:, 1], s=22, color="white", alpha=0.8, lw=0, zorder=5)
-        seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-        k = max(0, int(np.searchsorted(seg, 0.85 * seg[-1])) - 1)
-        ax.plot(*path[:k + 1].T, color=VERM, lw=3.2, zorder=7, solid_joinstyle="round")
-        _arrow(ax, path[k], path[-1], VERM, lw=3.2, ms=24)      # one arrowhead, at the end point
+        _arrow(ax, path[0], path[-1], VERM, lw=3.4, ms=26)       # one straight arrow: where the run ended up
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
         ax.set_title(title, fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
