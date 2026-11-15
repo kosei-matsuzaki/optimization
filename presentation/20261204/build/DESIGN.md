@@ -13,7 +13,7 @@
 | Colour-blind-safe colours with fixed meaning | ES = #0072B2, DE = #D55E00, hybrids = gray; text #1A1A1A / #595959 | Okabe–Ito; Wong 2011 (*Nature Methods*); Harvard #15 |
 | Contrast | text at least 4.5:1; vermillion (3.9:1) is used only bold or at 20 pt or more (large-text rule, 3:1) | WCAG 2.2 |
 | Figures redrawn for slides, with direct labels instead of legends | figure text at least 18 pt at slide size | Rougier et al. 2014 Rule 3; Mayer spatial contiguity |
-| Fixed vertical rhythm: evidence from 1.55", the slide's closing claim at 5.75" (22 pt, bold lead-in), sources and conditions only at 6.5" (14 pt, gray), footer at 7.0" | — | Kosslyn (relevance); repo `.claude/slide_design_notes.md` Part 4 §1 |
+| Fixed vertical rhythm: evidence from 1.55", the slide's closing claim at 5.75" (22 pt, bold lead-in), sources and conditions only at 6.5" (14 pt, gray), footer at 7.0" | — | Kosslyn (relevance); repo `.claude/slide_design_notes.md` Part 4 §1 (now `.claude/skills/slide-design/principles.md`) |
 | Sections marked by a repeated roadmap that highlights the current part | 4 parts, C1–C4 | AE Instruction Set Steps 2 and 4; Harvard #2 |
 | Pace | about 1 slide per minute; 22 content slides for 25 minutes | Naegle Rule 2; Harvard #1 |
 
