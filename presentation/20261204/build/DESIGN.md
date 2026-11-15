@@ -87,3 +87,4 @@ Less text (2026-11-15): removed every takeaway line, the notes under figures and
 - slide 3 is a plain contrast: "what is there" (landscape with the 13 points as rings) against "what we see" (the same points shaded by value, with "?" placed automatically in the emptiest space); the budget bar is gone.
 - slide 3 now contrasts what each side can do: with a formula, gradient descent from a start point down to the optimum; as a black box, the same start gives one value and four dashed directions marked "?".
 - slide 3 refined: the left panel zooms onto the descent and shows four gradient steps labelled -grad f; the right panel is a literal dark box centred on the one point, with its value and four "?" directions in white.
+- slide 3 black box: the arrows and "?" are replaced by seven evaluated points with their f values (the start shown as f = 10.8, as on the left).

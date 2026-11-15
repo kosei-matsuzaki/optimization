@@ -707,13 +707,12 @@ def blackbox():
     BOX = "#2E3B48"
     view = x0                                        # a black box has no map: centre on the one point
     ax.add_patch(Rectangle((view[0] - lim, view[1] - lim), 2 * lim, 2 * lim, fc=BOX, ec="none"))
-    for d in np.array([[1, 0], [0, 1], [-1, 0], [0, -1]], float):
-        _arrow(ax, x0 + 0.22 * d, x0 + 1.0 * d, "#9FB0C0", lw=2.8, ms=20, ls=(0, (4, 3)))
-        ax.text(*(x0 + 1.35 * d), "?", fontsize=40, color="white", ha="center", va="center",
-                fontweight="bold")
-    ax.plot(*x0, "o", ms=16, color="white", mec=DARK, mew=3, zorder=9)
-    ax.text(x0[0] + 0.25, x0[1] + 0.25, f"f = {f(x0):.1f}", fontsize=24, color="white", ha="left",
-            va="bottom", fontweight="bold")
+    probes = x0 + np.array([[0.0, 0.0], [1.35, 0.85], [-1.45, 0.95], [1.1, -1.25], [-1.2, -1.55],
+                            [0.15, 1.5], [1.45, -0.4]])
+    for k, q in enumerate(probes):
+        ax.plot(*q, "o", ms=16 if k == 0 else 13, color="white", mec=DARK, mew=3 if k == 0 else 2, zorder=9)
+        ax.text(q[0] + 0.22, q[1] + 0.2, (f"f = {f(q):.1f}" if k == 0 else f"{f(q):.1f}"), fontsize=24 if k == 0 else 22, color="white",
+                ha="left", va="bottom", fontweight="bold")
     ax.set_xlim(view[0] - lim, view[0] + lim); ax.set_ylim(view[1] - lim, view[1] + lim); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title("black box", fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
