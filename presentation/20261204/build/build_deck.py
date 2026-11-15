@@ -702,29 +702,30 @@ def s_refs():
 def s_examples():
     sec("Background")
     s = content("Many real problems can only be tried and scored",
-                "最初に、なぜこういう最適化が要るのかを三つの例で示します。"
-                "どの例でも、こちらが選ぶ値の組 x と、試すと返ってくる点数 f(x) があります。"
-                "ニューラルネットでは学習率などを選び、5 分から 30 分学習させて誤差を測ります。"
+                "なぜこういう最適化が要るのかを三つの例で示します。"
+                "どの例も、こちらが選ぶ値 x と、試すと返ってくる点数 f(x) と、1 回試す手間があります。"
+                "ニューラルネットでは学習率などを選び、検証誤差を見ます。1 回の評価は 5 分から 30 分の学習です。"
                 "Loshchilov と Hutter はこれを CMA-ES で行い、30 台の GPU で並列に評価しました。"
-                "アンテナでは針金の長さと角度を選び、電磁界シミュレーションで仕様にどれだけ合うかを測ります。"
+                "アンテナでは針金の長さと角度を選び、電磁界シミュレーションで仕様に合うかを測ります。"
                 "こうして設計したアンテナが 2006 年に NASA の ST5 衛星に載りました。"
                 "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
                 "Salimans らは進化戦略で人型ロボットを歩かせました。"
-                "どれも f は走らせるプログラムで、微分できる式ではありません。")
+                "どれも f は動かすことしかできず、中の式は見えません。しかも 1 回ごとに時間がかかります。")
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.95)
-    cards = [("Tune a network", "ex_nn.png", "learning rate and more",
-              "error after a 5 to 30 minute training run", "CMA-ES on 30 GPUs"),
-             ("Design an antenna", "ex_antenna.png", "wire lengths and angles",
-              "how well a simulated beam meets the spec", "flown on NASA's ST5"),
-             ("Teach a robot to walk", "ex_robot.png", "weights of the controller",
-              "how far it walks in a physics simulator", "ES trained a humanoid")]
-    for k, (nm, icon, x_, f_, case) in enumerate(cards):
+    cards = [("Tune a network", "ex_nn.png", "training settings", "validation error",
+              "5 to 30 min of training", "CMA-ES on 30 GPUs"),
+             ("Design an antenna", "ex_antenna.png", "wire shape", "fit to the spec",
+              "one simulation", "flew on NASA's ST5"),
+             ("Teach a robot to walk", "ex_robot.png", "controller weights", "distance walked",
+              "one simulated walk", "ES trained a humanoid")]
+    for k, (nm, icon, x_, f_, cost, case) in enumerate(cards):
         card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
             [B(nm)],
-            {"runs": [B("x  ", size=T_SEC), R(x_, size=T_SEC)], "gap": 8},
-            {"runs": [B("f(x)  ", size=T_SEC), R(f_, size=T_SEC)], "gap": 4},
-            {"runs": [R(case, MUTED, size=T_SEC)], "gap": 8}], icon_w=I(1.9))
-    takeaway(s, "In each case f is a program we run, not a formula we can differentiate")
+            {"runs": [B("x  ", BLUE, size=T_SEC), R(x_, size=T_SEC)], "gap": 8},
+            {"runs": [B("f(x)  ", BLUE, size=T_SEC), R(f_, size=T_SEC)], "gap": 3},
+            {"runs": [B("cost  ", VERM, size=T_SEC), R(cost, size=T_SEC)], "gap": 3},
+            {"runs": [R(case, MUTED, size=T_SEC)], "gap": 8}], icon_w=I(1.6))
+    takeaway(s, "We can run f but not look inside it, and every run costs time")
     source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
               "Salimans et al., arXiv 1703.03864, 2017.")
 
