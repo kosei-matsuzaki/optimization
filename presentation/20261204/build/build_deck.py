@@ -786,33 +786,32 @@ def s_hard():
 
 def s_purpose():
     s = content("The aim is to do well on problems we have not seen",
-                "この分野の目的を一枚にまとめます。"
+                "この分野の目的です。"
                 "新しい問題が来たとき、どの手法が向くかは事前に分かりません。"
-                "全部の手法を試せば分かりますが、それでは足りない評価回数をさらに使ってしまいます。"
-                "しかも同じ問題で手法によって 1000 倍の差がつくことがあり、選び方の影響は大きいです。"
-                "そこで、次の評価をどの手法や演算子に配るかを、データに基づいて自動で決める方法を研究します。"
+                "今は専門家が経験で手法を選び、試しながら調整しています。"
+                "これを、手法を自動で選んだり組み合わせたりすることで置き換えるのが目標です。"
+                "選び方の影響は大きく、同じ問題でも手法によって 1000 倍の差がつくことがあります。"
+                "しかも 1 回の評価に時間がかかるので、全部の手法を試すことはできません。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
     y, h = BODY_T + I(0.15), I(1.2)
     node(s, MX, y + I(0.35), I(2.6), h, "a new\nproblem", fill=TINT)
     arrow(s, MX + I(2.65), y + I(0.95), I(3.85), y + I(0.95), color=INK)
-    node(s, I(3.9), y + I(0.35), I(3.4), h, "who gets the\nnext evaluation?", fill=INK, color=WHITE)
-    algs = [("CMA-ES", TINT_ES, BLUE), ("DE", TINT_DE, VERM), ("other operators", TINT, HYB)]
-    for k, (nm, fill, col) in enumerate(algs):
+    node(s, I(3.9), y + I(0.35), I(3.4), h, "pick and combine\nautomatically", fill=INK, color=WHITE)
+    for k, nm in enumerate(["method A", "method B", "method C"]):
         ya = y + k * I(0.68)
-        node(s, I(8.25), ya, I(2.4), I(0.56), nm, fill=fill, color=col, size=T_SEC)
+        node(s, I(8.25), ya, I(2.4), I(0.56), nm, fill=TINT, color=INK, size=T_SEC)
         arrow(s, I(7.35), y + I(0.95), I(8.2), ya + I(0.28), color=LINE, weight=2.5)
         arrow(s, I(10.7), ya + I(0.28), I(11.2), y + I(0.95), color=LINE, weight=2.5)
     node(s, I(11.25), y + I(0.35), SW - MX - I(11.25), h, "good result\nin budget", fill=WHITE, line=INK,
          size=T_SEC)
     w = (CW - I(0.4)) / 2; yt = BODY_T + I(2.45)
-    cols = [("Goal", "pick or mix algorithms automatically, before or during the run"),
-            ("Why it matters", "two good algorithms can differ 1000 times on one function")]
+    cols = [("Goal", "replace an expert's trial and error"),
+            ("Why it matters", "the right choice can be 1000 times faster, and every try costs time")]
     for k, (hd, d) in enumerate(cols):
         x = MX + k * (w + I(0.4))
         box(s, x, yt, w, I(1.6), fill=TINT)
         text(s, x + I(0.3), yt + I(0.25), w - I(0.6), I(1.9), [[B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}])
     source(s, "Rice, Advances in Computers 15, 1976.")
-
 
 def s_ea():
     sec("Building blocks")
