@@ -906,12 +906,14 @@ def s_ea4eig():
 
 
 # ── method slides (narrowed talk, 2026-11-17) ───────────────────────────────
-def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None):
+def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
     """Boxes left to right joined by arrows, with an arrow looping back from the last to the first."""
     n = len(steps); gap = I(0.55)
     w = (CW - (n - 1) * gap) / n
     xs = [MX + k * (w + gap) for k in range(n)]
     for k, t_ in enumerate(steps):
+        if icons:                                   # a small picture of the step above its box
+            picture_fit(s, icons[k], xs[k], y - I(1.35), w, I(1.2))
         fill, col = (fills[k] if fills else (TINT, INK))
         node(s, xs[k], y, w, h, t_, fill=fill, color=col, size=T_SEC)
         if k < n - 1:
@@ -935,12 +937,13 @@ def s_de_flow():
                 "変異点と元の点の座標を混ぜて試行点を作り、評価して元の点より良ければ置き換えます。"
                 "これを全員について行い、予算が尽きるまで世代を繰り返します。"
                 "設定は差の倍率 F と、座標を変異点から取る割合 CR の二つだけです。")
-    flow(s, ["population\nof N points", "mutate", "cross over", "select"], BODY_T + I(0.5),
+    flow(s, ["population\nof N points", "mutate", "cross over", "select"], BODY_T + I(1.45),
          loop_label="for every point, every generation",
+         icons=["flow_de_pop.png", "flow_de_mut.png", "flow_de_cx.png", "flow_de_sel.png"],
          fills=[(TINT, INK), (TINT_DE, VERM), (TINT_DE, VERM), (TINT_DE, VERM)])
     for k, (sym, t_) in enumerate([("F", "scales the difference"),
                                    ("CR", "share of coordinates taken from the mutant")]):
-        y = BODY_T + I(3.0) + k * I(0.6)
+        y = BODY_T + I(3.85) + k * I(0.55)
         math(s, sym, I(4.6), y + I(0.2), size=T_BODY + 4, color=VERM, anchor="right", cy=True)
         text(s, I(4.85), y, I(6.5), I(0.45), t_, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
     source(s, "Storn & Price, J. Glob. Optim. 11(4), 1997.")
@@ -978,12 +981,17 @@ def s_shade():
                 "改善した試行の F を、改善量で重みをつけて平均し、記憶を更新します。"
                 "図の灰色は改善しなかった値、朱色は改善した値で、大きいほど改善量が大きい値です。"
                 "平均は二乗を使う Lehmer 平均なので、大きめの F に寄ります。"
-                "CR も同じように、重み付きの普通の平均で更新します。")
-    picture_centered(s, "shade_memory.png", SW // 2, BODY_T - I(0.05), h=I(2.75))
-    y = BODY_T + I(3.05)
-    math(s, r"F \sim \mathrm{Cauchy}(M_F,\ 0.1)", SW // 2 - I(3.2), y, size=T_BODY + 2, anchor="center")
-    math(s, r"M_F \leftarrow \frac{\sum_k w_k F_k^2}{\sum_k w_k F_k},\quad w_k \propto \Delta f_k",
-         SW // 2 + I(2.6), y - I(0.15), size=T_BODY + 2, anchor="center")
+                "CR も同じ重みで、こちらは普通の重み付き平均で更新します。"
+                "F はコーシー分布、CR は正規分布から引きます。")
+    picture_centered(s, "shade_memory.png", SW // 2, BODY_T - I(0.05), h=I(2.5))
+    y = BODY_T + I(2.8)
+    cols = [(r"F \sim \mathrm{Cauchy}(M_F,\ 0.1)", r"CR \sim \mathcal{N}(M_{CR},\ 0.1)"),
+            (r"M_F \leftarrow \dfrac{\sum_k w_k F_k^2}{\sum_k w_k F_k}", r"M_{CR} \leftarrow \sum_k w_k\, CR_k")]
+    for c_, (top_, bot_) in enumerate(cols):
+        cx = SW // 2 + (c_ * 2 - 1) * I(2.9)
+        math(s, top_, cx, y + I(0.3), size=T_BODY + 2, anchor="center", cy=True)
+        math(s, bot_, cx, y + I(1.6), size=T_BODY + 2, anchor="center", cy=True)
+    math(s, r"w_k \propto \Delta f_k", SW // 2, y + I(0.95), size=T_SEC + 2, color=MUTED, anchor="center", cy=True)
     source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
 
 
@@ -993,10 +1001,11 @@ def s_cma_flow():
                 "正規分布から λ 個の点を生成して評価し、良い μ 個を選びます。"
                 "その良い点に合わせて、分布の中心、広がり、形を更新します。"
                 "これを繰り返すと、分布が谷の形に合わせて伸びていきます。")
-    flow(s, ["sample\nλ points", "evaluate", "keep the\nbest μ", "update\nmean, step, shape"], BODY_T + I(0.5),
+    flow(s, ["sample\nλ points", "evaluate", "keep the\nbest μ", "update\nmean, step, shape"], BODY_T + I(1.45),
          loop_label="every generation",
+         icons=["flow_cma_sample.png", "flow_cma_eval.png", "flow_cma_best.png", "flow_cma_update.png"],
          fills=[(TINT_ES, BLUE), (TINT, INK), (TINT, INK), (TINT_ES, BLUE)])
-    math(s, r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)", SW // 2, BODY_T + I(3.3),
+    math(s, r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)", SW // 2, BODY_T + I(4.0),
          size=T_BODY + 4, anchor="center")
     source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
 
@@ -1075,12 +1084,14 @@ def s_spacma_eq():
 
 def s_spacma_run():
     s = content("The split follows the problem as the run goes on",
-                "簡略化して再実装した LSHADE-SPACMA を 10 変数で走らせ、FCP の推移を見ました。"
-                "細長く傾いた谷では、前半に CMA-ES が多く使われ、後半は L-SHADE に移ります。"
-                "小さな谷がたくさんある地形では、L-SHADE が上限の 8 割近くを占め、途中で CMA-ES に揺れ戻します。"
-                "同じ規則でも、問題と探索の段階に応じて配分が変わることが分かります。")
+                "LSHADE-SPACMA の仕組みを再実装して 10 変数で走らせ、FCP の推移を見ました。"
+                "CMA-ES の部分は共有の集団の良い点から平均と共分散を学びます。ステップ幅だけ簡単な規則にしています。"
+                "細長く傾いた谷では、序盤に CMA-ES の取り分が増え、谷の形を学んだあとは L-SHADE に移ります。"
+                "小さな谷がたくさんある地形では、ほぼずっと L-SHADE が上限近くを占めます。"
+                "FCP は改善量の合計で決まるので、大きく進める段階の方法に多く配られます。"
+                "原著の実装とは細部が違うので、傾向として見てください。")
     picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))
-    source(s, "Our simplified re-implementation, 10 variables, mean of 5 runs.")
+    source(s, "Our re-implementation with a simplified step-size rule, 10 variables, mean of 5 runs.")
 
 
 # ══════════════════════════════════════════════════════════════════════════

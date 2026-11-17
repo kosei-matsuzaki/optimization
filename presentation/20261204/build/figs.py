@@ -1080,3 +1080,54 @@ def spacma_fcp():
     fig.subplots_adjust(wspace=0.08)
     fig.savefig(OUT / "spacma_fcp.png")
     plt.close(fig)
+
+
+def flow_icons():
+    """One small picture above each box of the DE (slide 7) and CMA-ES (slide 12) flowcharts."""
+    from matplotlib.patches import Ellipse as El
+    rng = np.random.default_rng(6)
+    pop = rng.uniform([0.15, 0.15], [1.85, 1.1], (12, 2))
+
+    def base():
+        fig, ax = _icon_ax()
+        ax.add_patch(FancyBboxPatch((0.02, 0.02), 1.96, 1.21, boxstyle="round,pad=0,rounding_size=0.1",
+                                    fc="#EEF2F6", ec="none"))
+        return fig, ax
+    from matplotlib.patches import FancyBboxPatch
+    # DE
+    fig, ax = base(); points(ax, pop, VERM_SOFT, s=60); _save_icon(fig, "flow_de_pop")
+    fig, ax = base(); points(ax, pop, VERM_SOFT, s=45, alpha=0.6)
+    a, b, c = np.array([0.35, 0.3]), np.array([1.6, 1.0]), np.array([1.0, 0.75])
+    points(ax, np.vstack([a, b, c]), VERM, s=70, z=8)
+    _arrow(ax, c, b, DARK, lw=2.2, ms=13); _arrow(ax, a, a + 0.9 * (b - c), VERM, lw=2.6, ms=15)
+    ax.plot(*(a + 0.9 * (b - c)), "o", ms=10, mfc="white", mec=VERM, mew=2.4, zorder=9)
+    _save_icon(fig, "flow_de_mut")
+    fig, ax = base()
+    xi, v = np.array([0.45, 0.95]), np.array([1.5, 0.35]); u = np.array([v[0], xi[1]])
+    ax.plot([xi[0], u[0]], [xi[1], u[1]], color=DARK, lw=1.6, ls=(0, (3, 2)))
+    ax.plot([v[0], u[0]], [v[1], u[1]], color=DARK, lw=1.6, ls=(0, (3, 2)))
+    ax.plot(*xi, "o", ms=11, color=DARK, mec="white", mew=1.5, zorder=9)
+    ax.plot(*v, "o", ms=10, mfc="white", mec=VERM, mew=2.4, zorder=9)
+    ax.plot(*u, "s", ms=11, color=VERM, mec="white", mew=1.5, zorder=9)
+    _save_icon(fig, "flow_de_cx")
+    fig, ax = base()
+    ax.plot(0.6, 0.62, "o", ms=13, color=LIGHT, mec="white", mew=1.5, zorder=9)
+    ax.plot(1.4, 0.62, "s", ms=13, color=VERM, mec="white", mew=1.5, zorder=9)
+    _arrow(ax, (0.75, 0.62), (1.25, 0.62), DARK, lw=2.4, ms=15)
+    _save_icon(fig, "flow_de_sel")
+    # CMA-ES
+    def ell(ax, w_, h_, ang, col=BLUE, ls="-"):
+        ax.add_patch(El((1.0, 0.62), w_ * 0.8, h_ * 0.8, angle=ang, fill=False, ec=col, lw=2.4, ls=ls, zorder=6))
+    S = np.clip(np.random.default_rng(3).standard_normal((12, 2)), -1.6, 1.6) @ np.diag([0.26, 0.15])
+    S = S @ np.array([[np.cos(0.5), np.sin(0.5)], [-np.sin(0.5), np.cos(0.5)]]) + [1.0, 0.62]
+    fig, ax = base(); ell(ax, 1.4, 0.8, 28); points(ax, S, BLUE, s=45); _save_icon(fig, "flow_cma_sample")
+    shade = [BLUE if k % 2 == 0 else BLUE_SOFT for k in range(12)]
+    fig, ax = base(); ell(ax, 1.4, 0.8, 28, col=BLUE_SOFT)
+    ax.scatter(S[:, 0], S[:, 1], s=45, c=shade, edgecolors="white", linewidths=1.2, zorder=7)
+    _save_icon(fig, "flow_cma_eval")
+    best = S[np.argsort(S[:, 0] + S[:, 1])[-5:]]
+    fig, ax = base(); ell(ax, 1.4, 0.8, 28, col=BLUE_SOFT)
+    points(ax, S, LIGHT, s=35); points(ax, best, BLUE, s=55, z=8); _save_icon(fig, "flow_cma_best")
+    fig, ax = base(); ell(ax, 1.4, 0.8, 28, col=BLUE_SOFT, ls="--")
+    ax.add_patch(El((1.1, 0.68), 1.45, 0.34, angle=28, fill=False, ec=BLUE, lw=2.8, zorder=7))
+    _save_icon(fig, "flow_cma_update")
