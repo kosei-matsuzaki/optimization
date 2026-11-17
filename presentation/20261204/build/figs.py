@@ -189,7 +189,7 @@ def cma_steps():
     C1 = 0.1 * np.eye(2) + 0.9 * (Y.T @ Y) / len(Y)
     fig, axes = plt.subplots(1, 3, figsize=(15, 5.2))
     for k, ax in enumerate(axes):
-        landscape(ax, f, 3.0)
+        landscape(ax, f, 2.6, center=tuple(m * 0.55))
         ax.set_title(["1  sample", "2  keep the best", "3  stretch C"][k], fontsize=24,
                      color=DARK, pad=10)
     axes[0].add_patch(Ellipse(m, 4 * sig, 4 * sig, fill=False, ec=BLUE, lw=3, zorder=6))
@@ -984,7 +984,7 @@ def de_step():
     f = _Trend()
     rng = np.random.default_rng(4)
     pop = rng.uniform(-3.4, 3.4, (14, 2))
-    xi = np.array([-2.2, 1.6]); r1, r2, r3 = np.array([-0.4, -2.4]), np.array([2.6, 0.8]), np.array([1.4, 0.2])
+    xi = np.array([-2.2, 1.6]); r1, r2, r3 = np.array([-1.0, -2.6]), np.array([3.2, 0.4]), np.array([2.4, -0.4])
     v = r1 + 0.8 * (r2 - r3)
     u = np.array([v[0], xi[1]])
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 5.0))
@@ -999,7 +999,7 @@ def de_step():
     _arrow(ax, r3, r2, DARK, lw=2.6)
     _arrow(ax, r1, v, VERM, lw=3.4)
     ax.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
-    for p_, t, dx, dy in [(r1, r"$x_{r1}$", -0.2, 0.35), (r2, r"$x_{r2}$", 0.3, -0.45), (r3, r"$x_{r3}$", -0.5, -0.4),
+    for p_, t, dx, dy in [(r1, r"$x_{r1}$", -0.2, 0.35), (r2, r"$x_{r2}$", 0.3, -0.45), (r3, r"$x_{r3}$", 0.0, -0.6),
                           (v, r"$v$", 0.35, 0.2)]:
         ax.text(p_[0] + dx, p_[1] + dy, t, fontsize=24, color=DARK, ha="center", path_effects=halo)
     ax = axes[1]

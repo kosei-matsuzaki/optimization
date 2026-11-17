@@ -449,11 +449,11 @@ def s_aos_eq():
                 "確率一致は、信用の割合に下限 p_min を足した取り分にします。"
                 "adaptive pursuit は、いま最良の演算子 a* の確率を上限 p_max に向けて β ずつ近づけ、他は下限に近づけます。"
                 "UCB は、平均の信用に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。")
-    rows = [("probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\frac{q_k}{\sum_j q_j}",
+    rows = [("probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\dfrac{q_k}{\sum_j q_j}",
              "share follows credit"),
             ("adaptive\npursuit", r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
              "most to the current best"),
-            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\frac{2 \ln \sum_j n_j}{n_k}}",
+            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \sum_j n_j}{n_k}}",
              "bonus for rarely used ones")]
     top, rh = BODY_T + I(0.1), I(1.35)
     for r_, (nm, e, what) in enumerate(rows):
@@ -475,7 +475,7 @@ def s_rules():
     rows = [("LSHADE-SPACMA", "CEC 2017, 4th", "L-SHADE + CMA-ES", "per point by each part's improvement"),
             ("EBOwithCMAR", "CEC 2017, 1st", "DE-like + CMA-ES", "quality + spread, every ~50 generations"),
             ("IMODE", "CEC 2020, 1st", "3 DE operators", "by improvement, every generation"),
-            ("EA4eig", "CEC 2022, 1st*", "4 algorithms", "one algorithm per generation by successes")]
+            ("EA4eig", "CEC 2022, 1st*", "4 algorithms", "one algorithm per generation")]
     cw = [I(2.75), I(1.7), I(2.7), CW - I(7.15)]
     top = BODY_T - I(0.05)
     for k, cells in enumerate([("algorithm", "result", "parts", "how the shares are set")] + rows):
@@ -963,14 +963,13 @@ def s_de_eq():
 
 
 def s_de_run():
-    s = content("Repeating the step pulls the population into the best valley",
-                "実際に DE を走らせた様子です。"
-                "最初は全体に散らばっていた点が、差の向きに動きながら良い谷に集まっていきます。"
-                "点が集まると差も小さくなり、自然に細かい探索に移ります。"
-                "小さな谷がたくさんある地形でも、集団全体で比べるので、近くのくぼみに閉じ込められにくくなります。")
+    s = content("Comparing the whole population, DE escapes the small dips",
+                "4 枚目で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
+                "点は他の点との差を使って動くので、離れた谷の情報も新しい点に入ります。"
+                "最初は全体に散らばっていた集団が、くぼみに閉じ込められずに中央の★の谷へ集まっていきます。"
+                "点が集まると差も小さくなり、自然に細かい探索に移ります。")
     picture_centered(s, "de_run.gif", SW // 2, BODY_T - I(0.05), h=I(4.9))
-    source(s, "Our run of DE with 24 points, F = 0.6, CR = 0.9.")
-
+    source(s, "Our run of DE with 30 points, F = 0.5, CR = 0.9.")
 
 def s_shade():
     s = content("SHADE learns F and CR from the trials that improved",
@@ -1062,13 +1061,15 @@ def s_spacma_eq():
          SW // 2, y + I(0.55), size=T_HEAD + 4, anchor="center", cy=True)
     math(s, r"\mathrm{then\ keep\ FCP\ in}\ [0.2,\ 0.8]", SW // 2, y + I(1.45), size=T_SEC + 2,
          color=MUTED, anchor="center", cy=True)
-    yb = y + I(2.25); hb = I(0.55); unit = I(1.0)
-    for k, (lab, val, fill) in enumerate([(r"\Delta_1", 3, VERM), (r"\Delta_2", 1, BLUE)]):
+    yb = y + I(2.1); hb = I(0.55); unit = I(0.75)
+    for k, (lab, val, fill, who) in enumerate([(r"\Delta_1 = 3", 3, VERM, "L-SHADE trials"),
+                                              (r"\Delta_2 = 1", 1, BLUE, "CMA-ES samples")]):
         yy = yb + k * I(0.8)
-        math(s, lab, I(3.6), yy + hb // 2, size=T_BODY + 2, anchor="right", cy=True)
-        box(s, I(3.8), yy, unit * val, hb, fill=fill)
-    text(s, I(7.3), yb, I(5.0), I(1.4), [[R("improvement made by")], {"runs": [R("L-SHADE trials and CMA-ES samples",
-         size=T_SEC)], "gap": 2}], size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        math(s, lab, I(5.0), yy + hb // 2, size=T_BODY + 2, anchor="right", cy=True)
+        box(s, I(5.2), yy, unit * val, hb, fill=fill)
+        text(s, I(5.3) + unit * val, yy, I(2.4), hb, who, size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+    math(s, r"\mathrm{FCP}:\ 0.5 \ \rightarrow\ 0.8 \times 0.5 + 0.2 \times \dfrac{3}{3+1} = 0.55",
+         SW // 2, yb + I(2.05), size=T_BODY, anchor="center", cy=True)
     source(s, "Mohamed et al., IEEE CEC 2017.  The rule is read from the authors' code.")
 
 
