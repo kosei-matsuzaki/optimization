@@ -976,3 +976,107 @@ def two_kinds():
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
     fig.savefig(OUT / "two_kinds.png", transparent=True)
     plt.close(fig)
+
+
+# ── method slides: DE, SHADE, LSHADE-SPACMA ─────────────────────────────────
+def de_step():
+    """DE's three steps on one member: mutate, cross over, select."""
+    f = _Trend()
+    rng = np.random.default_rng(4)
+    pop = rng.uniform(-3.4, 3.4, (14, 2))
+    xi = np.array([-2.2, 1.6]); r1, r2, r3 = np.array([-0.4, -2.4]), np.array([2.6, 0.8]), np.array([1.4, 0.2])
+    v = r1 + 0.8 * (r2 - r3)
+    u = np.array([v[0], xi[1]])
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 5.0))
+    for ax, t in zip(axes, ["1  mutate", "2  cross over", "3  select"]):
+        landscape(ax, f, 3.8, n_levels=10, log=False)
+        points(ax, pop, VERM_SOFT, s=60)
+        ax.set_title(t, fontsize=24, color=DARK, pad=10)
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=4, foreground="white")]
+    ax = axes[0]
+    points(ax, np.vstack([r1, r2, r3]), VERM, s=110, z=8)
+    _arrow(ax, r3, r2, DARK, lw=2.6)
+    _arrow(ax, r1, v, VERM, lw=3.4)
+    ax.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
+    for p_, t, dx, dy in [(r1, r"$x_{r1}$", -0.2, 0.35), (r2, r"$x_{r2}$", 0.3, -0.45), (r3, r"$x_{r3}$", -0.5, -0.4),
+                          (v, r"$v$", 0.35, 0.2)]:
+        ax.text(p_[0] + dx, p_[1] + dy, t, fontsize=24, color=DARK, ha="center", path_effects=halo)
+    ax = axes[1]
+    ax.plot(*xi, "o", ms=14, color=DARK, mec="white", mew=2, zorder=9)
+    ax.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
+    ax.plot([v[0], v[0]], [v[1], u[1]], color=DARK, lw=1.8, ls=(0, (4, 3)), zorder=6)
+    ax.plot([xi[0], u[0]], [xi[1], u[1]], color=DARK, lw=1.8, ls=(0, (4, 3)), zorder=6)
+    ax.plot(*u, "s", ms=13, color=VERM, mec="white", mew=2, zorder=9)
+    for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.35), (v, r"$v$", 0.35, 0.2), (u, r"$u$", 0.35, 0.25)]:
+        ax.text(p_[0] + dx, p_[1] + dy, t, fontsize=24, color=DARK, ha="center", path_effects=halo)
+    ax = axes[2]
+    ax.plot(*xi, "o", ms=14, color=LIGHT, mec="white", mew=2, zorder=9)
+    ax.plot(*u, "s", ms=13, color=VERM, mec="white", mew=2, zorder=9)
+    _arrow(ax, xi, u, DARK, lw=2.4, ms=18)
+    ax.text(*(u + np.array([0.0, 0.45])), r"$f(u) \leq f(x_i)$", fontsize=22, color=DARK, ha="center",
+            path_effects=halo)
+    fig.subplots_adjust(0.01, 0.01, 0.99, 0.9, wspace=0.06)
+    fig.savefig(OUT / "de_step.png", transparent=True)
+    plt.close(fig)
+
+
+def shade_memory():
+    """SHADE: tried F values, the successful ones weighted by improvement, and the new memory value."""
+    rng = np.random.default_rng(2)
+    F = np.clip(0.5 + 0.1 * np.tan(np.pi * (rng.random(16) - 0.5)), 0.05, 1.0)
+    ok = (np.abs(F - 0.72) < 0.17) & (rng.random(16) < 0.85)
+    gain = np.where(ok, rng.uniform(0.2, 1.0, 16) * (1.2 - np.abs(F - 0.72)), 0)
+    w = gain[ok] / gain[ok].sum()
+    new = np.sum(w * F[ok] ** 2) / np.sum(w * F[ok])
+    fig, ax = plt.subplots(figsize=(11.0, 3.6))
+    ax.plot([0, 1], [0, 0], color=GRAY, lw=1.6)
+    for t in (0, 0.5, 1):
+        ax.plot([t, t], [-0.05, 0.05], color=GRAY, lw=1.6)
+        ax.text(t, -0.16, M(f"{t:g}"), ha="center", va="top", fontsize=22, color=DARK)
+    ax.scatter(F[~ok], np.zeros((~ok).sum()) + 0.35, s=90, color=LIGHT, edgecolors="white", zorder=5)
+    ax.scatter(F[ok], np.zeros(ok.sum()) + 0.35, s=120 + 900 * gain[ok], color=VERM, edgecolors="white",
+               zorder=6)
+    ax.plot([0.5, 0.5], [0.02, 0.7], color=GRAY, lw=2, ls=(0, (4, 3)))
+    ax.plot([new, new], [0.02, 0.7], color=VERM, lw=3)
+    ax.text(0.49, 0.78, M(r"M_F^{\mathrm{old}}"), ha="right", va="bottom", fontsize=26, color=GRAY)
+    ax.text(new + 0.01, 0.78, M(r"M_F^{\mathrm{new}}"), ha="left", va="bottom", fontsize=26, color=VERM)
+    ax.text(1.04, 0, M("F"), ha="left", va="center", fontsize=26, color=DARK)
+    ax.set_xlim(-0.05, 1.12); ax.set_ylim(-0.4, 1.0); ax.axis("off")
+    fig.savefig(OUT / "shade_memory.png", transparent=True)
+    plt.close(fig)
+
+
+def spacma_fcp():
+    """Share of L-SHADE trials (FCP) over the run of our simplified LSHADE-SPACMA, mean of 5 runs."""
+    from spacma import run
+    D, budget = 10, 30_000
+    rng = np.random.default_rng(0)
+    Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
+    sc = 1e4 ** (np.arange(D) / (D - 1))
+    funcs = [("narrow tilted valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+             ("many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    grid = np.linspace(0, budget, 120)
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
+    for ax, (name, f) in zip(axes, funcs):
+        S = []
+        for seed in range(1, 6):
+            h = run(f, D, budget, seed)
+            S.append(np.interp(grid, h[:, 0], h[:, 1]))
+        S = np.mean(S, 0)
+        ax.fill_between(grid, 0, S, color=VERM, lw=0)
+        ax.fill_between(grid, S, 1, color=BLUE, lw=0)
+        ax.set_title(name, fontsize=22, color=DARK, pad=8)
+        ax.set_xlim(0, budget); ax.set_ylim(0, 1)
+        ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels([M("0"), M("15{,}000"), M("30{,}000")])
+        if ax is axes[1]:
+            ax.set_xticks([15_000, 30_000]); ax.set_xticklabels([M("15{,}000"), M("30{,}000")])
+        ax.set_xlabel("evaluations")
+        clean(ax)
+    axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0"), M("50%"), M("100%")])
+    axes[0].set_ylabel("share of new points")
+    axes[0].text(1500, 0.25, "L-SHADE", color="white", fontsize=20, fontweight="bold")
+    axes[0].text(1500, 0.88, "CMA-ES", color="white", fontsize=20, fontweight="bold")
+    fig.subplots_adjust(wspace=0.08)
+    fig.savefig(OUT / "spacma_fcp.png")
+    plt.close(fig)

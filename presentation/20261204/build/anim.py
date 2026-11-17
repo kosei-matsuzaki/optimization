@@ -161,3 +161,33 @@ def lpsr():
 
 if __name__ == "__main__":
     cma_vs_iso(); popsize(); lpsr()
+
+
+def de_run():
+    """DE/rand/1/bin on the mixed landscape: the population over 24 generations."""
+    from figs import _Trend
+    f = _Trend()
+    rng = np.random.default_rng(3)
+    n, F, CR, G = 24, 0.6, 0.9, 24
+    P = rng.uniform(-3.8, 3.8, (n, 2)); fit = np.array([f(p) for p in P])
+    frames = [P.copy()]
+    for _ in range(G):
+        for i in range(n):
+            a, b, c = rng.choice([j for j in range(n) if j != i], 3, replace=False)
+            v = P[a] + F * (P[b] - P[c])
+            m = rng.random(2) < CR; m[rng.integers(2)] = True
+            u = np.clip(np.where(m, v, P[i]), -4, 4); fu = f(u)
+            if fu <= fit[i]:
+                P[i], fit[i] = u, fu
+        frames.append(P.copy())
+    fig, ax = plt.subplots(figsize=(5.6, 5.6))
+    fig.subplots_adjust(0, 0, 1, 1)
+    landscape(ax, f, 4.0, n_levels=10, log=False)
+    pts = points(ax, frames[0], VERM, s=80, z=8)
+
+    def draw(i):
+        pts.set_offsets(frames[i])
+
+    anim = FuncAnimation(fig, draw, frames=len(frames) + 4)
+    frames += [frames[-1]] * 4
+    _save(fig, anim, "de_run", lambda: draw(6))

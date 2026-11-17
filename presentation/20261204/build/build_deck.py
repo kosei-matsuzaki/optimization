@@ -46,8 +46,7 @@ CW = SW - 2 * MX
 HEAD_T = I(0.78)
 BODY_T = I(1.7)
 NAV_T = I(0.2)           # section header (table of contents) on every slide
-NAV = ["Background", "Building blocks", "Combine in one run", "Do parts help?", "Select by features",
-       "Learned & generated", "Summary"]
+NAV = ["Background", "Building blocks", "Combine in one run", "Do parts help?", "Summary"]
 FOOT_T = I(7.0)
 SRC_T = I(6.55)
 T_TITLE, T_BIG, T_HEAD, T_BODY, T_SEC, T_SMALL = 44, 36, 30, 22, 18, 14
@@ -378,7 +377,7 @@ def s_two():
 
 
 def s_cma_gif():
-    s = content("CMA-ES stretches its distribution along the valley",
+    s = content("In a narrow valley the learned shape makes the difference",
                 "CMA-ES は良かったステップの方向に分布を伸ばして谷の形を学びます。"
                 "左は形を学ばない ES で右が CMA-ES です。"
                 "変数どうしが絡んだ細長い谷に強いのが特徴です。")
@@ -386,26 +385,19 @@ def s_cma_gif():
 
 
 def s_lpsr_gif():
-    s = content("SHADE-type DE tunes itself and shrinks the population",
-                "DE 側の代表は SHADE 系です。"
-                "DE には差の倍率 F と交叉率 CR という設定があります。"
-                "CR は新しい点から受け継ぐ座標の割合です。"
-                "SHADE は改善につながった F と CR を記録して次に使います。"
-                "L-SHADE は評価回数に比例して集団を小さくします。"
-                "最初は広く探し、終わりは少ない個体で一つの谷を詰めます。"
-                "CEC は IEEE が毎年開く最適化手法の競技会です。"
-                "L-SHADE は 2014 年に優勝し、その後の DE 系の優勝手法の多くがこれを土台にしています。")
+    s = content("L-SHADE shrinks the population as the budget runs out",
+                "L-SHADE は SHADE に、集団を小さくしていく仕組みを足したものです。"
+                "評価回数に比例して、点の数を 18 × D 個から 4 個まで線形に減らします。"
+                "最初は多くの点で広く探し、終わりは少ない点で一つの谷を詰めます。"
+                "L-SHADE は 2014 年の競技会 CEC で優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
     picture_centered(s, "lpsr.gif", (MX + I(6.0)) // 2, BODY_T - I(0.15), h=I(4.85))
-    x = I(6.3); y0 = BODY_T + I(0.3)
-    text(s, x, y0, SW - MX - x, I(0.45), [[B("Reuses the F and CR that worked", VERM)]])
-    callout(s, x + I(0.4), y0 + I(0.7), SW - MX - x - I(0.4), I(0.95),
-            [[R("        step size")], [R("        share of coordinates changed")]],
-            tip=(x + I(1.6), y0 + I(0.42)))
-    math(s, "F", x + I(0.6), y0 + I(0.97), size=T_SEC + 2, cy=True)
-    math(s, "CR", x + I(0.6), y0 + I(1.31), size=T_SEC + 2, cy=True)
-    text(s, x, y0 + I(1.85), SW - MX - x, I(0.45), [[B("Shrinks from 18 × D points to 4", VERM)]])
-    text(s, x, y0 + I(2.75), SW - MX - x, I(0.45), [[B("L-SHADE won CEC 2014")]])
-
+    x = I(6.5)
+    math(s, r"N = \mathrm{round}\left(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,"
+            r"\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\right)", (x + SW - MX) // 2, BODY_T + I(1.2),
+         size=T_SEC + 4, anchor="center", cy=True)
+    text(s, x, BODY_T + I(2.4), SW - MX - x, I(0.5), [[B("from 18 × D points down to 4", VERM)]])
+    text(s, x, BODY_T + I(3.1), SW - MX - x, I(0.5), [[B("L-SHADE won CEC 2014")]])
+    source(s, "Tanabe & Fukunaga, IEEE CEC 2014.")
 
 def s_loop():
     sec("Combine in one run")
@@ -448,6 +440,30 @@ def s_aos():
     picture_centered(s, "aos_rules.png", SW // 2, BODY_T - I(0.05), h=I(4.75))
     source(s, "Thierens, GECCO 2005.  Fialho et al., Ann. Math. Artif. Intell., 2010.")
 
+
+
+def s_aos_eq():
+    s = content("Each rule is one line of arithmetic",
+                "三つの規則を式で見ます。"
+                "q_k は演算子 k の信用で、K は演算子の数です。"
+                "確率一致は、信用の割合に下限 p_min を足した取り分にします。"
+                "adaptive pursuit は、いま最良の演算子 a* の確率を上限 p_max に向けて β ずつ近づけ、他は下限に近づけます。"
+                "UCB は、平均の信用に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。")
+    rows = [("probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\frac{q_k}{\sum_j q_j}",
+             "share follows credit"),
+            ("adaptive\npursuit", r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
+             "most to the current best"),
+            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\frac{2 \ln \sum_j n_j}{n_k}}",
+             "bonus for rarely used ones")]
+    top, rh = BODY_T + I(0.1), I(1.35)
+    for r_, (nm, e, what) in enumerate(rows):
+        y = top + r_ * rh
+        if r_ % 2 == 0:
+            box(s, MX, y, CW, rh, fill=TINT)
+        node(s, MX + I(0.1), y, I(2.6), rh, nm, fill=None if r_ % 2 else TINT, size=T_BODY)
+        math(s, e, MX + I(3.0), y + rh // 2, size=T_BODY + 2, cy=True)
+        text(s, I(9.6), y, SW - MX - I(9.7), rh, what, size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+    source(s, "Thierens, GECCO 2005.  Fialho et al., Ann. Math. Artif. Intell., 2010.")
 
 def s_rules():
     s = content("Competition winners use the same loop with different rules",
@@ -675,6 +691,7 @@ def s_compare():
 
 
 def s_open():
+    sec("Summary")
     s = content("Open problems",
                 "残された課題は三つです。"
                 "一つ目は部品の寄与です。"
@@ -687,7 +704,7 @@ def s_open():
     w = (CW - 2 * I(0.4)) / 3
     for k, (n, hd, d) in enumerate([
             ("1", "What each part adds", "bugs hide in big combinations,\nso compare with parts removed"),
-            ("2", "Better signals", "success is short-term and\nfeatures cost samples"),
+            ("2", "Better signals", "improvement is short-term\nand noisy"),
             ("3", "Fair comparison", "tune every method equally and\ntest on unseen problems")]):
         x = MX + k * (w + I(0.4))
         box(s, x, BODY_T - I(0.05), w, I(2.7), fill=TINT)
@@ -706,8 +723,14 @@ def s_refs():
         "Hornby et al., Evol. Comput. 19(1), 2011 — evolved antenna",
         "Salimans et al., arXiv 1703.03864, 2017 — ES for control",
         "Rice, Advances in Computers 15, 1976 — algorithm selection",
+        "Storn & Price, J. Glob. Optim. 11(4), 1997 — DE",
+        "Tanabe & Fukunaga, IEEE CEC 2013 — SHADE",
+        "Tanabe & Fukunaga, IEEE CEC 2014 — L-SHADE",
+        "Hansen & Ostermeier, Evol. Comput. 9(2), 2001 — CMA-ES",
+        "Hansen, arXiv 1604.00772, 2016 — CMA-ES tutorial",
+    ]
+    right = [
         "Qin, Huang, Suganthan, IEEE TEVC 13(2), 2009 — SaDE",
-        "Vrugt et al., IEEE TEVC 13(2), 2009 — AMALGAM-SO",
         "Thierens, GECCO 2005 — adaptive pursuit",
         "Fialho et al., Ann. Math. Artif. Intell. 60, 2010 — bandit AOS",
         "Mohamed et al., IEEE CEC 2017 — LSHADE-SPACMA",
@@ -715,18 +738,6 @@ def s_refs():
         "Sallam et al., IEEE CEC 2020 — IMODE",
         "Bujok & Kolenovský, IEEE CEC 2022 — EA4eig",
         "Biedrzycki, Evol. Comput. 34(2), 2026 — EA4eig analysis",
-    ]
-    right = [
-        "Mersmann et al., GECCO 2011 — ELA",
-        "Kerschke & Trautmann, Evol. Comput. 27(1), 2019 — ELA selection",
-        "Vermetten et al., GECCO 2020 — dynamic selection",
-        "Kostovska et al., PPSN XVII, 2022 — per-run selection",
-        "Ma et al., IEEE TEVC 30(2), 2026 — MetaBBO survey",
-        "Ma et al., NeurIPS 2023 — MetaBox",
-        "Guo et al., IEEE TSMC, 2024 — RL-DAS",
-        "Liu et al., ICML 2024 — EoH",
-        "Ye et al., NeurIPS 2024 — ReEvo",
-        "van Stein & Bäck, IEEE TEVC 29(2), 2025 — LLaMEA",
         "Hansen et al., Optim. Methods Softw. 36(1), 2021 — COCO",
     ]
     def entry(line):                      # "citation — name" -> name in bold, then the citation
@@ -894,16 +905,192 @@ def s_ea4eig():
     source(s, "Bujok & Kolenovský, IEEE CEC 2022.")
 
 
+# ── method slides (narrowed talk, 2026-11-17) ───────────────────────────────
+def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None):
+    """Boxes left to right joined by arrows, with an arrow looping back from the last to the first."""
+    n = len(steps); gap = I(0.55)
+    w = (CW - (n - 1) * gap) / n
+    xs = [MX + k * (w + gap) for k in range(n)]
+    for k, t_ in enumerate(steps):
+        fill, col = (fills[k] if fills else (TINT, INK))
+        node(s, xs[k], y, w, h, t_, fill=fill, color=col, size=T_SEC)
+        if k < n - 1:
+            arrow(s, xs[k] + w + I(0.05), y + h // 2, xs[k + 1] - I(0.05), y + h // 2, color=INK)
+    yb = y + h + I(0.45)
+    arrow(s, xs[-1] + w // 2, y + h + I(0.05), xs[-1] + w // 2, yb, color=INK, weight=2.5).line.fill.background() if False else None
+    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, xs[-1] + w // 2, y + h, xs[-1] + w // 2, yb)
+    ln.line.color.rgb = INK; ln.line.width = Pt(2.5)
+    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, xs[-1] + w // 2, yb, xs[0] + w // 2, yb)
+    ln.line.color.rgb = INK; ln.line.width = Pt(2.5)
+    arrow(s, xs[0] + w // 2, yb, xs[0] + w // 2, y + h + I(0.05), color=INK, weight=2.5)
+    if loop_label:
+        label(s, (xs[0] + xs[-1] + w) // 2, yb + I(0.08), I(5), loop_label, size=T_SEC, color=MUTED)
+    return xs, w
+
+
+def s_de_flow():
+    s = content("DE builds each new point from the population itself",
+                "DE の 1 世代の流れです。"
+                "集団の各点について、他の 3 点から差を使って変異点を作ります。"
+                "変異点と元の点の座標を混ぜて試行点を作り、評価して元の点より良ければ置き換えます。"
+                "これを全員について行い、予算が尽きるまで世代を繰り返します。"
+                "設定は差の倍率 F と、座標を変異点から取る割合 CR の二つだけです。")
+    flow(s, ["population\nof N points", "mutate", "cross over", "select"], BODY_T + I(0.5),
+         loop_label="for every point, every generation",
+         fills=[(TINT, INK), (TINT_DE, VERM), (TINT_DE, VERM), (TINT_DE, VERM)])
+    for k, (sym, t_) in enumerate([("F", "scales the difference"),
+                                   ("CR", "share of coordinates taken from the mutant")]):
+        y = BODY_T + I(3.0) + k * I(0.6)
+        math(s, sym, I(4.6), y + I(0.2), size=T_BODY + 4, color=VERM, anchor="right", cy=True)
+        text(s, I(4.85), y, I(6.5), I(0.45), t_, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+    source(s, "Storn & Price, J. Glob. Optim. 11(4), 1997.")
+
+
+def s_de_eq():
+    s = content("Three short formulas make one DE step",
+                "1 つの点について、3 つの式で新しい点を作ります。"
+                "変異では、ランダムに選んだ 3 点のうち 2 点の差に F を掛け、残りの 1 点に足します。"
+                "交叉では、各座標を確率 CR で変異点から、残りを元の点から取ります。"
+                "選択では、新しい点が元の点より良いか等しければ置き換えます。"
+                "差を使うので、集団が広がっているうちは大きく、集まると小さく動きます。")
+    pic = picture_centered(s, "de_step.png", SW // 2, BODY_T - I(0.1), w=CW)
+    pw = pic.width // 3; y = pic.top + pic.height + I(0.25)
+    eqs = [r"v = x_{r1} + F\,(x_{r2} - x_{r3})",
+           r"u_j = v_j\ \ \mathrm{with\ prob.}\ CR,\ \ \mathrm{else}\ x_{i,j}",
+           r"x_i \leftarrow u\ \ \mathrm{if}\ f(u) \leq f(x_i)"]
+    for k, e in enumerate(eqs):
+        math(s, e, pic.left + k * pw + pw // 2, y, size=T_SEC + 2, anchor="center")
+
+
+def s_de_run():
+    s = content("Repeating the step pulls the population into the best valley",
+                "実際に DE を走らせた様子です。"
+                "最初は全体に散らばっていた点が、差の向きに動きながら良い谷に集まっていきます。"
+                "点が集まると差も小さくなり、自然に細かい探索に移ります。"
+                "小さな谷がたくさんある地形でも、集団全体で比べるので、近くのくぼみに閉じ込められにくくなります。")
+    picture_centered(s, "de_run.gif", SW // 2, BODY_T - I(0.05), h=I(4.9))
+    source(s, "Our run of DE with 24 points, F = 0.6, CR = 0.9.")
+
+
+def s_shade():
+    s = content("SHADE learns F and CR from the trials that improved",
+                "DE の性能は F と CR の値で大きく変わります。"
+                "SHADE は値を固定せず、各点ごとに記憶した値のまわりから F と CR を引きます。"
+                "改善した試行の F を、改善量で重みをつけて平均し、記憶を更新します。"
+                "図の灰色は改善しなかった値、朱色は改善した値で、大きいほど改善量が大きい値です。"
+                "平均は二乗を使う Lehmer 平均なので、大きめの F に寄ります。"
+                "CR も同じように、重み付きの普通の平均で更新します。")
+    picture_centered(s, "shade_memory.png", SW // 2, BODY_T - I(0.05), h=I(2.75))
+    y = BODY_T + I(3.05)
+    math(s, r"F \sim \mathrm{Cauchy}(M_F,\ 0.1)", SW // 2 - I(3.2), y, size=T_BODY + 2, anchor="center")
+    math(s, r"M_F \leftarrow \frac{\sum_k w_k F_k^2}{\sum_k w_k F_k},\quad w_k \propto \Delta f_k",
+         SW // 2 + I(2.6), y - I(0.15), size=T_BODY + 2, anchor="center")
+    source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
+
+
+def s_cma_flow():
+    s = content("CMA-ES samples from a distribution and reshapes it",
+                "CMA-ES の 1 世代の流れです。"
+                "正規分布から λ 個の点を生成して評価し、良い μ 個を選びます。"
+                "その良い点に合わせて、分布の中心、広がり、形を更新します。"
+                "これを繰り返すと、分布が谷の形に合わせて伸びていきます。")
+    flow(s, ["sample\nλ points", "evaluate", "keep the\nbest μ", "update\nmean, step, shape"], BODY_T + I(0.5),
+         loop_label="every generation",
+         fills=[(TINT_ES, BLUE), (TINT, INK), (TINT, INK), (TINT_ES, BLUE)])
+    math(s, r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)", SW // 2, BODY_T + I(3.3),
+         size=T_BODY + 4, anchor="center")
+    source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
+
+
+def s_cma_eq():
+    s = content("The mean moves and C stretches toward good steps",
+                "更新を 3 段で見ます。"
+                "まず今の分布から点を生成します。"
+                "次に良い点を選び、中心からそこへのステップを見ます。"
+                "最後に、平均を良い点の重み付き平均へ動かし、共分散 C を良いステップの方向に伸ばします。"
+                "ステップ幅 σ も、進み具合を見て別の規則で調整します。")
+    pic = picture_centered(s, "cma_steps.png", SW // 2, BODY_T - I(0.1), w=CW)
+    pw = pic.width // 3; y = pic.top + pic.height + I(0.25)
+    eqs = [(r"x_k = m + \sigma\, y_k", 0), (r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}", 1),
+           (r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}", 2)]
+    for e, k in eqs:
+        math(s, e, pic.left + k * pw + pw // 2, y + I(0.35), size=T_SEC + 2, anchor="center", cy=True)
+
+
+def s_spacma_flow():
+    s = content("LSHADE-SPACMA runs two methods on one population",
+                "LSHADE-SPACMA の流れです。"
+                "集団は一つで、各点は確率 FCP で L-SHADE の方法、残りで CMA-ES の分布から新しい点を作ります。"
+                "CMA-ES の分布は共有の集団の良い点から学びます。"
+                "評価して良ければ置き換え、二つの方法それぞれの改善量の合計から FCP を更新します。"
+                "集団は L-SHADE と同じく、予算に比例して小さくします。")
+    y = BODY_T + I(0.6); h = I(1.0)
+    node(s, MX, y + I(0.55), I(2.4), h, "shared\npopulation", size=T_SEC)
+    node(s, I(4.0), y, I(2.6), h * 0.85, "L-SHADE trial", fill=TINT_DE, color=VERM, size=T_SEC)
+    node(s, I(4.0), y + I(1.25), I(2.6), h * 0.85, "CMA-ES sample", fill=TINT_ES, color=BLUE, size=T_SEC)
+    arrow(s, MX + I(2.45), y + I(1.05), I(3.95), y + I(0.42), color=INK)
+    arrow(s, MX + I(2.45), y + I(1.05), I(3.95), y + I(1.67), color=INK)
+    math(s, r"\mathrm{FCP}", I(3.3), y + I(0.05), size=T_SEC + 2, color=VERM, anchor="center")
+    math(s, r"1 - \mathrm{FCP}", I(3.3), y + I(2.0), size=T_SEC + 2, color=BLUE, anchor="center")
+    node(s, I(7.3), y + I(0.55), I(2.3), h, "evaluate,\nkeep better", size=T_SEC)
+    arrow(s, I(6.65), y + I(0.42), I(7.25), y + I(0.95), color=INK)
+    arrow(s, I(6.65), y + I(1.67), I(7.25), y + I(1.15), color=INK)
+    node(s, I(10.2), y + I(0.55), SW - MX - I(10.2), h, "update FCP,\nshrink population", fill=WHITE, line=INK,
+         size=T_SEC)
+    arrow(s, I(9.65), y + I(1.05), I(10.15), y + I(1.05), color=INK)
+    yb = y + I(2.75)
+    for x1, x2 in [((I(10.2) + SW - MX) // 2, (I(10.2) + SW - MX) // 2)]:
+        ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y + I(0.55) + h, x1, yb)
+        ln.line.color.rgb = INK; ln.line.width = Pt(2.5)
+    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, (I(10.2) + SW - MX) // 2, yb, MX + I(1.2), yb)
+    ln.line.color.rgb = INK; ln.line.width = Pt(2.5)
+    arrow(s, MX + I(1.2), yb, MX + I(1.2), y + I(0.55) + h + I(0.05), color=INK, weight=2.5)
+    label(s, I(6.5), yb + I(0.08), I(9), "CMA-ES learns from the best points of the shared population",
+          size=T_SEC, color=MUTED)
+    source(s, "Mohamed, Hadi, Fattouh & Jambi, IEEE CEC 2017.")
+
+
+def s_spacma_eq():
+    s = content("FCP moves toward the method that improved more",
+                "FCP の更新式です。"
+                "1 世代のあいだに L-SHADE の点がもたらした改善量の合計を Δ1、CMA-ES の点の合計を Δ2 とします。"
+                "その比に向けて、FCP を 2 割ずつ動かします。"
+                "どちらかに偏りすぎないよう、0.2 から 0.8 の範囲に収めます。"
+                "例えば Δ1 が 3、Δ2 が 1 なら、比は 0.75 で、FCP が 0.5 なら次は 0.55 になります。")
+    y = BODY_T + I(0.35)
+    math(s, r"\mathrm{FCP} \leftarrow 0.8\ \mathrm{FCP} + 0.2\ \frac{\Delta_1}{\Delta_1 + \Delta_2}",
+         SW // 2, y + I(0.55), size=T_HEAD + 4, anchor="center", cy=True)
+    math(s, r"\mathrm{then\ keep\ FCP\ in}\ [0.2,\ 0.8]", SW // 2, y + I(1.45), size=T_SEC + 2,
+         color=MUTED, anchor="center", cy=True)
+    yb = y + I(2.25); hb = I(0.55); unit = I(1.0)
+    for k, (lab, val, fill) in enumerate([(r"\Delta_1", 3, VERM), (r"\Delta_2", 1, BLUE)]):
+        yy = yb + k * I(0.8)
+        math(s, lab, I(3.6), yy + hb // 2, size=T_BODY + 2, anchor="right", cy=True)
+        box(s, I(3.8), yy, unit * val, hb, fill=fill)
+    text(s, I(7.3), yb, I(5.0), I(1.4), [[R("improvement made by")], {"runs": [R("L-SHADE trials and CMA-ES samples",
+         size=T_SEC)], "gap": 2}], size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+    source(s, "Mohamed et al., IEEE CEC 2017.  The rule is read from the authors' code.")
+
+
+def s_spacma_run():
+    s = content("The split follows the problem as the run goes on",
+                "簡略化して再実装した LSHADE-SPACMA を 10 変数で走らせ、FCP の推移を見ました。"
+                "細長く傾いた谷では、前半に CMA-ES が多く使われ、後半は L-SHADE に移ります。"
+                "小さな谷がたくさんある地形では、L-SHADE が上限の 8 割近くを占め、途中で CMA-ES に揺れ戻します。"
+                "同じ規則でも、問題と探索の段階に応じて配分が変わることが分かります。")
+    picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))
+    source(s, "Our simplified re-implementation, 10 variables, mean of 5 runs.")
+
+
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
 s_examples(); s_problem(); s_hard(); s_purpose()
-s_ea()
-s_two(); s_cma_gif(); s_lpsr_gif(); s_dependence(); s_question()
-s_loop(); s_early(); s_aos(); s_rules(); s_imode(); s_shares()
+s_ea(); s_de_flow(); s_de_eq(); s_de_run(); s_shade(); s_lpsr_gif()
+s_cma_flow(); s_cma_eq(); s_cma_gif(); s_dependence()
+s_loop(); s_early(); s_aos(); s_aos_eq()
+s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_rules()
 s_ea4eig(); s_biedrzycki()
-s_ela(); s_select_before(); s_switch()
-s_metabbo(); s_llm_loop(); s_llamea()
-s_compare(); s_open(); s_refs()
+s_open(); s_refs()
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.
 OFFSETS = HERE / "center_offsets.json"
