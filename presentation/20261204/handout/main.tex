@@ -43,12 +43,11 @@
 }]
 {\noindent\Large\bfseries\rmfamily Abstract\par}\vspace{6pt}
 \noindent No single algorithm is best on every continuous black-box problem.
-CMA-ES is fastest on ill-conditioned functions, and adaptive differential evolution (DE) wins on separable multimodal ones.
-This survey reads the methods that combine several algorithms through one question: who receives the next function evaluation, and on what signal?
-We first cover methods that share the budget among operators during a run, from success-based roulettes and adaptive operator selection to the rules of recent competition winners.
-We then review evidence that many of these components add little, including a 2026 re-analysis of the CEC 2022 winner.
-Next come methods that choose an algorithm from landscape features before or during a run.
-Last, we cover learned allocation rules and algorithms written by large language models, and list open problems.
+CMA-ES is fastest in narrow, tilted valleys, and adaptive differential evolution (DE) wins on many separable multimodal functions.
+This survey looks at methods that combine such algorithms within one run, organized by one question: who receives the next function evaluation, and on what signal?
+We first explain the building blocks, DE with SHADE and L-SHADE and CMA-ES, through their update rules.
+We then cover how a shared population is divided among operators during a run, from success-based roulettes and adaptive operator selection to LSHADE-SPACMA and the rules of recent competition winners.
+Last, we review evidence that many combined parts add little, including a 2026 re-analysis of the CEC 2022 winner, and list open problems.
 
 % ======================================================================
 \section{はじめに}
@@ -64,7 +63,7 @@ Salimans らは進化戦略で，シミュレータ上の人型ロボットを�
 実際の問題は構造を持つので定理はそのままは当てはまらないが，実験でも勝者は問題によって入れ替わる．
 Fig.~\ref{fig:dependence} は標準的なテスト関数群 BBOB の 24 関数で，比較基盤 COCO が公開する 2 手法の結果を比べたものである．
 ERT は目標精度に達するまでの評価回数の期待値を表す．
-細長い谷を持つ悪条件の関数では CMA-ES が速く，変数を一つずつ最適化できる変数分離可能な多峰関数では DE が強い．
+細長い谷を持つ関数では CMA-ES が速く，変数を一つずつ最適化できる変数分離可能な多峰関数では DE が強い．
 
 \begin{figure*}[t]
   \centering
@@ -75,62 +74,73 @@ ERT は目標精度に達するまでの評価回数の期待値を表す．
 
 そこで複数の手法や演算子をどう組み合わせて選ぶかが研究されてきた．
 問題の源流は Rice~\cite{rice1976} の手法選択問題である．
-本稿はこの分野を\textbf{「次の評価を誰に配るか，何を手がかりに決めるか」}という一つの問いで整理する．
-Table~\ref{tab:axes} のように，手法は判断の時点と手がかりで分けられる．
-第 2 章で部品となる二つの手法を説明する．
-第 3 章は実行中の配分，第 4 章は部品の寄与の検証，第 5 章は問題の特徴に基づく選択を扱う．
-第 6 章では学習した配分と，大規模言語モデル LLM による手法の生成を扱う．
-
-\begin{table}[t]
-\centering\footnotesize
-\caption{How the methods in this survey decide who gets the next evaluation.}
-\label{tab:axes}
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}llYY@{}}
-\toprule
-Group & Sec. & When decided & Signal \\
-\midrule
-Fixed split & 3.1 & before the run & none \\
-Online allocation & 3.2--3.4 & every generation & recent success \\
-Feature-based & 5 & before or during & landscape features \\
-Learned policy & 6.1 & every generation & rule trained offline \\
-LLM-generated & 6.2 & at design time & benchmark score \\
-\bottomrule
-\end{tabularx}
-\end{table}
+選び方には，実行前に問題の特徴から選ぶ方法，学習した方策で選ぶ方法などもあるが，本稿は\textbf{一つの実行の中で複数の手法を組み合わせる方法}に絞る．
+これらは「次の評価を誰に配るか」を，実行中に得られる成功の履歴で決める．
+第 2 章で部品となる DE と CMA-ES を更新式とともに説明し，第 3 章で実行中の配分の規則と代表的な手法 LSHADE-SPACMA を扱う．
+第 4 章では部品の寄与を検証した研究を紹介し，第 5 章で課題をまとめる．
 
 % ======================================================================
 \section{部品となる二つの手法}
 
-組合せの研究で部品として最もよく使われるのは，CMA-ES と SHADE 系の DE である．
+組合せの研究で部品として最もよく使われるのは，SHADE 系の DE と CMA-ES である．
 
-\textbf{CMA-ES}~\cite{hansen2001,hansen2016} は正規分布 $\N(\m, \sigma^2 \bm{C})$ から点を生成し，良かった点へのステップ $\bm{y}_i$ の方向に共分散を伸ばす．
+\subsection{DE と SHADE，L-SHADE}
+\textbf{DE}~\cite{storn1997} は $N$ 点の集団を持ち，各点 $\xx_i$ について次の 3 段で新しい点を作る（Fig.~\ref{fig:de}）．
+まず互いに異なる 3 点を選んで変異点を作り，次に座標ごとに変異点と元の点を混ぜ，最後に良い方を残す．
+\begin{align}
+  \bm{v} &= \xx_{r1} + F\,(\xx_{r2} - \xx_{r3}), \\
+  u_j &= \begin{cases} v_j & \text{確率 } CR \text{ で（少なくとも 1 座標は必ず）}\\ x_{i,j} & \text{それ以外} \end{cases} \\
+  \xx_i &\leftarrow \bm{u} \quad \text{if } f(\bm{u}) \le f(\xx_i)
+\end{align}
+$F$ は差の倍率，$CR$ は変異点から受け継ぐ座標の割合である．
+差を使うので，集団が広がっているうちは大きく，集まると小さく動く．
+集団全体の情報を使うので，近くを試すだけの方法より小さなくぼみに閉じ込められにくい．
+一方，座標ごとの交叉は座標系に依存するので，$CR$ が小さいと回転した問題に弱い．
+
+\textbf{SHADE}~\cite{tanabe2013} は $F$ と $CR$ を固定せず，記憶 $M_F, M_{CR}$ のまわりから点ごとに引く．
+$F \sim \mathrm{Cauchy}(M_F, 0.1)$，$CR \sim \N(M_{CR}, 0.1)$ とし，世代の終わりに，改善した試行の値を改善量 $\Delta f_k$ で重み付けして記憶を更新する．
 \begin{equation}
-  \bm{C} \leftarrow (1 - c_1 - c_\mu)\,\bm{C} + c_1\, \bm{p}_c \bm{p}_c^\top + c_\mu \textstyle\sum_{i} w_i\, \bm{y}_i \bm{y}_i^\top
+  M_F \leftarrow \frac{\sum_k w_k F_k^2}{\sum_k w_k F_k}, \quad M_{CR} \leftarrow \sum_k w_k\, CR_k, \quad w_k \propto \Delta f_k
 \end{equation}
-繰り返すと分布の形は谷の形に近づき，凸 2 次関数では共分散がヘッセ行列の逆行列に近づく．
-このため変数どうしが絡んだ悪条件の問題に強い．
+$F$ には二乗を使う Lehmer 平均を使うので，大きめの値に寄る．
+\textbf{L-SHADE}~\cite{tanabe2014} はさらに，評価回数 $\mathit{nfe}$ に比例して集団を $18D$ 点から 4 点まで線形に小さくする．
+\begin{equation}
+  N = \mathrm{round}\Bigl(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\Bigr)
+\end{equation}
+最初は広く探し，終わりは少ない点で一つの谷を詰める．
+L-SHADE は CEC 2014 で優勝し，その後の DE 系の優勝手法の多くがこれを土台にしている．
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../build/figs/de_step.png}
+  \caption{One DE step for one point: mutate (a scaled difference added to a third point), cross over (coordinates mixed with the current point), select (keep the better).}
+  \label{fig:de}
+\end{figure*}
+
+\subsection{CMA-ES}
+\textbf{CMA-ES}~\cite{hansen2001,hansen2016} は正規分布から $\lambda$ 点を生成し，良い $\mu$ 点を使って分布を更新する（Fig.~\ref{fig:cma}）．
+\begin{align}
+  \xx_k &= \m + \sigma\, \bm{y}_k, \quad \bm{y}_k \sim \N(\bm{0}, \bm{C}), \\
+  \m &\leftarrow \textstyle\sum_{i=1}^{\mu} w_i\, \xx_{i:\lambda}, \\
+  \bm{C} &\leftarrow (1 - c_1 - c_\mu)\,\bm{C} + c_1\, \bm{p}_c \bm{p}_c^\top + c_\mu \textstyle\sum_{i=1}^{\mu} w_i\, \bm{y}_{i:\lambda} \bm{y}_{i:\lambda}^\top
+\end{align}
+$\xx_{i:\lambda}$ は $i$ 番目に良い点，$\bm{p}_c$ は世代をまたいだ進む向きの累積である．
+ステップ幅 $\sigma$ は別の累積経路の長さで調整する．
+繰り返すと分布の形が谷の形に近づき，凸 2 次関数では共分散がヘッセ行列の逆行列に近づく．
+このため変数どうしが絡んだ細長い谷に強い．
 局所探索的なので，多峰問題では集団を倍々にして再スタートする IPOP-CMA-ES~\cite{auger2005} などと組み合わせる．
 
-\textbf{DE}~\cite{storn1997} は集団の 2 点の差を別の点に足して試行点を作り，座標ごとの交叉の後で親より良ければ置き換える．
-SHADE~\cite{tanabe2013} は，うまくいった差分の倍率 $F$ と交叉率 $CR$ を履歴に記録して次の世代に使う．
-$CR$ は試行点が差分側から受け継ぐ座標の割合である．
-L-SHADE~\cite{tanabe2014} はさらに集団を評価回数に比例して小さくする．
-DE の交叉は座標系に依存するので，変数分離可能な問題に強く，回転した問題に弱い．
-これを補うのが固有ベクトル交叉~\cite{guo2015} で，集団の共分散の固有ベクトルで座標系を回してから交叉する．
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../build/figs/cma_steps.png}
+  \caption{One CMA-ES update: sample from the current distribution, keep the best points, move the mean and stretch the covariance $\bm{C}$ toward their steps.}
+  \label{fig:cma}
+\end{figure*}
 
-CMA-ES と DE は得意な問題がほぼ逆であり，以下の多くの手法はこの二つを組み合わせている．
-二つの点の作り方を Fig.~\ref{fig:esde} に示す．
-CMA-ES は分布を明示的に持つので，その共分散を他の部品と共有できる．
+CMA-ES と DE は得意な問題がほぼ逆であり（Fig.~\ref{fig:dependence}），以下の手法の多くはこの二つを組み合わせる．
+CMA-ES は分布を明示的に持つので，その形を他の部品と共有できる．
 DE では集団そのものが探索の形を担うので，集団を共有すれば部品どうしが自然につながる．
 ハイブリッドの多くが一つの集団を共有するのはこのためである．
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{../build/figs/es_vs_de.png}
-  \caption{How the two components make a new point. ES samples from a learned Gaussian, and DE adds a scaled difference of two members to a third.}
-  \label{fig:esde}
-\end{figure}
 
 % ======================================================================
 \section{実行中に評価を配分する}
@@ -259,16 +269,30 @@ DE の部品は試行点が親に勝つたびに，CMA-ES は生成した点が�
 CMA-ES の平均は共有集団の上位半分から取るので，他の部品が集団を動かすと CMA-ES が学習した分布の形が古くなりうる．
 どの手法も取り分に下限を設け，全部品に評価を残している．
 
-Fig.~\ref{fig:shares} は，IMODE の規則で 3 つの演算子に配分させた例である．
-演算子は探索的な DE/rand/1，収束の速い DE/current-to-pbest/1，集団の上位半分の平均と共分散から生成する正規分布の三つとした．
-回転した悪条件の楕円体では current-to-pbest/1 が約 6 割を安定して占めるが，Rastrigin 関数では取り分が揺れ続ける．
-配分は問題に応じて変わるが，信用の測り方が短期的で雑音を含むこともわかる．
+\subsection{LSHADE-SPACMA を詳しく見る}
+LSHADE-SPACMA~\cite{mohamed2017} は，L-SHADE と CMA-ES が一つの集団を共有する手法である．
+各点は確率 FCP で L-SHADE の変異と交叉に，残りは CMA-ES の分布からの生成に割り当てられる．
+CMA-ES の平均と共分散は，共有の集団の上位の点から学習される．
+1 世代のあいだに二つのクラスがもたらした改善量の合計を $\Delta_1$, $\Delta_2$ として，
+\begin{equation}
+  \mathrm{FCP} \leftarrow 0.8\,\mathrm{FCP} + 0.2\,\frac{\Delta_1}{\Delta_1 + \Delta_2}
+\end{equation}
+と更新し，$[0.2, 0.8]$ に収める．
+例えば $\Delta_1 = 3$, $\Delta_2 = 1$ なら，FCP は 0.5 から 0.55 になる．
+集団は L-SHADE と同じく線形に縮める．
+
+Fig.~\ref{fig:fcp} は，この仕組みを再実装して 10 変数で走らせたときの FCP の推移である．
+CMA-ES の部分は平均と rank-$\mu$ 共分散を共有の集団から学び，ステップ幅だけ 1/5 成功則で簡略化した．
+細長く傾いた谷では序盤に CMA-ES の取り分が増え，谷の形を学んだ後は L-SHADE に移る．
+多峰の Rastrigin 関数ではほぼずっと L-SHADE が上限近くを占める．
+FCP は改善量の合計で決まるので，大きく進める段階の方法に多く配られる．
+原著の実装とは細部が違うので，傾向として見る必要がある．
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{../build/figs/alloc_shares.png}
-  \caption{IMODE's allocation rule applied to three operators that share one population, in our own runs with $D=10$, population 100, 5 runs and a rolling mean over 10 generations. ``DE from random points'' is DE/rand/1 and ``DE toward the best'' is DE/current-to-pbest/1. The shares settle on the rotated ellipsoid on the left but keep shifting on Rastrigin on the right.}
-  \label{fig:shares}
+  \includegraphics[width=\linewidth]{../build/figs/spacma_fcp.png}
+  \caption{Share of L-SHADE trials (FCP, orange) and CMA-ES samples (blue) over a run of our re-implementation of LSHADE-SPACMA, $D=10$, mean of 5 runs. Left: rotated ellipsoid with condition $10^4$. Right: Rastrigin.}
+  \label{fig:fcp}
 \end{figure}
 
 % ======================================================================
@@ -323,148 +347,16 @@ Year & Winner & Type \\
 ハイブリッドを評価するには，部品を外した比較と同じ予算での調整が欠かせない．
 
 % ======================================================================
-\section{問題の特徴で選ぶ}
-
-\subsection{探索的地形解析 ELA}
-配分を成功の履歴ではなく，\textbf{問題そのものの特徴}で決める方向もある．
-ELA~\cite{mersmann2011} は少数のサンプル点から特徴量を計算し，多峰性，大域構造，変数分離性といった問題の性質を予測する．
-サンプル点は典型的には $50D$ 点程度である．
-特徴量には値の分布，2 次モデルへの当てはまり，凸性，局所探索の結果などがある．
-R の flacco と Python の pflacco~\cite{prager2024pflacco} が 300 以上の特徴量を実装しており，代表的なものを Table~\ref{tab:ela} に示す．
-特徴量は問題の性質を直接測るのではなく，サンプル点から間接的に推定する．
-サンプル数を増やせば推定は安定するが，その分の評価回数は最適化に使えない．
-
-\begin{table}[t]
-\centering\footnotesize
-\caption{Typical groups of ELA features, computed from about $50D$ sample points.}
-\label{tab:ela}
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}lY@{}}
-\toprule
-Group & What it measures \\
-\midrule
-y-distribution & skewness and kurtosis of the sampled $f$ values \\
-meta-model & $R^2$ of linear and quadratic regression and the condition of the fitted quadratic \\
-level set & how well $f$-quantile classes can be separated in $x$-space \\
-convexity & how often a mid-point is better than the average of the end points \\
-local search & number and spread of basins found by short local searches \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{実行前に選ぶ}
-Kerschke と Trautmann~\cite{kerschke2019trautmann} は，BBOB の 24 関数を 2 から 10 次元で使い，ELA 特徴量と学習済みの分類器で 12 手法から 1 つを選んだ．
-単一で最良の手法 HCMA の平均相対 ERT は 30.37 だった．
-選択器は特徴量計算のコストを含めても 16.67 で，ほぼ半分の評価回数で済んだ．
-結果を Fig.~\ref{fig:selection} に示す．
-特徴量のサンプルは最適化の初期集団として再利用できるので，そのコストは見かけほど大きくない．
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.95\linewidth]{../build/figs/selection.png}
-  \caption{Algorithm selection with ELA features on BBOB in 2 to 10 dimensions, from Kerschke and Trautmann~\cite{kerschke2019trautmann}. The bars show mean relative ERT, and lower is better.}
-  \label{fig:selection}
-\end{figure}
-
-選ぶ対象を独立した手法ではなく，部品を組み替えたモジュール型の CMA-ES~\cite{vanrijn2016,denobel2021} や DE~\cite{vermetten2023modde} の変種にする研究もある．
-最近は人手で設計した特徴量の代わりに，サンプル点の集合を直接入力する深層学習モデル~\cite{prager2022dlvsela} や，自己教師あり学習で事前学習した Transformer の特徴量 Deep-ELA~\cite{seiler2025deepela} も提案されている．
-
-\subsection{実行中に切り替える}
-探索の序盤と終盤では，適した手法が違いうる．
-Vermetten ら~\cite{vermetten2020} は BBOB のアーカイブにある 182 手法の記録を組み合わせ，ある目標精度に達した時点で手法を 1 回切り替える方策を評価した．
-最良の切り替えは，各問題で最良の単一手法より中央値で 1.49 倍速い．
-ただしこれは記録から計算した上限であり，切り替え時に状態を引き継ぐコストを無視している．
-Kostovska ら~\cite{kostovska2022} はこれを実際に動く選択器にした．
-最初に CMA-ES を $30D$ 評価だけ走らせる．
-その軌跡から ELA 特徴量と CMA-ES の内部状態の時系列特徴量を計算し，6 手法それぞれの到達精度を回帰モデルで予測する．
-そして最良と予測された手法に CMA-ES の情報を引き継いで切り替える．
-Fig.~\ref{fig:perrun} がこの流れである．
-この方法は実行前に問題ごとに選ぶ方法より良い結果を示し，ELA 特徴量と時系列特徴量を組み合わせたときに予測が最も正確だった．
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[font=\footnotesize, node distance=4mm,
-  nd/.style={draw=black!55, rounded corners=2pt, fill=black!4, inner sep=3pt, align=center, minimum height=8mm},
-  ar/.style={-{Stealth[length=4pt]}, black!65, thick}]
-  \node[nd, fill=blue!8, draw=blue!60!black] (a) {CMA-ES\\$30D$ evals};
-  \node[nd, right=of a] (b) {trajectory\\features};
-  \node[nd, right=of b] (c) {predict each\\algorithm};
-  \node[nd, right=of c, fill=orange!12, draw=orange!70!black] (d) {best one,\\warm-started};
-  \draw[ar] (a) -- (b); \draw[ar] (b) -- (c); \draw[ar] (c) -- (d);
-\end{tikzpicture}
-\caption{Per-run algorithm selection with warm-starting~\cite{kostovska2022}. The features come from the samples CMA-ES has already evaluated, so landscape analysis costs no extra evaluations.}
-\label{fig:perrun}
-\end{figure}
-
-% ======================================================================
-\section{学習と生成}
-
-\subsection{配分の方策を学習する}
-配分や設定の規則を人手で設計する代わりに多くの問題で学習させる研究は，メタブラックボックス最適化 MetaBBO としてまとめられている~\cite{ma2026metabbosurvey}．
-MetaBBO では下位の最適化手法が問題を解き，上位の方策がその状態を見て演算子や設定を決める．
-下位の手法には例えば DE を使う．
-上位の方策は，多くの訓練問題での成績を報酬として学習される．
-第 3 章の配分規則を学習で置き換えたものと見ることができる．
-同サーベイは学習で決める対象を，手法の選択，設定，解の操作，手法の生成の四つに分け，学習の方法を強化学習，教師あり学習，神経進化，LLM による文脈内学習に分けている．
-DE-DDQN~\cite{sharma2019deddqn} は集団と探索履歴を表す 99 個の特徴量を状態とし，4 つの変異戦略から 1 つを個体ごと世代ごとに選ぶ方策を深層 Q 学習で学ぶ．
-LDE~\cite{sun2021lde} は適応度の分布を状態として，各個体の $F$ と $CR$ を出力する LSTM を方策勾配法で学習する．
-GLEET~\cite{ma2024gleet} は Transformer の方策で，個体ごとの探索と収束のバランスを毎世代調整する．
-RL-DAS~\cite{guo2024rldas} は実行中に DE の手法そのものを切り替える方策を学習し，切り替えの際に元の手法の状態を引き継ぐ．
-これらの評価基盤 MetaBox~\cite{ma2023metabox} の比較では，人工的なベンチマーク関数では人手で設計した手法，特に CMA-ES がまだ強い．
-学習した方策が優れていたのは，タンパク質ドッキングという別の問題群に移したときの頑健さだった．
-
-\subsection{LLM が手法を生成する}
-さらに，大規模言語モデルに手法のコードそのものを書かせる研究が 2024 年以降に急増している．
-FunSearch~\cite{romera2024funsearch}，EoH~\cite{liu2024eoh}，ReEvo~\cite{ye2024reevo} は，LLM が書いたプログラムを評価し，良いものを親として LLM に改良させる進化的な探索で，主に組合せ最適化のヒューリスティクスを生成した．
-進化計算の言葉で書くと，個体がプログラム，変異と交叉が LLM へのプロンプト，適応度が問題例での成績にあたる．
-EoH は各個体を，自然言語で書いた考え方とコードの組で表す．
-演算子には 5 種類のプロンプトを使う．
-親と大きく異なる案を出させるもの，親の共通点を活かすもの，修正するもの，パラメータを変えるもの，単純化するものである．
-ReEvo は良い親と悪い親を LLM に比較させて改善のヒントを書かせ，世代をまたいで蓄積したヒントを次のプロンプトに加える．
-連続最適化では LLaMEA~\cite{vanstein2025llamea} が，BBOB の 5 次元での成績を評価値として，LLM にメタヒューリスティクスの改良を 100 回繰り返させた．
-プロンプトには現在の手法のコード，その成績とエラーの情報，過去に生成した手法の名前と成績を含め，改良するか作り直すかを指示する．
-評価は 24 関数，3 インスタンス，3 試行で行い，収束曲線の下の面積を指標とした．
-生成された最良の手法は 0.733 で，既定の CMA-ES の 0.703 と DE の 0.628 を上回ったが，調整した CMA-ES の 0.742 には届かなかった．
-Fig.~\ref{fig:llamea} に示す．
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.95\linewidth]{../build/figs/llamea.png}
-  \caption{LLaMEA on BBOB in 5-D, from van Stein and B\"ack~\cite{vanstein2025llamea}. The score is anytime performance, higher is better, and the axis starts at 0.55. The LLM-written algorithm beats default CMA-ES and DE but not tuned CMA-ES.}
-  \label{fig:llamea}
-\end{figure}
-著者自身が，生成された手法の中身は SHADE の前身である JADE~\cite{zhang2009} に近い適応型 DE であり，Quantum Flux のような名前は LLM が付けたものにすぎないと述べている．
-後続の研究は二つの点を指摘している．
-生成されたコードは繰り返しのうちに複雑になり，その複雑さが性能を下げうること~\cite{vanstein2025ceg}．
-比較の条件が揃っておらず，単純な基準手法でも十分に競争力があること~\cite{zhang2024eps}．
-
-% ======================================================================
-\section{手がかりの比較}
-
-ここまでの手法を，配分の手がかりで比べる．
-\textbf{成功の履歴}は追加の評価が要らず，探索の段階に応じて配分を変えられる．
-しかし信用は短期的で雑音を含み，ある演算子が今良いことしか分からない．
-収束の速い演算子が序盤に評価を独占し，大域的な探索を早く打ち切る危険もある．
-取り分の下限はこれを和らげる工夫である．
-\textbf{問題の特徴}は問題の構造を見るので，この問題に何が向くかを判断できる．
-これは成功の履歴にはできない．
-一方で特徴量の計算に評価回数を使い，学習した選択器は訓練に使った問題の分布の外では保証がない．
-\textbf{学習した方策}は両者の情報を状態として取り込み，配分の規則そのものを最適化できる．
-しかし訓練のコストが大きく，MetaBox の比較では人工的なベンチマークで人手の手法を明確には上回っていない．
-\textbf{LLM による生成}は設計の対象を規則からコード全体に広げる．
-ただ生成物の中身は既存手法の組み替えであることも多く，新規性と性能の評価には注意が要る．
-どの方向でも，比較の基準手法を十分に強くし，同じ予算で調整しておくことが前提になる．
-
-% ======================================================================
 \section{おわりに}
 
-本稿では，複数の手法や演算子をどう組み合わせて選ぶかを，次の評価を誰に配るか，何を手がかりにするかという問いで整理した．
-手がかりは固定の配分から成功の履歴，問題の特徴，学習した方策へと広がり，LLM は手法そのものを書くようになった．
-残された課題は三つある．
+本稿では，一つの実行の中で複数の手法を組み合わせる方法を，次の評価を誰に配るかという問いで整理した．
+部品の DE と CMA-ES は得意な地形がほぼ逆であり，組合せの手法は共有の集団と，成功の履歴から取り分を決める規則でこれらをつなぐ．
+一方で残された課題は三つある．
 \begin{itemize}
   \setlength{\itemsep}{0pt}
   \item \textbf{部品の寄与}．部品の多い手法ほど不具合や不要な部品が隠れやすい~\cite{biedrzycki2026}．部品を外した比較を標準にする必要がある．
-  \item \textbf{信用の測り方}．成功や改善量は短期的で雑音を含み，問題の構造を直接見ていない．Fig.~\ref{fig:shares} の揺れがその例である．特徴量による選択は構造を見るが，計算に評価回数を使う．
-  \item \textbf{公平な比較}．調整の有無や順位付けの方法で結論が変わる~\cite{biedrzycki2024ranking,zhang2024eps}．学習した方策や LLM が生成した手法では，学習に使った問題と評価する問題を分けることも重要になる．
+  \item \textbf{信用の測り方}．改善量は短期的で雑音を含み，大きく進める段階の方法に偏りやすい．Fig.~\ref{fig:fcp} の推移がその例である．
+  \item \textbf{公平な比較}．調整の有無や順位付けの方法で結論が変わる~\cite{biedrzycki2024ranking}．同じ予算で調整した強い基準手法と比べる必要がある．
 \end{itemize}
 
 \section*{生成 AI の利用について}
