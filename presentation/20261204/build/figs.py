@@ -1201,9 +1201,9 @@ def de_flow():
     """Slide 7: DE as data flow. The population is a row of slots; three random picks feed mutate,
     x_i feeds cross over and select, and the better of u and x_i goes back into slot i."""
     from matplotlib.patches import FancyBboxPatch
-    fig, ax = plt.subplots(figsize=(12.6, 4.8))
+    fig, ax = plt.subplots(figsize=(12.6, 4.55))
     fig.subplots_adjust(0, 0, 1, 1)
-    ax.set_xlim(-0.3, 12.6); ax.set_ylim(1.35, 6.15); ax.axis("off")
+    ax.set_xlim(-0.3, 12.6); ax.set_ylim(1.6, 6.15); ax.axis("off")
     TINT_DE_ = "#FBEEE5"
     xs_ = {k: 1.45 + (k - 1) * 1.17 for k in range(1, 9)}
     role = {2: "r1", 3: "r2", 4: "r3", 6: "i"}
@@ -1237,13 +1237,10 @@ def de_flow():
     ax.add_patch(FancyArrowPatch((cc + 0.25, 4.4), (cs - 0.4, 3.33), color=DARK, ls=(0, (4, 3)), **kw))
     ax.add_patch(FancyArrowPatch((cm + 1.3, 2.82), (cc - 1.2, 2.82), color=DARK, **kw))
     mv = (cm + 1.3 + cc - 1.2) / 2
-    cells(mv, 2.98, [VERM] * 5)
-    ax.text(mv, 3.36, M("v"), ha="center", va="bottom", fontsize=26, color=VERM)
+    ax.text(mv, 2.95, M("v"), ha="center", va="bottom", fontsize=26, color=VERM)
     ax.add_patch(FancyArrowPatch((cc + 1.2, 2.82), (cs - 1.1, 2.82), color=DARK, **kw))
     mu_ = (cc + 1.2 + cs - 1.1) / 2
-    cells(mu_, 2.98, [VERM if t else DARK for t in take])
-    ax.text(mu_, 3.36, M("u"), ha="center", va="bottom", fontsize=26, color=VERM)
-    cells(cc - 0.5, 3.7, [DARK] * 5)                  # x_i's coordinates on its way into cross over
+    ax.text(mu_, 2.95, M("u"), ha="center", va="bottom", fontsize=26, color=VERM)
     # the winner goes back into slot i, around the outside
     yt = 5.8
     ax.plot([cs + 1.1, 12.45, 12.45, cc], [2.82, 2.82, yt, yt], color=DARK, lw=2.4, solid_joinstyle="round")
@@ -1251,9 +1248,120 @@ def de_flow():
     ax.text(9.2, yt + 0.08, "the better goes back to slot " + M("i") + ", then the next " + M("i"),
             ha="center", va="bottom", fontsize=20, color=GRAY)
     # parameters where they act
-    ax.text(cm, 2.2, M("F") + "  scales the difference", ha="center", va="top", fontsize=20, color=DARK)
-    ax.text(cc, 2.2, M("CR") + "  share of cells\ntaken from " + M("v"), ha="center", va="top", fontsize=20,
-            color=DARK, linespacing=1.3)
-    ax.text(cs, 2.2, "keep if " + M(r"f(u) \leq f(x_i)"), ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cm, 2.2, "add a scaled difference", ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cc, 2.2, "mix coordinates", ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cs, 2.2, "keep the better", ha="center", va="top", fontsize=20, color=DARK)
     fig.savefig(OUT / "de_flow.png", transparent=True)
+    plt.close(fig)
+
+
+# ── DE step by step (slides 8-10) ──────────────────────────────────────────
+def _halo():
+    import matplotlib.patheffects as pe
+    return [pe.withStroke(linewidth=5, foreground="white")]
+
+
+def de_mutation():
+    """Mutation in a spread and in a gathered population: the same rule makes big and small steps."""
+    f = _Trend(); lim = 4.0; F = 0.8
+    rng = np.random.default_rng(2)
+    cases = [("spread out: big steps", rng.uniform(-3.3, 3.3, (14, 2)),
+              np.array([-2.8, -2.4]), np.array([2.4, 1.6]), np.array([1.0, -2.6])),
+             ("gathered: small steps", f.c + 0.55 * rng.standard_normal((14, 2)),
+              f.c + np.array([-0.55, -0.35]), f.c + np.array([0.6, 0.55]), f.c + np.array([0.05, 0.15]))]
+    FW, FH, P, G, E = 8.8, 5.05, 4.0, 0.6, 0.6     # inches, drawn at slide size
+    fig = plt.figure(figsize=(FW, FH))
+    axes = [fig.add_axes([(k * (P + G) + (FW - 2 * P - G) / 2) / FW, E / FH, P / FW, P / FH]) for k in range(2)]
+    for ax, (title, pop, r1, r2, r3) in zip(axes, cases):
+        landscape(ax, f, lim, n_levels=10, log=False)
+        points(ax, pop, VERM_SOFT, s=75, z=6, alpha=0.8)
+        d = r2 - r3; v = r1 + F * d
+        _arrow(ax, r3, r2, DARK, lw=2.6, ms=18)
+        ax.plot(*np.c_[r1, r1 + d], color=DARK, lw=1.8, ls=(0, (4, 3)), alpha=0.6, zorder=6)
+        _arrow(ax, r1, v, VERM, lw=3.6, ms=22)
+        points(ax, np.vstack([r1, r2, r3]), VERM, s=150, z=8)
+        ax.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
+        big = title.startswith("spread")
+        for p_, t, dx, dy in [(r1, r"$x_{r1}$", 0.0, -0.75), (r2, r"$x_{r2}$", 0.45, 0.3), (r3, r"$x_{r3}$", 0.6, -0.55),
+                              (v, r"$v$", -0.45, 0.2)]:
+            if big:
+                ax.text(p_[0] + dx, p_[1] + dy, t, fontsize=24, color=DARK, ha="center", path_effects=_halo(), zorder=10)
+        if not big:
+            ax.text(*(v + np.array([-1.1, 0.9])), r"$v$", fontsize=24, color=DARK, ha="left", path_effects=_halo(), zorder=10)
+        ax.set_title(title, fontsize=22, color=DARK, pad=8)
+    fig.text(0.5, 0.0, M(r"v = x_{r1} + F\,(x_{r2} - x_{r3})"), ha="center", va="bottom", fontsize=30, color=DARK)
+    fig.savefig(OUT / "de_mutation.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def de_crossover():
+    """Crossover with coordinate cells (left) and in two dimensions (right)."""
+    from matplotlib.patches import Rectangle as Rc
+    fig = plt.figure(figsize=(11.6, 5.05))
+    ax = fig.add_axes([0.0, 0.14, 0.62, 0.86]); ax.axis("off")
+    ax.set_xlim(-1.9, 6.3); ax.set_ylim(-0.4, 4.6)
+    r = [0.31, 0.82, 0.12, 0.95, 0.44, 0.67]; CR = 0.6
+    take = [x < CR for x in r]
+    XI = "#3A3A3A"
+    rows = [(3.7, r"$x_i$", [XI] * 6), (2.75, r"$v$", [VERM] * 6), (0.25, r"$u$", [VERM if t else XI for t in take])]
+    for y, lab, cols in rows:
+        ax.text(-0.25, y + 0.3, lab, fontsize=28, ha="right", va="center", color=DARK)
+        for j, c in enumerate(cols):
+            ax.add_patch(Rc((j * 0.95, y), 0.82, 0.6, color=c, lw=0))
+    ax.text(-0.25, 1.55, r"$r_j$", fontsize=28, ha="right", va="center", color=DARK)
+    for j, x in enumerate(r):
+        ax.text(j * 0.95 + 0.41, 1.55, f"${x:.2f}$", fontsize=22, ha="center", va="center",
+                color=VERM if take[j] else GRAY, fontweight="bold")
+        if take[j]:
+            ax.add_patch(FancyArrowPatch((j * 0.95 + 0.41, 1.25), (j * 0.95 + 0.41, 0.88), arrowstyle="-|>",
+                                         mutation_scale=16, color=VERM, lw=2))
+    ax.text(5.95, 1.55, r"$< CR = 0.6\ ?$", fontsize=22, ha="left", va="center", color=DARK)
+    ax.set_xlim(-1.3, 8.6)
+    # 2-D view
+    bx = fig.add_axes([0.655, 0.17, 0.33, 0.33 * 11.6 / 5.05])
+    f = _Trend(); landscape(bx, f, 4.0, n_levels=10, log=False)
+    xi, v = np.array([-2.4, 1.8]), np.array([1.6, -1.4])
+    bx.plot([xi[0], v[0], v[0], xi[0], xi[0]], [xi[1], xi[1], v[1], v[1], xi[1]], color="white", lw=2,
+            ls=(0, (4, 3)), zorder=6)
+    for c in (np.array([v[0], xi[1]]), np.array([xi[0], v[1]])):
+        bx.plot(*c, "s", ms=13, color=VERM, mec="white", mew=1.8, zorder=9)
+    bx.plot(*xi, "o", ms=15, color=XI, mec="white", mew=2, zorder=9)
+    bx.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
+    for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.4), (v, r"$v$", 0.35, -0.5),
+                          (np.array([v[0], xi[1]]), r"$u$", 0.35, 0.3), (np.array([xi[0], v[1]]), r"$u$", -0.35, -0.6)]:
+        bx.text(p_[0] + dx, p_[1] + dy, t, fontsize=24, color=DARK, ha="center", path_effects=_halo(), zorder=10)
+    bx.set_title("in 2 dimensions", fontsize=22, color=DARK, pad=8)
+    fig.text(0.5, 0.0, M(r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\quad \mathrm{else}\ \ x_{i,j}"), ha="center",
+             va="bottom", fontsize=30, color=DARK)
+    fig.savefig(OUT / "de_crossover.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def de_selection():
+    """Selection: the trial point replaces x_i only if it is at least as good."""
+    f = _Trend(); lim = 4.0
+    cases = [("better: replace", np.array([-2.3, 1.7]), np.array([-0.3, 0.2]), True),
+             ("worse: keep", np.array([0.2, -1.6]), np.array([2.6, 2.6]), False)]
+    FW, FH, P, G, E = 8.8, 5.05, 4.0, 0.6, 0.6     # inches, drawn at slide size
+    fig = plt.figure(figsize=(FW, FH))
+    axes = [fig.add_axes([(k * (P + G) + (FW - 2 * P - G) / 2) / FW, E / FH, P / FW, P / FH]) for k in range(2)]
+    for ax, (title, xi, u, win) in zip(axes, cases):
+        landscape(ax, f, lim, n_levels=10, log=False)
+        fx, fu = f(xi), f(u)
+        if win:
+            _arrow(ax, xi, u, DARK, lw=2.8, ms=20)
+            ax.plot(*xi, "o", ms=15, color=LIGHT, mec="white", mew=2, zorder=9)
+            ax.plot(*u, "s", ms=15, color=VERM, mec="white", mew=2, zorder=9)
+        else:
+            ax.plot(*u, "s", ms=15, color="white", alpha=0.7, mec=VERM, mew=2, zorder=9)
+            ax.plot(*u, "x", ms=22, color=DARK, mew=3, zorder=10)
+            ax.plot(*xi, "o", ms=15, color="#3A3A3A", mec="white", mew=2, zorder=9)
+        ax.text(xi[0], xi[1] + (0.45 if win else -0.85), M(f"f(x_i) = {fx:.1f}"), fontsize=22, color=DARK, ha="center",
+                path_effects=_halo(), zorder=11)
+        ax.text(u[0] + (-0.35 if win else 0.0), u[1] + (-0.15 if win else -0.85), M(f"f(u) = {fu:.1f}"), fontsize=22,
+                color=VERM, ha="right" if win else "center", va="top" if win else "baseline",
+                path_effects=_halo(), zorder=11)
+        ax.set_title(title, fontsize=22, color=DARK, pad=8)
+    fig.text(0.5, 0.0, M(r"x_i \leftarrow u\quad \mathrm{if}\ \ f(u) \leq f(x_i)"), ha="center", va="bottom", fontsize=30, color=DARK)
+    fig.savefig(OUT / "de_selection.png", transparent=True, bbox_inches=None)
     plt.close(fig)

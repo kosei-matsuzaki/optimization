@@ -928,12 +928,44 @@ def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
 def s_de_flow():
     s = content("DE builds each new point from the population itself",
                 "DE は集団から直接新しい点を作ります。"
-                "今の点 x_i について、集団からランダムに 3 点を選び、2 点の差に F を掛けて残りの 1 点に足し、変異点 v を作ります。"
-                "次に v と x_i の座標を混ぜて試行点 u を作ります。v から取る座標の割合が CR です。"
-                "u と x_i を比べ、良い方を i 番目の席に戻します。"
-                "これを全員について行い、次の世代に進みます。")
+                "今の点 x_i について、集団からランダムに 3 点を選びます。"
+                "その 3 点から変異点 v を作り、v と x_i の座標を混ぜて試行点 u を作ります。"
+                "u と x_i を比べて、良い方を i 番の席に戻します。"
+                "これを全員について行い、次の世代に進みます。"
+                "次の 3 枚で、変異、交叉、選択を一つずつ見ます。")
     picture_centered(s, "de_flow.png", SW // 2, BODY_T - I(0.05), w=CW)
     source(s, "Storn & Price, J. Glob. Optim. 11(4), 1997.")
+
+
+def s_de_mut():
+    s = content("Mutation adds a scaled difference of two points",
+                "変異では、ランダムに選んだ 3 点のうち 2 点の差を F 倍して、残りの 1 点に足します。"
+                "左の図で、黒い矢印が差、朱色の矢印がそれを F 倍して x_r1 に足したもので、その先が変異点 v です。"
+                "大事なのは歩幅が集団の広がりで決まることです。"
+                "右のように集団が集まると差も小さくなり、同じ規則のまま細かい探索に変わります。"
+                "歩幅を別に調整しなくてよいのが DE の強みです。")
+    picture_centered(s, "de_mutation.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+
+
+def s_de_cx():
+    s = content("Crossover takes each coordinate from v with probability CR",
+                "交叉では、変異点 v と今の点 x_i の座標を混ぜて試行点 u を作ります。"
+                "座標ごとに 0 から 1 の乱数 r_j を引き、CR より小さければ v から、そうでなければ x_i から取ります。"
+                "この例では 1、3、5 番目の座標を v から取りました。"
+                "どの座標も v から取らないことがないよう、ランダムに選んだ 1 座標は必ず v から取ります。"
+                "2 次元で見ると、u は x_i と v が作る長方形の角になります。"
+                "CR が小さいと座標を少しずつしか変えないので、座標軸に沿った探索になります。")
+    picture_centered(s, "de_crossover.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+
+
+def s_de_sel():
+    s = content("Selection keeps u only if it is at least as good",
+                "選択では、試行点 u と今の点 x_i の値を比べ、u が良いか同じなら置き換えます。"
+                "左では u の値 6.4 が x_i の 8.4 より小さいので、u が i 番の席に入ります。"
+                "右では u が 9.0 と悪いので捨て、x_i を残します。"
+                "比べるのは同じ席の 1 対 1 だけなので、集団の中の良い点が失われることはありません。")
+    picture_centered(s, "de_selection.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+
 
 def s_de_eq():
     s = content("Three short formulas make one DE step",
@@ -1083,7 +1115,7 @@ def s_spacma_run():
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
 s_examples(); s_problem(); s_hard(); s_purpose()
-s_ea(); s_de_flow(); s_de_eq(); s_de_run(); s_shade(); s_lpsr_gif()
+s_ea(); s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade(); s_lpsr_gif()
 s_cma_flow(); s_cma_eq(); s_cma_gif(); s_dependence()
 s_loop(); s_early(); s_aos(); s_aos_eq()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_rules()
