@@ -1059,18 +1059,16 @@ def s_shade():
     source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
 
 def s_cma_flow():
-    s = content("CMA-ES samples from a distribution and reshapes it",
-                "CMA-ES の 1 世代の流れです。"
-                "正規分布から λ 個の点を生成して評価し、良い μ 個を選びます。"
-                "その良い点に合わせて、分布の中心、広がり、形を更新します。"
-                "これを繰り返すと、分布が谷の形に合わせて伸びていきます。"
+    s = content("CMA-ES keeps one distribution and reshapes it",
+                "CMA-ES は点の集まりではなく、正規分布を一つ持ちます。"
+                "分布は中心 m、大きさ σ、形 C の三つで決まります。"
+                "毎世代、この分布から λ 個の点を生成し、評価します。"
+                "濃い点ほど値が良い点です。"
+                "良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
+                "右端のように、分布が谷の向きに伸びて★に近づきます。"
                 "次の 4 枚で、生成、平均、形、大きさの更新を一つずつ見ます。")
-    flow(s, ["sample\nλ points", "evaluate", "keep the\nbest μ", "update\nmean, step, shape"], BODY_T + I(1.45),
-         loop_label="every generation",
-         icons=["flow_cma_sample.png", "flow_cma_eval.png", "flow_cma_best.png", "flow_cma_update.png"],
-         fills=[(TINT_ES, BLUE), (TINT, INK), (TINT, INK), (TINT_ES, BLUE)])
+    picture_centered(s, "cma_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.55))
     source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
-
 
 def s_cma_eq():
     s = content("The mean moves and C stretches toward good steps",

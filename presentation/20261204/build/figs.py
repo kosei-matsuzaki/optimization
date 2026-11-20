@@ -1536,3 +1536,68 @@ def shade_draw():
              ha="center", va="bottom", fontsize=28, color=DARK)
     fig.savefig(OUT / "shade_draw.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def cma_flow():
+    """Slide 15: CMA-ES keeps a distribution (m, sigma, C). One real generation in four panels underneath:
+    sample, evaluate, keep the best, update; the update goes back into the distribution."""
+    from matplotlib.patches import FancyBboxPatch
+    f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
+    FW, FH = 12.0, 5.25
+    fig = plt.figure(figsize=(FW, FH))
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+    # the state: one distribution
+    bx0, bw, by, bh = 2.6, 6.8, 4.05, 1.1
+    ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc="#E6F1F8",
+                                ec="none", zorder=1))
+    ax.text(bx0 + 0.25, by + bh / 2, "distribution", ha="left", va="center", fontsize=22, color=BLUE,
+            fontweight="bold")
+    items = [(r"$m$", "centre"), (r"$\sigma$", "size"), (r"$C$", "shape")]
+    for k, (sym, word) in enumerate(items):
+        cx = bx0 + 3.0 + k * 1.35
+        ax.text(cx - 0.12, by + bh / 2, sym, ha="right", va="center", fontsize=28, color=DARK)
+        ax.text(cx - 0.02, by + bh / 2, word, ha="left", va="center", fontsize=20, color=DARK)
+    # four panels of one generation
+    P, G, y0 = 2.35, 0.62, 0.55
+    x0 = (FW - 4 * P - 3 * G) / 2
+    titles = [r"1  sample $\lambda$", "2  evaluate", r"3  keep best $\mu$", r"4  update $m, \sigma, C$"]
+    lims = []
+    for k in range(4):
+        px = x0 + k * (P + G)
+        a = fig.add_axes([px / FW, y0 / FH, P / FW, P / FH])
+        _cland(a, f, m)
+        if k == 0:
+            _ellipse(a, m, sig ** 2 * np.eye(2), BLUE, lw=2.4)
+            points(a, X, BLUE, s=45, z=8)
+        elif k == 1:
+            rank = np.empty(len(X)); rank[order] = np.arange(len(X))
+            shade = plt.get_cmap("Blues_r")(0.1 + 0.75 * rank / len(X))
+            a.scatter(*X.T, s=60, c=shade, edgecolors="white", linewidths=1.2, zorder=8)
+        elif k == 2:
+            a.scatter(*X[order[len(w):]].T, s=35, color="white", alpha=0.6, lw=0, zorder=6)
+            points(a, best, BLUE, s=60, z=8)
+        else:
+            _ellipse(a, m, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=2)
+            _ellipse(a, m2, sig ** 2 * C2, BLUE, lw=2.8)
+            a.plot(*m2, "+", ms=14, mew=2.5, color=DARK, zorder=9)
+        if k < 3:
+            a.plot(*m, "+", ms=14, mew=2.5, color=DARK, zorder=9)
+        ax.text(px + P / 2, y0 + P + 0.12, titles[k], ha="center", va="bottom", fontsize=21, color=DARK)
+        if k == 1:
+            ax.text(px + P / 2, y0 - 0.12, "darker = better", ha="center", va="top", fontsize=20, color=GRAY)
+        if k < 3:
+            ax.add_patch(FancyArrowPatch((px + P + 0.06, y0 + P / 2), (px + P + G - 0.06, y0 + P / 2),
+                                         arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
+        lims.append(px)
+    kw = dict(arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6)
+    # distribution -> sample, update -> distribution
+    xa = lims[0] + P / 2; xb = lims[3] + P / 2
+    ax.plot([xa, xa], [by + bh / 2, by + bh / 2], lw=0)
+    ax.plot([bx0, xa, xa], [by + bh / 2, by + bh / 2, y0 + P + 0.62], color=DARK, lw=2.6, solid_joinstyle="round")
+    ax.add_patch(FancyArrowPatch((xa, y0 + P + 0.62), (xa, y0 + P + 0.5), **kw))
+    ax.plot([xb, xb], [y0 + P + 0.55, by + bh / 2], color=DARK, lw=2.6)
+    ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **dict(kw, arrowstyle="-|>")))
+    ax.text(xb + 0.12, (y0 + P + 0.55 + by + bh / 2) / 2 + 0.25, "every\ngeneration", ha="left", va="center",
+            fontsize=20, color=GRAY, linespacing=1.15)
+    fig.savefig(OUT / "cma_flow.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
