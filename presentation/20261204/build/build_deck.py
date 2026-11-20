@@ -46,7 +46,7 @@ CW = SW - 2 * MX
 HEAD_T = I(0.78)
 BODY_T = I(1.7)
 NAV_T = I(0.2)           # section header (table of contents) on every slide
-NAV = ["Background", "Building blocks", "Combine in one run", "Do parts help?", "Summary"]
+NAV = ["Background", "DE", "CMA-ES", "Combining", "Do parts help?", "Summary"]
 FOOT_T = I(7.0)
 SRC_T = I(6.55)
 T_TITLE, T_BIG, T_HEAD, T_BODY, T_SEC, T_SMALL = 44, 36, 30, 22, 18, 14
@@ -333,6 +333,7 @@ def s_problem():
     picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 def s_dependence():
+    sec("Combining")
     s = content("Neither algorithm wins on every function",
                 "BBOB の 24 関数で IPOP-CMA-ES と L-SHADE の公開データを比べました。"
                 "上向きの棒は IPOP が速い関数で、下向きは L-SHADE が速い関数です。"
@@ -400,7 +401,6 @@ def s_lpsr_gif():
     source(s, "Tanabe & Fukunaga, IEEE CEC 2014.")
 
 def s_loop():
-    sec("Combine in one run")
     s = content("Methods that combine operators share one loop",
                 "一つの実行の中で演算子を組み合わせる手法はすべてこのループで書けます。"
                 "配分を固定する手法は、下の矢印で取り分を変えない特別な場合です。"
@@ -690,30 +690,69 @@ def s_compare():
             {"runs": [B("−  ", VERM, size=T_SEC)] + [R(con, size=T_SEC)], "gap": 10}], icon_w=I(2.1))
 
 
-def s_open():
+
+def s_agenda():
+    s = content("Two building blocks first, then how to combine them",
+                "今日の流れです。"
+                "まず部品になる二つの手法、DE と CMA-ES の仕組みを、更新式と実際の動きで説明します。"
+                "次に、この二つを一つの実行の中で組み合わせる方法を見ます。"
+                "最後に、組み合わせた部品が本当に効いているかを調べた研究を紹介します。")
+    w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(3.9)
+    cards = [("DE", "flow_de_mut.png", "builds new points from differences in the population", VERM),
+             ("CMA-ES", "flow_cma_update.png", "learns the shape of a normal distribution", BLUE),
+             ("Combining", "sig_success.png", "splits one population between the two by recent success", INK),
+             ("Do parts help?", "icon_code.png", "tests each part by removing it", INK)]
+    for k, (nm, icon, what, col) in enumerate(cards):
+        x = MX + k * (w + I(0.3))
+        box(s, x, top, w, h, fill=TINT)
+        picture_fit(s, icon, x + I(0.3), top + I(0.3), w - I(0.6), I(1.2))
+        text(s, x + I(0.3), top + I(1.75), w - I(0.6), I(0.5), [[B(nm, col)]],
+             align=PP_ALIGN.CENTER)
+        text(s, x + I(0.3), top + I(2.4), w - I(0.6), I(1.3), what, size=T_SEC, align=PP_ALIGN.CENTER)
+
+
+def s_summary():
     sec("Summary")
+    s = content("Summary",
+                "まとめです。"
+                "DE と CMA-ES は得意な地形がほぼ逆です。DE は集団の差で多峰に強く、CMA-ES は分布の形を学んで細長い谷に強いです。"
+                "組合せの手法は一つの集団を共有し、直近の改善量で次の評価を配ります。LSHADE-SPACMA の FCP がその例です。"
+                "ただし部品を増やせば良くなるわけではなく、EA4eig では 4 つより 2 つの部品の方が強いことが示されました。")
+    rows = [("DE and CMA-ES are good at opposite landscapes", "flow_de_mut.png", "flow_cma_update.png"),
+            ("Combined methods share one population and split it by recent improvement", "sig_success.png", None),
+            ("More parts is not better: test each part by removing it", "icon_code.png", None)]
+    top, rh = BODY_T - I(0.05), I(1.45)
+    for r_, (t_, ic1, ic2) in enumerate(rows):
+        y = top + r_ * (rh + I(0.2))
+        box(s, MX, y, CW, rh, fill=TINT)
+        text(s, MX + I(0.3), y, I(0.6), rh, str(r_ + 1), size=T_BIG, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        if ic2:
+            picture_fit(s, ic1, MX + I(1.0), y + I(0.15), I(1.8), rh - I(0.3))
+            picture_fit(s, ic2, MX + I(2.9), y + I(0.15), I(1.8), rh - I(0.3))
+        else:
+            picture_fit(s, ic1, MX + I(1.0), y + I(0.15), I(3.7), rh - I(0.3))
+        text(s, MX + I(5.0), y, CW - I(5.3), rh, t_, size=T_BODY, anchor=MSO_ANCHOR.MIDDLE)
+
+def s_open():
     s = content("Open problems",
                 "残された課題は三つです。"
                 "一つ目は部品の寄与です。"
                 "部品が多いほど不具合や不要な部品が隠れるので、部品を外して比べることを標準にすべきです。"
                 "二つ目は手がかりの質です。"
-                "成功は短期的で、特徴量は評価を使います。"
+                "改善量は短期的で雑音を含み、大きく進める段階の方法に偏ります。"
                 "三つ目は公平な比較です。"
                 "調整の手間や順位の付け方で結論が変わります。"
-                "学習や生成した手法では、訓練に使った問題と評価する問題を分ける必要もあります。")
+                "最後に、組み合わせた手法を見るときは、各部品が何を足しているかと、次の評価を誰に配るかを決めているものは何かを問うてください。")
     w = (CW - 2 * I(0.4)) / 3
     for k, (n, hd, d) in enumerate([
             ("1", "What each part adds", "bugs hide in big combinations,\nso compare with parts removed"),
             ("2", "Better signals", "improvement is short-term\nand noisy"),
-            ("3", "Fair comparison", "tune every method equally and\ntest on unseen problems")]):
+            ("3", "Fair comparison", "tune every method equally\nbefore comparing")]):
         x = MX + k * (w + I(0.4))
         box(s, x, BODY_T - I(0.05), w, I(2.7), fill=TINT)
         text(s, x + I(0.3), BODY_T - I(0.05) + I(0.25), w - I(0.6), I(2.4), [
             [B(n, MUTED, size=T_BIG)], {"runs": [B(hd)], "gap": 4},
             {"runs": [R(d.replace("\n", " "), size=T_SEC)], "gap": 8}])
-    text(s, MX, I(4.95), CW, I(1.2),
-         "For any combined method, ask what each part adds and what decides who gets the next evaluation",
-         size=T_HEAD, bold=True, spacing=1.0)
 
 
 def s_refs():
@@ -797,6 +836,7 @@ def s_hard():
 
 def s_purpose():
     s = content("The aim is to do well on problems we have not seen",
+                "進化計算にはたくさんの種類があり、問題ごとに向き不向きがあります。"
                 "この分野の目的です。"
                 "新しい問題が来たとき、どの手法が向くかは事前に分かりません。"
                 "今は専門家が経験で手法を選び、試しながら調整しています。"
@@ -825,9 +865,8 @@ def s_purpose():
     source(s, "Rice, Advances in Computers 15, 1976.")
 
 def s_ea():
-    sec("Building blocks")
     s = content("Evolutionary algorithms improve a population of points",
-                "ここからは組合せの部品になる手法の仕組みです。まず進化計算の基本です。"
+                "近くを試すだけでは閉じ込められるので、点の集まりで探す進化計算を使います。"
                 "上の段が 1 世代です。"
                 "今の点の集まり、つまり集団から、値の良い半分を選びます。塗りつぶした点がそれです。"
                 "その点のまわりに新しい点を試します。"
@@ -926,6 +965,7 @@ def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
 
 
 def s_de_flow():
+    sec("DE")
     s = content("DE builds each new point from the population itself",
                 "DE は集団から直接新しい点を作ります。"
                 "今の点 x_i について、集団からランダムに 3 点を選びます。"
@@ -1059,6 +1099,7 @@ def s_shade():
     source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
 
 def s_cma_flow():
+    sec("CMA-ES")
     s = content("CMA-ES keeps one distribution and reshapes it",
                 "CMA-ES は点の集まりではなく、正規分布を一つ持ちます。"
                 "分布は中心 m、大きさ σ、形 C の三つで決まります。"
@@ -1156,13 +1197,13 @@ def s_spacma_run():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_examples(); s_problem(); s_hard(); s_purpose()
-s_ea(); s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
-s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif(); s_dependence()
-s_loop(); s_early(); s_aos(); s_aos_eq()
-s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_rules()
+s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
+s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
+s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
+s_dependence(); s_loop(); s_early(); s_aos(); s_aos_eq(); s_rules()
+s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_biedrzycki()
-s_open(); s_refs()
+s_summary(); s_open(); s_refs()
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.
 OFFSETS = HERE / "center_offsets.json"
