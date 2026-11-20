@@ -1139,12 +1139,12 @@ def ea_cycle():
     f = _Trend()
     rng = np.random.default_rng(7)
     n, lim, sig = 16, 4.0, 0.7
-    P = rng.uniform(-3.6, 3.6, (n, 2)); fit = np.array([f(p) for p in P])
+    P = rng.uniform(-3.2, 3.2, (n, 2)); fit = np.array([f(p) for p in P])
     snaps = {0: P.copy()}
 
     def step(P, fit, sig):
         order = np.argsort(fit); par = P[order[: n // 2]]
-        kids = np.clip(np.repeat(par, 2, 0) + sig * rng.standard_normal((n, 2)), -lim, lim)
+        kids = np.clip(np.repeat(par, 2, 0) + sig * rng.standard_normal((n, 2)), -lim + 0.35, lim - 0.35)
         kf = np.array([f(k) for k in kids])
         allP, allf = np.vstack([P, kids]), np.r_[fit, kf]
         keep = np.argsort(allf)[:n]
@@ -1177,7 +1177,10 @@ def ea_cycle():
         else:
             lost = np.delete(allP, keep, 0)
             ax.scatter(lost[:, 0], lost[:, 1], s=60, color="white", alpha=0.55, lw=0, zorder=6)
-            points(ax, P1, VERM, s=95, z=8)
+            new_kept = keep >= n                    # survivors that were new points this generation
+            points(ax, allP[keep][~new_kept], VERM, s=95, z=8)
+            ax.scatter(*allP[keep][new_kept].T, s=95, color=VERM, edgecolors="white", linewidths=1.3, zorder=8)
+            ax.scatter(*allP[keep][new_kept].T, s=22, color="white", lw=0, zorder=9)
         if k < 2:
             x0 = lefts[k] + W
             fig.add_artist(FancyArrowPatch((x0 + 0.008, 0.64), (x0 + gap - 0.008, 0.64), transform=fig.transFigure,
@@ -1201,9 +1204,9 @@ def de_flow():
     """Slide 7: DE as data flow. The population is a row of slots; three random picks feed mutate,
     x_i feeds cross over and select, and the better of u and x_i goes back into slot i."""
     from matplotlib.patches import FancyBboxPatch
-    fig, ax = plt.subplots(figsize=(12.6, 5.4))
+    fig, ax = plt.subplots(figsize=(12.6, 4.8))
     fig.subplots_adjust(0, 0, 1, 1)
-    ax.set_xlim(-0.3, 12.6); ax.set_ylim(0.75, 6.15); ax.axis("off")
+    ax.set_xlim(-0.3, 12.6); ax.set_ylim(1.35, 6.15); ax.axis("off")
     TINT_DE_ = "#FBEEE5"
     xs_ = {k: 1.45 + (k - 1) * 1.17 for k in range(1, 9)}
     role = {2: "r1", 3: "r2", 4: "r3", 6: "i"}
@@ -1222,28 +1225,38 @@ def de_flow():
                                     fc=TINT_DE_, ec="none", zorder=3))
         ax.text(cx, 2.82, t, ha="center", va="center", fontsize=24, color=VERM, fontweight="bold", zorder=4)
     cm, cc, cs = xs_[3], xs_[6], 11.1
-    box(cm, 3.1, "mutate"); box(cc, 2.4, "cross over"); box(cs, 2.2, "select")
+    box(cm, 2.6, "mutate"); box(cc, 2.4, "cross over"); box(cs, 2.2, "select")
+
+    def cells(x, y, cols, cw=0.15, ch=0.3):
+        """A point drawn as its coordinates: one cell per coordinate, coloured by where it came from."""
+        x0 = x - len(cols) * cw / 2
+        for k_, c_ in enumerate(cols):
+            ax.add_patch(plt.Rectangle((x0 + k_ * cw, y), cw * 0.86, ch, color=c_, lw=0, zorder=7))
+    take = [True, False, True, True, False]            # which coordinates u takes from v
     kw = dict(arrowstyle="-|>", mutation_scale=20, lw=2.4, zorder=5)
     for k in (2, 3, 4):
         ax.add_patch(FancyArrowPatch((xs_[k], 4.4), (xs_[k], 3.33), color=VERM, **kw))
     ax.add_patch(FancyArrowPatch((cc, 4.4), (cc, 3.33), color=DARK, **kw))
     ax.add_patch(FancyArrowPatch((cc + 0.25, 4.4), (cs - 0.4, 3.33), color=DARK, ls=(0, (4, 3)), **kw))
-    ax.add_patch(FancyArrowPatch((cm + 1.55, 2.82), (cc - 1.2, 2.82), color=DARK, **kw))
-    ax.text((cm + 1.55 + cc - 1.2) / 2, 2.95, M("v"), ha="center", va="bottom", fontsize=26, color=VERM)
+    ax.add_patch(FancyArrowPatch((cm + 1.3, 2.82), (cc - 1.2, 2.82), color=DARK, **kw))
+    mv = (cm + 1.3 + cc - 1.2) / 2
+    cells(mv, 2.98, [VERM] * 5)
+    ax.text(mv, 3.36, M("v"), ha="center", va="bottom", fontsize=26, color=VERM)
     ax.add_patch(FancyArrowPatch((cc + 1.2, 2.82), (cs - 1.1, 2.82), color=DARK, **kw))
-    ax.text((cc + 1.2 + cs - 1.1) / 2, 2.95, M("u"), ha="center", va="bottom", fontsize=26, color=VERM)
+    mu_ = (cc + 1.2 + cs - 1.1) / 2
+    cells(mu_, 2.98, [VERM if t else DARK for t in take])
+    ax.text(mu_, 3.36, M("u"), ha="center", va="bottom", fontsize=26, color=VERM)
+    cells(cc - 0.5, 3.7, [DARK] * 5)                  # x_i's coordinates on its way into cross over
     # the winner goes back into slot i, around the outside
     yt = 5.8
     ax.plot([cs + 1.1, 12.45, 12.45, cc], [2.82, 2.82, yt, yt], color=DARK, lw=2.4, solid_joinstyle="round")
     ax.add_patch(FancyArrowPatch((cc, yt), (cc, 5.35), color=DARK, **kw))
-    ax.text((cc + 12.45) / 2, yt + 0.08, "the better goes back to slot " + M("i"), ha="center", va="bottom",
-            fontsize=20, color=GRAY)
+    ax.text(9.2, yt + 0.08, "the better goes back to slot " + M("i") + ", then the next " + M("i"),
+            ha="center", va="bottom", fontsize=20, color=GRAY)
     # parameters where they act
     ax.text(cm, 2.2, M("F") + "  scales the difference", ha="center", va="top", fontsize=20, color=DARK)
-    ax.text(cc, 2.2, M("CR") + "  share of coordinates\nfrom " + M("v"), ha="center", va="top", fontsize=20,
+    ax.text(cc, 2.2, M("CR") + "  share of cells\ntaken from " + M("v"), ha="center", va="top", fontsize=20,
             color=DARK, linespacing=1.3)
     ax.text(cs, 2.2, "keep if " + M(r"f(u) \leq f(x_i)"), ha="center", va="top", fontsize=20, color=DARK)
-    ax.text(0.9, 1.05, "repeat for every " + M("i") + ", then the next generation", ha="left", va="center",
-            fontsize=20, color=GRAY)
     fig.savefig(OUT / "de_flow.png", transparent=True)
     plt.close(fig)
