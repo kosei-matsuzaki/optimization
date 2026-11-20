@@ -1601,3 +1601,160 @@ def cma_flow():
             fontsize=20, color=GRAY, linespacing=1.15)
     fig.savefig(OUT / "cma_flow.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+# ── rich flows for the combining section ───────────────────────────────────
+def _one_split_generation(ops, shares, seed=5, n=16):
+    """One real generation where each point is handed to an operator by the shares.
+    ops: list of names in {"rand", "best", "gauss"}. Returns parents, op index, trials, kept, gain per op."""
+    f = _Trend(); lim = 4.0
+    rng = np.random.default_rng(seed)
+    P = rng.uniform(-3.4, 3.4, (n, 2)); fit = np.array([f(p) for p in P])
+    order = np.argsort(fit); half = P[order[: n // 2]]; best = P[order[0]]
+    m, C = half.mean(0), np.cov(half.T) + 1e-9 * np.eye(2)
+    L = np.linalg.cholesky(1.5 * C)
+    who = rng.choice(len(ops), size=n, p=shares)
+    U = np.zeros_like(P)
+    for i in range(n):
+        a, b, c = rng.choice([j for j in range(n) if j != i], 3, replace=False)
+        kind = ops[who[i]]
+        if kind == "rand":
+            U[i] = P[a] + 0.5 * (P[b] - P[c])
+        elif kind == "best":
+            U[i] = P[i] + 0.5 * (best - P[i]) + 0.5 * (P[a] - P[b])
+        else:
+            U[i] = m + L @ rng.standard_normal(2)
+    U = np.clip(U, -lim + 0.3, lim - 0.3)
+    fu = np.array([f(u) for u in U])
+    win = fu <= fit
+    gain = np.array([np.sum(np.maximum(0, fit - fu)[who == k]) for k in range(len(ops))])
+    return f, P, who, U, win, gain
+
+
+def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, seed=5):
+    """The combining loop drawn like the CMA-ES flow: shares as the state on top, one generation below."""
+    from matplotlib.patches import FancyBboxPatch
+    f, P, who, U, win, gain = _one_split_generation(ops, shares, seed)
+    new_sh = np.clip(gain / gain.sum(), 0.1, 0.9); new_sh /= new_sh.sum()
+    FW, FH = 12.0, 5.4
+    fig = plt.figure(figsize=(FW, FH))
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+    bx0, bw, by, bh = 2.6, 6.8, 4.15, 1.1
+    ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc="#F2F2F2",
+                                ec="none", zorder=1))
+    ax.text(bx0 + 0.25, by + bh / 2, state, ha="left", va="center", fontsize=22, color=DARK, fontweight="bold")
+    x = bx0 + 2.55; W = 3.9
+    for k, (sh, c, lab) in enumerate(zip(shares, colors, labels)):
+        ax.add_patch(plt.Rectangle((x, by + 0.3), W * sh, 0.5, color=c, lw=0, zorder=3))
+        if sh > 0.18:
+            ax.text(x + W * sh / 2, by + 0.55, lab, ha="center", va="center", fontsize=18, color="white",
+                    fontweight="bold", zorder=4)
+        x += W * sh
+    P_, G, y0 = 2.35, 0.62, 0.55
+    x0 = (FW - 4 * P_ - 3 * G) / 2
+    titles = ["1  hand out points", "2  make new points", "3  keep the better", f"4  credit {credit_sym}"]
+    xs = []
+    for k in range(4):
+        px = x0 + k * (P_ + G); xs.append(px)
+        a = fig.add_axes([px / FW, y0 / FH, P_ / FW, P_ / FH])
+        if k < 3:
+            landscape(a, f, 4.0, n_levels=10, log=False)
+        cols = np.array(colors)[who]
+        if k == 0:
+            a.scatter(*P.T, s=70, c=cols, edgecolors="white", linewidths=1.3, zorder=8)
+        elif k == 1:
+            a.scatter(*P.T, s=45, c=cols, alpha=0.4, lw=0, zorder=6)
+            a.scatter(*U.T, s=70, facecolors="white", edgecolors=cols, linewidths=2.4, zorder=8)
+        elif k == 2:
+            K = np.where(win[:, None], U, P)
+            a.scatter(*K.T, s=70, c=cols, edgecolors="white", linewidths=1.3, zorder=8)
+            a.scatter(*U[win].T, s=18, color="white", lw=0, zorder=9)
+        else:
+            a.bar(range(len(ops)), gain / gain.max(), color=colors, width=0.62)
+            a.set_ylim(0, 1.15); a.set_xlim(-0.6, len(ops) - 0.4)
+            a.set_xticks(range(len(ops))); a.set_xticklabels(labels, fontsize=17)
+            a.set_yticks([]); clean(a); a.spines["left"].set_visible(False)
+            a.set_facecolor("none")
+        ax.text(px + P_ / 2, y0 + P_ + 0.12, titles[k], ha="center", va="bottom", fontsize=21, color=DARK)
+        if k < 3:
+            ax.add_patch(FancyArrowPatch((px + P_ + 0.06, y0 + P_ / 2), (px + P_ + G - 0.06, y0 + P_ / 2),
+                                         arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
+    kw = dict(arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6)
+    xa, xb = xs[0] + P_ / 2, xs[3] + P_ / 2
+    ax.plot([bx0, xa, xa], [by + bh / 2] * 2 + [y0 + P_ + 0.62], color=DARK, lw=2.6)
+    ax.add_patch(FancyArrowPatch((xa, y0 + P_ + 0.62), (xa, y0 + P_ + 0.5), **kw))
+    ax.plot([xb, xb], [y0 + P_ + 0.55, by + bh / 2], color=DARK, lw=2.6)
+    ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **kw))
+    ax.text(xb + 0.12, (y0 + P_ + 0.55 + by + bh / 2) / 2 + 0.2, credit, ha="left", va="center", fontsize=20,
+            color=GRAY, linespacing=1.15)
+    fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def combine_flows():
+    split_flow("loop_flow", ["rand", "best", "gauss"], ["DE 1", "DE 2", "ES"], [VERM_SOFT, VERM, BLUE],
+               [0.3, 0.4, 0.3], "shares " + r"$p_k$", "new\nshares", r"$q_k$", seed=5)
+    split_flow("spacma_flow", ["best", "gauss"], ["L-SHADE", "CMA-ES"], [VERM, BLUE], [0.5, 0.5],
+               r"$\mathrm{FCP}$", "update\nFCP", r"$\Delta_1, \Delta_2$", seed=8)
+
+
+def lpsr_strip():
+    """L-SHADE's population on many local minima at three moments, and the linear size schedule."""
+    from matplotlib.patches import ConnectionPatch
+    rng = np.random.default_rng(4)
+    f = Rastrigin()
+    lo, hi, n0, nmin, budget = -5.0, 5.0, 80, 4, 800
+    P = rng.uniform(lo, hi, (n0, 2)); fit = np.array([f(x) for x in P]); nfe = n0
+    frames = [(P.copy(), nfe)]
+    while nfe < budget:
+        n = len(P); order = np.argsort(fit); pbest = P[order[:max(2, n // 10)]]
+        new = P.copy(); newf = fit.copy()
+        for i in range(n):
+            r1, r2 = rng.choice([j for j in range(n) if j != i], 2, replace=False)
+            v = P[i] + 0.5 * (pbest[rng.integers(len(pbest))] - P[i]) + 0.5 * (P[r1] - P[r2])
+            mask = rng.random(2) < 0.9; mask[rng.integers(2)] = True
+            u = np.clip(np.where(mask, v, P[i]), lo, hi); fu = f(u); nfe += 1
+            if fu <= fit[i]:
+                new[i], newf[i] = u, fu
+        P, fit = new, newf
+        target = round(n0 + (nmin - n0) * nfe / budget)
+        if target < len(P):
+            keep = np.argsort(fit)[:max(target, nmin)]; P, fit = P[keep], fit[keep]
+        frames.append((P.copy(), nfe))
+    nfes = np.array([n for _, n in frames])
+    picks = [frames[int(np.searchsorted(nfes, t))] for t in (0, 0.45 * budget, 0.9 * budget)]
+    FW, FH = 11.0, 5.2
+    fig = plt.figure(figsize=(FW, FH))
+    P_, G = 2.55, 0.9
+    x0 = (FW - 3 * P_ - 2 * G) / 2; y0 = 2.25
+    chart = fig.add_axes([x0 / FW, 0.55 / FH, (3 * P_ + 2 * G) / FW, 1.0 / FH])
+    e = np.linspace(0, budget, 100)
+    chart.plot(e, n0 + (nmin - n0) * e / budget, color=VERM, lw=3)
+    chart.set_xlim(-budget * 0.02, budget * 1.02); chart.set_ylim(0, n0 * 1.1)
+    chart.set_yticks([nmin, n0]); chart.set_yticklabels([M(f"{nmin}"), M(r"18D")], fontsize=20)
+    chart.set_xticks([0, budget]); chart.set_xticklabels([M(0), M(r"nfe_{\max}")], fontsize=20)
+    chart.set_ylabel(M("N"), fontsize=22, rotation=0, labelpad=16, va="center")
+    clean(chart)
+    for k, (X, n_) in enumerate(picks):
+        px = x0 + k * (P_ + G)
+        a = fig.add_axes([px / FW, y0 / FH, P_ / FW, P_ / FH])
+        landscape(a, f, 5.0, n_levels=7, log=False)
+        a.add_patch(plt.Rectangle((-5, -5), 10, 10, color="white", alpha=0.4, zorder=5))
+        points(a, X, VERM, s=40 if len(X) > 20 else 90, z=9)
+        a.set_title(M(f"N = {len(X)}"), fontsize=22, color=DARK, pad=6)
+        nn = len(X)
+        chart.plot(n_, nn, "o", ms=12, color=VERM, mec="white", mew=2, zorder=5)
+        fig.add_artist(ConnectionPatch(xyA=(n_, nn), coordsA=chart.transData, xyB=(px + P_ / 2, y0),
+                                       coordsB=fig.dpi_scale_trans, color=GRAY, lw=1.5, ls=(0, (4, 3))))
+    fig.savefig(OUT / "lpsr_strip.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def icon_fair():
+    """Three methods, the same tuning budget bracket over each."""
+    fig, ax = _icon_ax()
+    for k, (h, c) in enumerate([(0.75, VERM), (0.6, BLUE), (0.85, GRAY)]):
+        ax.add_patch(plt.Rectangle((0.3 + k * 0.5, 0.12), 0.34, h, color=c, lw=0))
+        ax.plot([0.3 + k * 0.5, 0.3 + k * 0.5, 0.64 + k * 0.5, 0.64 + k * 0.5], [1.0, 1.08, 1.08, 1.0],
+                color=DARK, lw=2)
+    _save_icon(fig, "icon_fair")

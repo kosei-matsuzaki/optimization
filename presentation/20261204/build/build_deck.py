@@ -389,45 +389,26 @@ def s_lpsr_gif():
     s = content("L-SHADE shrinks the population as the budget runs out",
                 "L-SHADE は SHADE に、集団を小さくしていく仕組みを足したものです。"
                 "評価回数に比例して、点の数を 18 × D 個から 4 個まで線形に減らします。"
-                "最初は多くの点で広く探し、終わりは少ない点で一つの谷を詰めます。"
+                "上の 3 枚は実際の実行の途中の集団で、下の線のどの時点かを点線で示しています。"
+                "最初は 80 点で広く探し、半ばでは良い谷のまわりに集まり、終わりは少ない点で一つの谷を詰めます。"
+                "減らすときは悪い点から捨てます。"
                 "L-SHADE は 2014 年の競技会 CEC で優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
-    picture_centered(s, "lpsr.gif", (MX + I(6.0)) // 2, BODY_T - I(0.15), h=I(4.85))
-    x = I(6.5)
-    math(s, r"N = \mathrm{round}\left(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,"
-            r"\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\right)", (x + SW - MX) // 2, BODY_T + I(1.2),
-         size=T_SEC + 4, anchor="center", cy=True)
-    text(s, x, BODY_T + I(2.4), SW - MX - x, I(0.5), [[B("from 18 × D points down to 4", VERM)]])
-    text(s, x, BODY_T + I(3.1), SW - MX - x, I(0.5), [[B("L-SHADE won CEC 2014")]])
+    picture_centered(s, "lpsr_strip.png", SW // 2, BODY_T - I(0.1), h=I(4.7))
     source(s, "Tanabe & Fukunaga, IEEE CEC 2014.")
+
 
 def s_loop():
     s = content("Methods that combine operators share one loop",
-                "一つの実行の中で演算子を組み合わせる手法はすべてこのループで書けます。"
-                "配分を固定する手法は、下の矢印で取り分を変えない特別な場合です。"
-                "各演算子が取り分に応じて新しい点を作ります。"
-                "評価して良い点を残し、各演算子の働きを信用として測ります。"
-                "その信用を次の取り分に変えます。"
-                "手法ごとに違うのは信用の測り方と取り分への変え方と更新の頻度です。")
-    cy = I(3.75)
-    node(s, MX, cy - I(0.7), I(2.4), I(1.4), "shared\npopulation")
-    ops = [("DE operator 1", TINT_DE, VERM), ("DE operator 2", TINT_DE, VERM), ("CMA-ES", TINT_ES, BLUE)]
-    for k, (nm, fill, col) in enumerate(ops):
-        y = I(2.0) + k * I(1.25)
-        node(s, I(4.0), y, I(2.6), I(0.9), nm, fill=fill, color=col)
-        arrow(s, MX + I(2.4), cy, I(3.95), y + I(0.45), color=LINE, weight=2.5)
-        arrow(s, I(6.6), y + I(0.45), I(7.75), cy, color=LINE, weight=2.5)
-    node(s, I(7.8), cy - I(0.6), I(2.2), I(1.2), "evaluate and\nkeep better")
-    node(s, I(10.45), cy - I(0.6), I(2.2), I(1.2), "credit", fill=WHITE, line=INK)
-    arrow(s, I(10.0), cy, I(10.4), cy, color=INK)
-    # feedback
-    yb = I(5.75)
-    arrow(s, I(11.55), cy + I(0.6), I(11.55), yb - I(0.05), color=INK)
-    node(s, I(4.9), yb - I(0.15), I(3.2), I(0.95), "shares", fill=WHITE, line=INK)
-    arrow(s, I(11.55), yb + I(0.33), I(8.15), yb + I(0.33), color=INK)
-    arrow(s, I(4.85), yb + I(0.33), MX + I(1.2), yb + I(0.33), color=INK)
-    arrow(s, MX + I(1.2), yb + I(0.33), MX + I(1.2), cy + I(0.75), color=INK)
-    text(s, I(8.1), yb + I(0.35), I(3.3), I(0.4), "selection rule", size=T_SEC, color=MUTED,
-         align=PP_ALIGN.CENTER)
+                "一つの実行の中で演算子を組み合わせる手法は、すべてこのループで書けます。"
+                "状態は、各演算子にどれだけ点を配るかの取り分 p_k です。"
+                "1 では、集団の各点をその取り分に応じて演算子に割り当てます。色が担当の演算子です。"
+                "2 では、各演算子が自分のやり方で新しい点を作ります。"
+                "3 では、新しい点が元の点より良ければ置き換えます。"
+                "4 では、演算子ごとの改善量を信用 q_k として測ります。"
+                "その信用から次の取り分を決めて上に戻します。"
+                "手法ごとに違うのは、信用の測り方と、取り分への変え方です。"
+                "配分を固定する手法は、4 から上に戻る矢印がない特別な場合です。")
+    picture_centered(s, "loop_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.75))
 
 
 def s_aos():
@@ -743,17 +724,13 @@ def s_open():
                 "三つ目は公平な比較です。"
                 "調整の手間や順位の付け方で結論が変わります。"
                 "最後に、組み合わせた手法を見るときは、各部品が何を足しているかと、次の評価を誰に配るかを決めているものは何かを問うてください。")
-    w = (CW - 2 * I(0.4)) / 3
-    for k, (n, hd, d) in enumerate([
-            ("1", "What each part adds", "bugs hide in big combinations,\nso compare with parts removed"),
-            ("2", "Better signals", "improvement is short-term\nand noisy"),
-            ("3", "Fair comparison", "tune every method equally\nbefore comparing")]):
-        x = MX + k * (w + I(0.4))
-        box(s, x, BODY_T - I(0.05), w, I(2.7), fill=TINT)
-        text(s, x + I(0.3), BODY_T - I(0.05) + I(0.25), w - I(0.6), I(2.4), [
-            [B(n, MUTED, size=T_BIG)], {"runs": [B(hd)], "gap": 4},
-            {"runs": [R(d.replace("\n", " "), size=T_SEC)], "gap": 8}])
-
+    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.9)
+    for k, (icon, hd, d) in enumerate([
+            ("icon_code.png", "What each part adds", "bugs hide in big combinations, so compare with parts removed"),
+            ("sig_success.png", "Better signals", "improvement is short-term and noisy"),
+            ("icon_fair.png", "Fair comparison", "tune every method equally before comparing")]):
+        card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
+            [B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}], icon_w=I(2.0))
 
 def s_refs():
     s = content("Key references", "主な参考文献です。全体は配布資料に載せています。")
@@ -1128,34 +1105,13 @@ def s_cma_eq():
 
 def s_spacma_flow():
     s = content("LSHADE-SPACMA runs two methods on one population",
-                "LSHADE-SPACMA の流れです。"
-                "集団は一つで、各点は確率 FCP で L-SHADE の方法、残りで CMA-ES の分布から新しい点を作ります。"
-                "CMA-ES の分布は共有の集団の良い点から学びます。"
-                "評価して良ければ置き換え、二つの方法それぞれの改善量の合計から FCP を更新します。"
-                "集団は L-SHADE と同じく、予算に比例して小さくします。")
-    y = BODY_T + I(0.6); h = I(1.0)
-    node(s, MX, y + I(0.55), I(2.4), h, "shared\npopulation", size=T_SEC)
-    node(s, I(4.0), y, I(2.6), h * 0.85, "L-SHADE trial", fill=TINT_DE, color=VERM, size=T_SEC)
-    node(s, I(4.0), y + I(1.25), I(2.6), h * 0.85, "CMA-ES sample", fill=TINT_ES, color=BLUE, size=T_SEC)
-    arrow(s, MX + I(2.45), y + I(1.05), I(3.95), y + I(0.42), color=INK)
-    arrow(s, MX + I(2.45), y + I(1.05), I(3.95), y + I(1.67), color=INK)
-    math(s, r"\mathrm{FCP}", I(3.3), y + I(0.05), size=T_SEC + 2, color=VERM, anchor="center")
-    math(s, r"1 - \mathrm{FCP}", I(3.3), y + I(2.0), size=T_SEC + 2, color=BLUE, anchor="center")
-    node(s, I(7.3), y + I(0.55), I(2.3), h, "evaluate,\nkeep better", size=T_SEC)
-    arrow(s, I(6.65), y + I(0.42), I(7.25), y + I(0.95), color=INK)
-    arrow(s, I(6.65), y + I(1.67), I(7.25), y + I(1.15), color=INK)
-    node(s, I(10.2), y + I(0.55), SW - MX - I(10.2), h, "update FCP,\nshrink population", fill=WHITE, line=INK,
-         size=T_SEC)
-    arrow(s, I(9.65), y + I(1.05), I(10.15), y + I(1.05), color=INK)
-    yb = y + I(2.75)
-    for x1, x2 in [((I(10.2) + SW - MX) // 2, (I(10.2) + SW - MX) // 2)]:
-        ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y + I(0.55) + h, x1, yb)
-        ln.line.color.rgb = INK; ln.line.width = Pt(2.5)
-    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, (I(10.2) + SW - MX) // 2, yb, MX + I(1.2), yb)
-    ln.line.color.rgb = INK; ln.line.width = Pt(2.5)
-    arrow(s, MX + I(1.2), yb, MX + I(1.2), y + I(0.55) + h + I(0.05), color=INK, weight=2.5)
-    label(s, I(6.5), yb + I(0.08), I(9), "CMA-ES learns from the best points of the shared population",
-          size=T_SEC, color=MUTED)
+                "LSHADE-SPACMA も同じループです。"
+                "演算子は L-SHADE と CMA-ES の二つで、取り分は L-SHADE に回す割合 FCP 一つで表せます。"
+                "各点は確率 FCP で L-SHADE に、残りは CMA-ES に回ります。"
+                "CMA-ES の分布は、共有の集団の良い点から学びます。"
+                "新しい点を評価して良ければ置き換え、二つの方法それぞれの改善量の合計 Δ1 と Δ2 から FCP を更新します。"
+                "集団は L-SHADE と同じく予算に比例して小さくします。")
+    picture_centered(s, "spacma_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.6))
     source(s, "Mohamed, Hadi, Fattouh & Jambi, IEEE CEC 2017.")
 
 
