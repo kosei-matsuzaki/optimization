@@ -1365,3 +1365,174 @@ def de_selection():
     fig.text(0.5, 0.0, M(r"x_i \leftarrow u\quad \mathrm{if}\ \ f(u) \leq f(x_i)"), ha="center", va="bottom", fontsize=30, color=DARK)
     fig.savefig(OUT / "de_selection.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+# ── CMA-ES and SHADE step by step ───────────────────────────────────────────
+def _pair(titles):
+    """Two square panels at slide size with room for a formula underneath."""
+    FW, FH, P, G, E = 8.8, 5.05, 3.55, 0.7, 1.05
+    fig = plt.figure(figsize=(FW, FH))
+    axes = [fig.add_axes([(k * (P + G) + (FW - 2 * P - G) / 2) / FW, E / FH, P / FW, P / FH]) for k in range(2)]
+    return fig, axes
+
+
+def _finish(fig, axes, titles, name, eq, fs=30):
+    for ax, t in zip(axes, titles):
+        ax.set_title(t, fontsize=22, color=DARK, pad=8)
+    fig.text(0.5, 0.0, f"${eq}$", ha="center", va="bottom", fontsize=fs, color=DARK)
+    fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def _cland(ax, f, m):
+    """The valley, framed on the distribution and the optimum."""
+    landscape(ax, f, 2.7, center=tuple(m * 0.55), n_levels=16)
+
+
+def _ellipse(ax, m, S, color, ls="-", lw=3.0, z=7):
+    w, V = np.linalg.eigh(S)
+    ax.add_patch(Ellipse(m, 4 * np.sqrt(w[1]), 4 * np.sqrt(w[0]), angle=np.degrees(np.arctan2(V[1, 1], V[0, 1])),
+                         fill=False, ec=color, lw=lw, ls=ls, zorder=z))
+
+
+def _cma_generation():
+    """One generation on a tilted valley, shared by the sampling, mean and covariance figures."""
+    f, R = rotated_valley(theta=35, cond=30)
+    rng = np.random.default_rng(4)
+    m = -2.0 * R[:, 0] + 0.3 * R[:, 1]; sig, lam, mu = 0.85, 12, 6
+    Y = rng.standard_normal((lam, 2)); X = m + sig * Y
+    order = np.argsort([f(x) for x in X])
+    w = np.log(mu + 0.5) - np.log(np.arange(1, mu + 1)); w /= w.sum()
+    best, Yb = X[order[:mu]], Y[order[:mu]]
+    m2 = w @ best
+    C2 = 0.35 * np.eye(2) + 0.65 * (Yb.T * w) @ Yb       # illustrative large learning rate
+    return f, m, sig, X, order, w, best, Yb, m2, C2
+
+
+def cma_sample():
+    f, m, sig, X, *_ = _cma_generation()
+    fig, axes = _pair(None)
+    for ax in axes:
+        _cland(ax, f, m)
+    ax = axes[0]
+    _ellipse(ax, m, sig ** 2 * np.eye(2), BLUE)
+    ax.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+    ax.text(m[0] - 0.25, m[1] + 0.25, r"$m$", fontsize=26, color=DARK, ha="right", path_effects=_halo(), zorder=10)
+    _arrow(ax, m, m + np.array([2 * sig, 0]), BLUE, lw=2.6, ms=18)
+    ax.text(m[0] + sig, m[1] - 0.45, r"$\sigma$", fontsize=26, color=BLUE, ha="center", path_effects=_halo(), zorder=10)
+    ax = axes[1]
+    _ellipse(ax, m, sig ** 2 * np.eye(2), BLUE_SOFT, lw=2.4)
+    points(ax, X, BLUE, s=90, z=8)
+    ax.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+    _finish(fig, axes, ["centre, size and shape", r"$\lambda = 12$ new points"], "cma_sample",
+            r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)")
+
+
+def cma_mean():
+    f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
+    fig, axes = _pair(None)
+    ax = axes[0]
+    _cland(ax, f, m)
+    rest = X[order[len(w):]]
+    ax.scatter(*rest.T, s=60, color="white", alpha=0.6, lw=0, zorder=6)
+    for k, (p_, wk) in enumerate(zip(best, w)):
+        points(ax, p_, BLUE, s=60 + 900 * wk, z=8)
+    ax.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+    _arrow(ax, m, m2, DARK, lw=3, ms=22)
+    ax.plot(*m2, "o", ms=13, mfc="white", mec=DARK, mew=3, zorder=10)
+    ax.text(m2[0] + 0.3, m2[1] - 0.75, r"new $m$", fontsize=22, color=DARK, path_effects=_halo(), zorder=11)
+    ax = axes[1]
+    ax.bar(range(1, len(w) + 1), w, color=BLUE, width=0.65)
+    for k, wk in enumerate(w, 1):
+        ax.text(k, wk + 0.01, M(f"{wk:.2f}"), ha="center", va="bottom", fontsize=20, color=DARK)
+    ax.set_xticks(range(1, len(w) + 1)); ax.set_xticklabels([M(k) for k in range(1, len(w) + 1)], fontsize=20)
+    ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
+    ax.set_ylim(0, max(w) * 1.25)
+    _finish(fig, axes, [r"best $\mu = 6$ points", r"weight $w_i$ by rank $i$"], "cma_mean",
+            r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}")
+
+
+def cma_cov():
+    f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
+    fig, axes = _pair(None)
+    for ax in axes:
+        _cland(ax, f, m)
+    ax = axes[0]
+    _ellipse(ax, m, sig ** 2 * np.eye(2), BLUE_SOFT, lw=2.4)
+    for p_ in best:
+        _arrow(ax, m, p_, BLUE, lw=2.4, ms=16)
+    points(ax, best, BLUE, s=80, z=8)
+    ax.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+    ax = axes[1]
+    _ellipse(ax, m2, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=2.4)
+    _ellipse(ax, m2, sig ** 2 * C2, BLUE, lw=3.4)
+    ax.plot(*m2, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+    _finish(fig, axes, [r"steps $y_i$ of the best", r"new shape $C$"], "cma_cov",
+            r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}", fs=25)
+
+
+def cma_sigma():
+    """Step-size control: consistent steps make a long path (sigma grows), cancelling steps a short one."""
+    from matplotlib.patches import FancyBboxPatch
+    fig, axes = _pair(None)
+    steps = [np.array([[0.75, 0.05], [0.45, 0.6], [0.75, 0.1], [0.4, 0.65]]),
+             np.array([[1.25, 0.6], [-1.1, 0.45], [1.05, -1.0], [-1.0, 0.7]])]
+    starts = [np.array([0.55, 0.95]), np.array([1.25, 1.55])]
+    for ax, st, start0 in zip(axes, steps, starts):
+        ax.set_xlim(0, 4); ax.set_ylim(0, 4); ax.set_aspect("equal"); ax.axis("off")
+        ax.add_patch(FancyBboxPatch((0.02, 0.02), 3.96, 3.96, boxstyle="round,pad=0,rounding_size=0.15",
+                                    fc="#EEF2F6", ec="none"))
+        p = start0.copy(); start = p.copy()
+        for s_ in st:
+            _arrow(ax, p, p + s_, BLUE, lw=3.0, ms=20); p = p + s_
+        _arrow(ax, start, p, VERM, lw=4, ms=26, ls=(0, (5, 3)))
+        ax.plot(*start, "o", ms=10, color=DARK, zorder=9)
+    axes[0].text(2.0, 0.35, r"long path: $\sigma$ grows", ha="center", fontsize=21, color=DARK)
+    axes[1].text(2.0, 0.35, r"short path: $\sigma$ shrinks", ha="center", fontsize=21, color=DARK)
+    _finish(fig, axes, ["steps agree", "steps cancel"], "cma_sigma",
+            r"\sigma \leftarrow \sigma \exp\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)",
+            fs=26)
+
+
+def shade_draw():
+    """SHADE: a memory of H past (M_F, M_CR) pairs; each point picks a slot and draws F and CR around it."""
+    from matplotlib.patches import FancyBboxPatch
+    FW, FH = 11.6, 5.05
+    fig = plt.figure(figsize=(FW, FH))
+    ax = fig.add_axes([0.0, 0.17, 0.42, 0.78]); ax.axis("off")
+    ax.set_xlim(-1.6, 5.6); ax.set_ylim(-0.6, 3.6)
+    MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r = 2
+    ax.text(-0.15, 2.45, r"$M_F$", fontsize=26, ha="right", va="center", color=DARK)
+    ax.text(-0.15, 1.35, r"$M_{CR}$", fontsize=26, ha="right", va="center", color=DARK)
+    for k in range(5):
+        hot = k == r
+        for y, v in ((2.0, MF[k]), (0.9, MCR[k])):
+            ax.add_patch(FancyBboxPatch((k * 1.1, y), 0.95, 0.9, boxstyle="round,pad=0,rounding_size=0.08",
+                                        fc=VERM if hot else "#F2F2F2", ec="none"))
+            ax.text(k * 1.1 + 0.475, y + 0.45, M(f"{v:.2f}"), ha="center", va="center", fontsize=20,
+                    color="white" if hot else DARK)
+        ax.text(k * 1.1 + 0.475, 3.15, M(k + 1), ha="center", va="center", fontsize=20, color=GRAY)
+    ax.text(r * 1.1 + 0.475, 0.35, r"pick slot $r$", ha="center", va="center", fontsize=20, color=VERM)
+    xs = np.linspace(0, 1, 400)
+    for row, (name, c, pdf, val, smp) in enumerate([
+            ("F", MF[r], lambda x: 1 / (np.pi * 0.1 * (1 + ((x - MF[r]) / 0.1) ** 2)), "Cauchy", [0.58, 0.69, 0.95]),
+            ("CR", MCR[r], lambda x: np.exp(-0.5 * ((x - MCR[r]) / 0.1) ** 2) / (0.1 * np.sqrt(2 * np.pi)), "normal",
+             [0.83, 0.92, 0.97])]):
+        bx = fig.add_axes([0.52, 0.62 - row * 0.42, 0.44, 0.3])
+        bx.fill_between(xs, pdf(xs), color=VERM_SOFT, lw=0)
+        bx.plot(xs, pdf(xs), color=VERM, lw=2.4)
+        bx.axvline(c, color=VERM, lw=2, ls=(0, (4, 3)))
+        for v in smp:
+            bx.plot(v, 0, "o", ms=11, color=DARK, mec="white", mew=1.5, zorder=5, clip_on=False)
+        bx.set_xlim(0, 1); bx.set_ylim(0, None); bx.set_yticks([])
+        bx.set_xticks([0, 0.5, 1]); bx.set_xticklabels([M(0), M(0.5), M(1)], fontsize=20)
+        for sp in ("top", "right", "left"):
+            bx.spines[sp].set_visible(False)
+        bx.text(-0.04, 0.5, M(name), transform=bx.transAxes, ha="right", va="center", fontsize=26, color=DARK)
+        bx.text(0.02, 1.0, val, transform=bx.transAxes, ha="left", va="top", fontsize=20, color=GRAY)
+    fig.add_artist(FancyArrowPatch((0.425, 0.6), (0.49, 0.6), transform=fig.transFigure, arrowstyle="-|>",
+                                   mutation_scale=24, color=DARK, lw=2.6))
+    fig.text(0.5, 0.0, r"$F \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),\qquad CR \sim \mathcal{N}(M_{CR,r},\ 0.1)$",
+             ha="center", va="bottom", fontsize=28, color=DARK)
+    fig.savefig(OUT / "shade_draw.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

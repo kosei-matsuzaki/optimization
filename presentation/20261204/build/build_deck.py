@@ -983,6 +983,56 @@ def s_de_eq():
         math(s, e, pic.left + k * pw + pw // 2, y, size=T_SEC + 2, anchor="center")
 
 
+
+def s_shade_draw():
+    s = content("SHADE draws F and CR for each point from a memory",
+                "DE の性能は F と CR の値で大きく変わります。"
+                "SHADE は値を固定せず、過去にうまくいった値を H 個の記憶として持ちます。"
+                "点ごとに記憶の 1 つの席 r をランダムに選び、その値のまわりから F と CR を引きます。"
+                "F はコーシー分布から引くので、ときどき大きな値が出ます。"
+                "CR は正規分布から引きます。"
+                "こうして点ごとに違う設定を試せます。")
+    picture_centered(s, "shade_draw.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+    source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
+
+
+def s_cma_sample():
+    s = content("CMA-ES samples new points from a normal distribution",
+                "CMA-ES は正規分布を一つ持ちます。"
+                "中心が m、全体の大きさが σ、形が共分散 C です。"
+                "最初の C は単位行列なので分布は円です。"
+                "この分布から λ 個の点を生成して評価します。")
+    picture_centered(s, "cma_sample.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+
+
+def s_cma_mean():
+    s = content("The mean moves to a weighted average of the best points",
+                "評価した λ 点のうち良い μ 点を選びます。"
+                "良い順に大きな重み w_i をつけて平均を取り、それを新しい中心 m にします。"
+                "右の棒が重みで、1 位の点が最も強く中心を引き寄せます。"
+                "重みの合計は 1 です。")
+    picture_centered(s, "cma_mean.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+
+
+def s_cma_cov():
+    s = content("C stretches toward the steps that worked",
+                "良い点への中心からのステップ y_i を見ます。"
+                "このステップの向きに分布が伸びるよう、共分散 C を更新します。"
+                "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
+                "繰り返すと分布の形が谷の形に合っていきます。"
+                "図はわかりやすさのため学習率を大きくしています。")
+    picture_centered(s, "cma_cov.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+
+
+def s_cma_sigma():
+    s = content("The step size grows when steps keep the same direction",
+                "全体の大きさ σ は、中心が動いた道のりで調整します。"
+                "左のように何世代も同じ向きに進んでいるなら、歩幅が小さすぎるので σ を大きくします。"
+                "右のように行ったり来たりしているなら、歩幅が大きすぎるので σ を小さくします。"
+                "道のりは進化経路 p_σ として累積し、ランダムに動いたときの長さと比べます。")
+    picture_centered(s, "cma_sigma.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+    source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
+
 def s_de_run():
     s = content("Comparing the whole population, DE escapes the small dips",
                 "4 枚目で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
@@ -993,38 +1043,32 @@ def s_de_run():
     source(s, "Our run of DE with 30 points, F = 0.5, CR = 0.9.")
 
 def s_shade():
-    s = content("SHADE learns F and CR from the trials that improved",
-                "DE の性能は F と CR の値で大きく変わります。"
-                "SHADE は値を固定せず、各点ごとに記憶した値のまわりから F と CR を引きます。"
-                "改善した試行の F を、改善量で重みをつけて平均し、記憶を更新します。"
+    s = content("Values that improved update the memory",
+                "世代の終わりに記憶を更新します。"
+                "改善した試行で使った F だけを集め、改善量の大きさで重みをつけて平均します。"
                 "図の灰色は改善しなかった値、朱色は改善した値で、大きいほど改善量が大きい値です。"
-                "平均は二乗を使う Lehmer 平均なので、大きめの F に寄ります。"
-                "CR も同じ重みで、こちらは普通の重み付き平均で更新します。"
-                "F はコーシー分布、CR は正規分布から引きます。")
-    picture_centered(s, "shade_memory.png", SW // 2, BODY_T - I(0.05), h=I(2.5))
-    y = BODY_T + I(2.8)
-    cols = [(r"F \sim \mathrm{Cauchy}(M_F,\ 0.1)", r"CR \sim \mathcal{N}(M_{CR},\ 0.1)"),
-            (r"M_F \leftarrow \dfrac{\sum_k w_k F_k^2}{\sum_k w_k F_k}", r"M_{CR} \leftarrow \sum_k w_k\, CR_k")]
-    for c_, (top_, bot_) in enumerate(cols):
-        cx = SW // 2 + (c_ * 2 - 1) * I(2.9)
-        math(s, top_, cx, y + I(0.3), size=T_BODY + 2, anchor="center", cy=True)
-        math(s, bot_, cx, y + I(1.6), size=T_BODY + 2, anchor="center", cy=True)
-    math(s, r"w_k \propto \Delta f_k", SW // 2, y + I(0.95), size=T_SEC + 2, color=MUTED, anchor="center", cy=True)
+                "F には二乗を使う Lehmer 平均を使うので、大きめの値に寄ります。"
+                "CR は同じ重みの普通の平均です。"
+                "新しい値は記憶の次の席に書き込みます。")
+    picture_centered(s, "shade_memory.png", SW // 2, BODY_T - I(0.05), h=I(2.6))
+    y = BODY_T + I(3.35)
+    math(s, r"M_F \leftarrow \dfrac{\sum_k w_k F_k^2}{\sum_k w_k F_k}", SW // 2 - I(3.0), y,
+         size=T_BODY + 4, anchor="center", cy=True)
+    math(s, r"M_{CR} \leftarrow \sum_k w_k\, CR_k", SW // 2 + I(1.1), y, size=T_BODY + 4, anchor="center", cy=True)
+    math(s, r"w_k \propto \Delta f_k", SW // 2 + I(4.3), y, size=T_BODY + 2, color=MUTED, anchor="center", cy=True)
     source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
-
 
 def s_cma_flow():
     s = content("CMA-ES samples from a distribution and reshapes it",
                 "CMA-ES の 1 世代の流れです。"
                 "正規分布から λ 個の点を生成して評価し、良い μ 個を選びます。"
                 "その良い点に合わせて、分布の中心、広がり、形を更新します。"
-                "これを繰り返すと、分布が谷の形に合わせて伸びていきます。")
+                "これを繰り返すと、分布が谷の形に合わせて伸びていきます。"
+                "次の 4 枚で、生成、平均、形、大きさの更新を一つずつ見ます。")
     flow(s, ["sample\nλ points", "evaluate", "keep the\nbest μ", "update\nmean, step, shape"], BODY_T + I(1.45),
          loop_label="every generation",
          icons=["flow_cma_sample.png", "flow_cma_eval.png", "flow_cma_best.png", "flow_cma_update.png"],
          fills=[(TINT_ES, BLUE), (TINT, INK), (TINT, INK), (TINT_ES, BLUE)])
-    math(s, r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)", SW // 2, BODY_T + I(4.0),
-         size=T_BODY + 4, anchor="center")
     source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
 
 
@@ -1115,8 +1159,8 @@ def s_spacma_run():
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
 s_examples(); s_problem(); s_hard(); s_purpose()
-s_ea(); s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade(); s_lpsr_gif()
-s_cma_flow(); s_cma_eq(); s_cma_gif(); s_dependence()
+s_ea(); s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
+s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif(); s_dependence()
 s_loop(); s_early(); s_aos(); s_aos_eq()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_rules()
 s_ea4eig(); s_biedrzycki()
