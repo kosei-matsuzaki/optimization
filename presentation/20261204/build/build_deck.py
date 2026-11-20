@@ -828,19 +828,13 @@ def s_ea():
     sec("Building blocks")
     s = content("Evolutionary algorithms improve a population of points",
                 "ここからは組合せの部品になる手法の仕組みです。まず進化計算の基本です。"
-                "点の集まりである集団を持ち、良い点をもとに新しい点を作り、評価して良い方を残します。"
-                "これを繰り返すと集団が良い谷に集まります。"
-                "図は DE の実際の動きで、世代 0、4、12 の集団です。"
-                "新しい点の作り方が手法ごとに違い、次のスライドで代表的な二つを見ます。")
-    pic = picture_centered(s, "ea_strip.png", SW // 2, BODY_T - I(0.05), h=I(3.75))
-    steps = ["make points from good ones", "evaluate them", "keep the better ones"]
-    pw = pic.width / 3; gap = I(0.15); y = I(5.7)
-    for k, t_ in enumerate(steps):
-        x = pic.left + int(k * pw) + gap // 2
-        node(s, x, y, int(pw) - gap, I(0.6), t_, fill=TINT, size=T_SEC, bold=False)
+                "上の 3 枚が 1 世代です。"
+                "今の点の集まり、つまり集団のうち、良い半分の点のまわりに新しい点を作ります。"
+                "新しい点も評価し、古い点と合わせて良い 16 点を残します。"
+                "下の段のように、これを繰り返すと集団が良い谷に集まります。"
+                "新しい点の作り方が手法ごとに違い、次から代表的な DE と CMA-ES を見ます。")
+    picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), h=I(5.0))
 
-
-# ── step-by-step method slides ────────────────────────────────────────────
 def s_early():
     s = content("The first methods fixed the split or followed success",
                 "初期の手法は二種類です。"
@@ -932,22 +926,13 @@ def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
 
 def s_de_flow():
     s = content("DE builds each new point from the population itself",
-                "DE の 1 世代の流れです。"
-                "集団の各点について、他の 3 点から差を使って変異点を作ります。"
-                "変異点と元の点の座標を混ぜて試行点を作り、評価して元の点より良ければ置き換えます。"
-                "これを全員について行い、予算が尽きるまで世代を繰り返します。"
-                "設定は差の倍率 F と、座標を変異点から取る割合 CR の二つだけです。")
-    flow(s, ["population\nof N points", "mutate", "cross over", "select"], BODY_T + I(1.45),
-         loop_label="for every point, every generation",
-         icons=["flow_de_pop.png", "flow_de_mut.png", "flow_de_cx.png", "flow_de_sel.png"],
-         fills=[(TINT, INK), (TINT_DE, VERM), (TINT_DE, VERM), (TINT_DE, VERM)])
-    for k, (sym, t_) in enumerate([("F", "scales the difference"),
-                                   ("CR", "share of coordinates taken from the mutant")]):
-        y = BODY_T + I(3.85) + k * I(0.55)
-        math(s, sym, I(4.6), y + I(0.2), size=T_BODY + 4, color=VERM, anchor="right", cy=True)
-        text(s, I(4.85), y, I(6.5), I(0.45), t_, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+                "DE は集団から直接新しい点を作ります。"
+                "今の点 x_i について、集団からランダムに 3 点を選び、2 点の差に F を掛けて残りの 1 点に足し、変異点 v を作ります。"
+                "次に v と x_i の座標を混ぜて試行点 u を作ります。v から取る座標の割合が CR です。"
+                "u と x_i を比べ、良い方を i 番目の席に戻します。"
+                "これを全員について行い、次の世代に進みます。")
+    picture_centered(s, "de_flow.png", SW // 2, BODY_T - I(0.05), w=CW)
     source(s, "Storn & Price, J. Glob. Optim. 11(4), 1997.")
-
 
 def s_de_eq():
     s = content("Three short formulas make one DE step",

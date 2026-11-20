@@ -1131,3 +1131,119 @@ def flow_icons():
     fig, ax = base(); ell(ax, 1.4, 0.8, 28, col=BLUE_SOFT, ls="--")
     ax.add_patch(El((1.1, 0.68), 1.45, 0.34, angle=28, fill=False, ec=BLUE, lw=2.8, zorder=7))
     _save_icon(fig, "flow_cma_update")
+
+
+def ea_cycle():
+    """Slide 6: a plain evolutionary algorithm. The better half of 16 points each make two new points
+    nearby, and the best 16 of all are kept. One generation in three panels, then g = 0, 4, 12."""
+    f = _Trend()
+    rng = np.random.default_rng(7)
+    n, lim, sig = 16, 4.0, 0.7
+    P = rng.uniform(-3.6, 3.6, (n, 2)); fit = np.array([f(p) for p in P])
+    snaps = {0: P.copy()}
+
+    def step(P, fit, sig):
+        order = np.argsort(fit); par = P[order[: n // 2]]
+        kids = np.clip(np.repeat(par, 2, 0) + sig * rng.standard_normal((n, 2)), -lim, lim)
+        kf = np.array([f(k) for k in kids])
+        allP, allf = np.vstack([P, kids]), np.r_[fit, kf]
+        keep = np.argsort(allf)[:n]
+        return par, kids, allP, keep, allP[keep], allf[keep]
+    par, kids, allP, keep, P1, f1 = step(P, fit, sig)
+    show = (P.copy(), par, kids, allP, keep, P1)
+    P, fit = P1, f1
+    for g in range(2, 13):
+        _, _, _, _, P, fit = step(P, fit, sig * 0.85 ** g)
+        if g in (4, 12):
+            snaps[g] = P.copy()
+    P0, par, kids, allP, keep, P1 = show
+    fig = plt.figure(figsize=(12.8, 6.6))
+    W, gap = 0.29, 0.065
+    lefts = [0.0, W + gap, 2 * (W + gap)]
+    titles = ["1  current points", "2  new points near good ones", "3  keep the best"]
+    for k in range(3):
+        ax = fig.add_axes([lefts[k], 0.36, W, 0.56])
+        landscape(ax, f, lim, n_levels=10, log=False)
+        ax.set_title(titles[k], fontsize=24, color=DARK, pad=8)
+        if k == 0:
+            points(ax, P0, VERM, s=95, z=8)
+        elif k == 1:
+            rest = np.array([p for p in P0 if not any(np.allclose(p, q) for q in par)])
+            ax.scatter(rest[:, 0], rest[:, 1], s=60, color="white", alpha=0.55, lw=0, zorder=6)
+            points(ax, par, VERM, s=95, z=8)
+            for p_, c_ in zip(np.repeat(par, 2, 0), kids):
+                ax.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=1.6, zorder=6)
+            ax.scatter(kids[:, 0], kids[:, 1], s=90, facecolors="white", edgecolors=VERM, linewidths=2.4, zorder=8)
+        else:
+            lost = np.delete(allP, keep, 0)
+            ax.scatter(lost[:, 0], lost[:, 1], s=60, color="white", alpha=0.55, lw=0, zorder=6)
+            points(ax, P1, VERM, s=95, z=8)
+        if k < 2:
+            x0 = lefts[k] + W
+            fig.add_artist(FancyArrowPatch((x0 + 0.008, 0.64), (x0 + gap - 0.008, 0.64), transform=fig.transFigure,
+                                           arrowstyle="-|>", mutation_scale=26, color=DARK, lw=2.8))
+    sw, h, y0 = 0.125, 0.22, 0.06
+    xs = [0.30, 0.30 + sw + 0.075, 0.30 + 2 * (sw + 0.075)]
+    fig.text(0.28, y0 + h / 2, "repeat", ha="right", va="center", fontsize=22, color=GRAY, fontweight="bold")
+    for k, (g, X) in enumerate(snaps.items()):
+        ax = fig.add_axes([xs[k], y0, sw, h])
+        landscape(ax, f, lim, n_levels=8, log=False, star=False)
+        points(ax, X, VERM, s=22, z=8)
+        fig.text(xs[k] + sw / 2, y0 - 0.012, M(f"g = {g}"), ha="center", va="top", fontsize=20, color=DARK)
+        if k < 2:
+            fig.add_artist(FancyArrowPatch((xs[k] + sw + 0.012, y0 + h / 2), (xs[k + 1] - 0.012, y0 + h / 2),
+                                           transform=fig.transFigure, arrowstyle="-|>", mutation_scale=22,
+                                           color=GRAY, lw=2.4))
+    fig.savefig(OUT / "ea_cycle.png", transparent=True)
+    plt.close(fig)
+
+def de_flow():
+    """Slide 7: DE as data flow. The population is a row of slots; three random picks feed mutate,
+    x_i feeds cross over and select, and the better of u and x_i goes back into slot i."""
+    from matplotlib.patches import FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(12.6, 5.4))
+    fig.subplots_adjust(0, 0, 1, 1)
+    ax.set_xlim(-0.3, 12.6); ax.set_ylim(0.75, 6.15); ax.axis("off")
+    TINT_DE_ = "#FBEEE5"
+    xs_ = {k: 1.45 + (k - 1) * 1.17 for k in range(1, 9)}
+    role = {2: "r1", 3: "r2", 4: "r3", 6: "i"}
+    ax.add_patch(FancyBboxPatch((0.9, 4.45), 9.3, 1.0, boxstyle="round,pad=0,rounding_size=0.15",
+                                fc="#F2F2F2", ec="none"))
+    ax.text(0.75, 4.95, "population", ha="right", va="center", fontsize=22, color=DARK, fontweight="bold")
+    for k, x in xs_.items():
+        r = role.get(k)
+        fc = DARK if r == "i" else (VERM if r else VERM_SOFT)
+        ax.plot(x, 5.08, "o", ms=22, color=fc, mec="white", mew=2, zorder=6)
+        ax.text(x, 4.68, M(f"x_{{{r}}}" if r else f"x_{k}"), ha="center", va="center", fontsize=22,
+                color=DARK if r else GRAY)
+
+    def box(cx, w, t):
+        ax.add_patch(FancyBboxPatch((cx - w / 2, 2.35), w, 0.95, boxstyle="round,pad=0,rounding_size=0.15",
+                                    fc=TINT_DE_, ec="none", zorder=3))
+        ax.text(cx, 2.82, t, ha="center", va="center", fontsize=24, color=VERM, fontweight="bold", zorder=4)
+    cm, cc, cs = xs_[3], xs_[6], 11.1
+    box(cm, 3.1, "mutate"); box(cc, 2.4, "cross over"); box(cs, 2.2, "select")
+    kw = dict(arrowstyle="-|>", mutation_scale=20, lw=2.4, zorder=5)
+    for k in (2, 3, 4):
+        ax.add_patch(FancyArrowPatch((xs_[k], 4.4), (xs_[k], 3.33), color=VERM, **kw))
+    ax.add_patch(FancyArrowPatch((cc, 4.4), (cc, 3.33), color=DARK, **kw))
+    ax.add_patch(FancyArrowPatch((cc + 0.25, 4.4), (cs - 0.4, 3.33), color=DARK, ls=(0, (4, 3)), **kw))
+    ax.add_patch(FancyArrowPatch((cm + 1.55, 2.82), (cc - 1.2, 2.82), color=DARK, **kw))
+    ax.text((cm + 1.55 + cc - 1.2) / 2, 2.95, M("v"), ha="center", va="bottom", fontsize=26, color=VERM)
+    ax.add_patch(FancyArrowPatch((cc + 1.2, 2.82), (cs - 1.1, 2.82), color=DARK, **kw))
+    ax.text((cc + 1.2 + cs - 1.1) / 2, 2.95, M("u"), ha="center", va="bottom", fontsize=26, color=VERM)
+    # the winner goes back into slot i, around the outside
+    yt = 5.8
+    ax.plot([cs + 1.1, 12.45, 12.45, cc], [2.82, 2.82, yt, yt], color=DARK, lw=2.4, solid_joinstyle="round")
+    ax.add_patch(FancyArrowPatch((cc, yt), (cc, 5.35), color=DARK, **kw))
+    ax.text((cc + 12.45) / 2, yt + 0.08, "the better goes back to slot " + M("i"), ha="center", va="bottom",
+            fontsize=20, color=GRAY)
+    # parameters where they act
+    ax.text(cm, 2.2, M("F") + "  scales the difference", ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cc, 2.2, M("CR") + "  share of coordinates\nfrom " + M("v"), ha="center", va="top", fontsize=20,
+            color=DARK, linespacing=1.3)
+    ax.text(cs, 2.2, "keep if " + M(r"f(u) \leq f(x_i)"), ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(0.9, 1.05, "repeat for every " + M("i") + ", then the next generation", ha="left", va="center",
+            fontsize=20, color=GRAY)
+    fig.savefig(OUT / "de_flow.png", transparent=True)
+    plt.close(fig)
