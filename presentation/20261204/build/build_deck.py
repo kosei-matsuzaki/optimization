@@ -828,12 +828,13 @@ def s_ea():
     sec("Building blocks")
     s = content("Evolutionary algorithms improve a population of points",
                 "ここからは組合せの部品になる手法の仕組みです。まず進化計算の基本です。"
-                "上の 3 枚が 1 世代です。"
-                "今の点の集まり、つまり集団のうち、良い半分の点のまわりに新しい点を作ります。"
-                "新しい点も評価し、古い点と合わせて良い 16 点を残します。"
+                "上の段が 1 世代です。"
+                "今の点の集まり、つまり集団から、値の良い半分を選びます。塗りつぶした点がそれです。"
+                "その点のまわりに新しい点を試します。"
+                "新しい点も評価し、古い点と合わせて良い 10 点を残します。"
                 "下の段のように、これを繰り返すと集団が良い谷に集まります。"
                 "新しい点の作り方が手法ごとに違い、次から代表的な DE と CMA-ES を見ます。")
-    picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), h=I(5.0))
+    picture_centered(s, "ea_cycle.png", SW // 2 - I(0.4), BODY_T - I(0.15), h=I(5.2))
 
 def s_early():
     s = content("The first methods fixed the split or followed success",

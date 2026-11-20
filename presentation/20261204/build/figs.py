@@ -1134,70 +1134,67 @@ def flow_icons():
 
 
 def ea_cycle():
-    """Slide 6: a plain evolutionary algorithm. The better half of 16 points each make two new points
-    nearby, and the best 16 of all are kept. One generation in three panels, then g = 0, 4, 12."""
+    """Slide 6: a plain evolutionary algorithm on a 2 x 3 grid of equal panels.
+    Row 1 is one generation: the best half of 10 points each make two new points nearby, and the best
+    10 of all are kept. Row 2 repeats it: the population at g = 0, 4 and 12."""
     f = _Trend()
-    rng = np.random.default_rng(7)
-    n, lim, sig = 16, 4.0, 0.7
-    P = rng.uniform(-3.2, 3.2, (n, 2)); fit = np.array([f(p) for p in P])
+    rng = np.random.default_rng(11)
+    n, lim, sig = 10, 4.0, 0.75
+    P = rng.uniform(-3.0, 3.0, (n, 2)); fit = np.array([f(p) for p in P])
     snaps = {0: P.copy()}
 
     def step(P, fit, sig):
-        order = np.argsort(fit); par = P[order[: n // 2]]
-        kids = np.clip(np.repeat(par, 2, 0) + sig * rng.standard_normal((n, 2)), -lim + 0.35, lim - 0.35)
+        order = np.argsort(fit); par = P[order[: n // 2]]; rest = P[order[n // 2:]]
+        kids = np.clip(np.repeat(par, 2, 0) + sig * rng.standard_normal((n, 2)), -lim + 0.4, lim - 0.4)
         kf = np.array([f(k) for k in kids])
         allP, allf = np.vstack([P, kids]), np.r_[fit, kf]
         keep = np.argsort(allf)[:n]
-        return par, kids, allP, keep, allP[keep], allf[keep]
-    par, kids, allP, keep, P1, f1 = step(P, fit, sig)
-    show = (P.copy(), par, kids, allP, keep, P1)
-    P, fit = P1, f1
+        return par, rest, kids, allP, keep, allP[keep], allf[keep]
+    par, rest, kids, allP, keep, P1, f1 = step(P, fit, sig)
+    P0 = P.copy(); P, fit = P1, f1
     for g in range(2, 13):
-        _, _, _, _, P, fit = step(P, fit, sig * 0.85 ** g)
+        *_, P, fit = step(P, fit, sig * 0.85 ** g)
         if g in (4, 12):
             snaps[g] = P.copy()
-    P0, par, kids, allP, keep, P1 = show
-    fig = plt.figure(figsize=(12.8, 6.6))
-    W, gap = 0.29, 0.065
-    lefts = [0.0, W + gap, 2 * (W + gap)]
-    titles = ["1  current points", "2  new points near good ones", "3  keep the best"]
-    for k in range(3):
-        ax = fig.add_axes([lefts[k], 0.36, W, 0.56])
-        landscape(ax, f, lim, n_levels=10, log=False)
-        ax.set_title(titles[k], fontsize=24, color=DARK, pad=8)
-        if k == 0:
-            points(ax, P0, VERM, s=95, z=8)
-        elif k == 1:
-            rest = np.array([p for p in P0 if not any(np.allclose(p, q) for q in par)])
-            ax.scatter(rest[:, 0], rest[:, 1], s=60, color="white", alpha=0.55, lw=0, zorder=6)
-            points(ax, par, VERM, s=95, z=8)
-            for p_, c_ in zip(np.repeat(par, 2, 0), kids):
-                ax.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=1.6, zorder=6)
-            ax.scatter(kids[:, 0], kids[:, 1], s=90, facecolors="white", edgecolors=VERM, linewidths=2.4, zorder=8)
-        else:
-            lost = np.delete(allP, keep, 0)
-            ax.scatter(lost[:, 0], lost[:, 1], s=60, color="white", alpha=0.55, lw=0, zorder=6)
-            new_kept = keep >= n                    # survivors that were new points this generation
-            points(ax, allP[keep][~new_kept], VERM, s=95, z=8)
-            ax.scatter(*allP[keep][new_kept].T, s=95, color=VERM, edgecolors="white", linewidths=1.3, zorder=8)
-            ax.scatter(*allP[keep][new_kept].T, s=22, color="white", lw=0, zorder=9)
-        if k < 2:
-            x0 = lefts[k] + W
-            fig.add_artist(FancyArrowPatch((x0 + 0.008, 0.64), (x0 + gap - 0.008, 0.64), transform=fig.transFigure,
-                                           arrowstyle="-|>", mutation_scale=26, color=DARK, lw=2.8))
-    sw, h, y0 = 0.125, 0.22, 0.06
-    xs = [0.30, 0.30 + sw + 0.075, 0.30 + 2 * (sw + 0.075)]
-    fig.text(0.28, y0 + h / 2, "repeat", ha="right", va="center", fontsize=22, color=GRAY, fontweight="bold")
-    for k, (g, X) in enumerate(snaps.items()):
-        ax = fig.add_axes([xs[k], y0, sw, h])
-        landscape(ax, f, lim, n_levels=8, log=False, star=False)
-        points(ax, X, VERM, s=22, z=8)
-        fig.text(xs[k] + sw / 2, y0 - 0.012, M(f"g = {g}"), ha="center", va="top", fontsize=20, color=DARK)
-        if k < 2:
-            fig.add_artist(FancyArrowPatch((xs[k] + sw + 0.012, y0 + h / 2), (xs[k + 1] - 0.012, y0 + h / 2),
-                                           transform=fig.transFigure, arrowstyle="-|>", mutation_scale=22,
-                                           color=GRAY, lw=2.4))
-    fig.savefig(OUT / "ea_cycle.png", transparent=True)
+    from matplotlib.patches import FancyArrowPatch as FAP
+    # laid out in inches at the size it is shown on the slide, so text stays >= 20 pt
+    FW, FH = 9.6, 5.2
+    lab, pw, gap, th = 1.75, 2.05, 0.6, 0.42
+    fig = plt.figure(figsize=(FW, FH))
+    xs = [(lab + k * (pw + gap)) / FW for k in range(3)]
+    rows = [(FH - th - pw) / FH, 0.0]
+    ph, pwf = pw / FH, pw / FW
+    titles = [["1  better half", "2  try nearby", "3  keep the best"],
+              [M("g = 0"), M("g = 4"), M("g = 12")]]
+    for r, y in enumerate(rows):
+        for k in range(3):
+            ax = fig.add_axes([xs[k], y, pwf, ph])
+            landscape(ax, f, lim, n_levels=10, log=False)
+            ax.set_title(titles[r][k], fontsize=20, color=DARK, pad=5)
+            if r == 1:
+                points(ax, list(snaps.values())[k], VERM, s=70, z=8)
+            elif k == 0:
+                points(ax, par, VERM, s=110, z=8)
+                ax.scatter(*rest.T, s=90, facecolors="none", edgecolors="white", linewidths=2, zorder=8)
+            elif k == 1:
+                points(ax, par, VERM, s=110, z=8)
+                ax.scatter(*rest.T, s=60, color="white", alpha=0.5, lw=0, zorder=6)
+                for p_, c_ in zip(np.repeat(par, 2, 0), kids):
+                    ax.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=2, zorder=6)
+                ax.scatter(*kids.T, s=100, facecolors="white", edgecolors=VERM, linewidths=2.6, zorder=8)
+            else:
+                lost = np.delete(allP, keep, 0)
+                ax.scatter(*lost.T, s=60, color="white", alpha=0.5, lw=0, zorder=6)
+                points(ax, P1, VERM, s=110, z=8)
+            if k < 2:
+                x0 = xs[k] + pwf
+                fig.add_artist(FAP((x0 + 0.012, y + ph / 2), (xs[k + 1] - 0.012, y + ph / 2), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=24, color=DARK if r == 0 else GRAY, lw=2.6))
+    fig.text(xs[0] - 0.02, rows[0] + ph / 2, "one\ngeneration", ha="right", va="center", fontsize=20,
+             color=DARK, fontweight="bold", linespacing=1.2)
+    fig.text(xs[0] - 0.02, rows[1] + ph / 2, "repeat", ha="right", va="center", fontsize=20, color=GRAY,
+             fontweight="bold")
+    fig.savefig(OUT / "ea_cycle.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
 def de_flow():
