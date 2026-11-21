@@ -447,6 +447,7 @@ def biedrzycki_bars():
         ax.text(-4_000, i, lab, va="center", ha="right", fontsize=22,
                 color=VERM if i == 0 else DARK, fontweight="bold" if i < 2 else "normal")
     ax.invert_yaxis(); ax.set_xlim(0, 260_000); ax.axis("off")
+    ax.text(0, -0.75, "CEC 2022 score, higher is better", fontsize=20, color=GRAY, ha="left", va="bottom")
     fig.savefig(OUT / "biedrzycki.png")
     plt.close(fig)
 
@@ -492,7 +493,8 @@ def aos_rules():
     n = np.array([40, 15, 3]); C = 0.35
     bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
     cols = ["#3D3D3D", "#8A8A8A", "#C4C4C4"]
-    fig, axes = plt.subplots(1, 4, figsize=(13, 4.3), gridspec_kw=dict(wspace=0.35))
+    fig, axes = plt.subplots(1, 4, figsize=(13, 4.6), gridspec_kw=dict(wspace=0.45))
+    fig.subplots_adjust(bottom=0.2)
     titles = ["credit", "probability\nmatching", "adaptive\npursuit", "UCB bandit"]
     data = [q, pm, ap, None]
     for ax, t, d in zip(axes, titles, data):
@@ -513,8 +515,16 @@ def aos_rules():
             ax.set_ylim(0, 1.15)
         ax.set_xticks(x); ax.set_xticklabels(["A", "B", "C"], fontsize=20)
         ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
-    axes[3].text(1.0, -0.2, "hatched part\nis a bonus", ha="center", va="top", fontsize=19, color=GRAY,
-                 transform=axes[3].get_xaxis_transform())
+    axes[0].text(1.0, -0.2, "input", ha="center", va="top", fontsize=20, color=GRAY,
+                 transform=axes[0].get_xaxis_transform())
+    l, r = axes[1].get_position().x0, axes[3].get_position().x1
+    fig.text((l + r) / 2, 0.0, "output: share of the next points", ha="center", va="bottom", fontsize=20,
+             color=GRAY)
+    x0 = axes[0].get_position().x1; x1 = axes[1].get_position().x0
+    fig.add_artist(FancyArrowPatch((x0 + 0.005, 0.45), (x1 - 0.005, 0.45), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=26, color=DARK, lw=2.8))
+    axes[3].annotate("bonus", xy=(0.85, q[1] + bonus[1] * 0.6), xytext=(-0.45, 0.95), fontsize=20, color=GRAY,
+                     ha="left", arrowprops=dict(arrowstyle="-", color=GRAY, lw=1.2))
     fig.savefig(OUT / "aos_rules.png")
     plt.close(fig)
 

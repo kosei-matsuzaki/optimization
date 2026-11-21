@@ -430,11 +430,11 @@ def s_aos_eq():
                 "確率一致は、信用の割合に下限 p_min を足した取り分にします。"
                 "adaptive pursuit は、いま最良の演算子 a* の確率を上限 p_max に向けて β ずつ近づけ、他は下限に近づけます。"
                 "UCB は、平均の信用に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。")
-    rows = [("probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\dfrac{q_k}{\sum_j q_j}",
+    rows = [("probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}",
              "share follows credit"),
             ("adaptive\npursuit", r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
              "most to the current best"),
-            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \sum_j n_j}{n_k}}",
+            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
              "bonus for rarely used ones")]
     top, rh = BODY_T + I(0.1), I(1.35)
     for r_, (nm, e, what) in enumerate(rows):
@@ -453,27 +453,45 @@ def s_rules():
                 "EBOwithCMAR は良さと広がりで部分集団を採点します。"
                 "IMODE は改善率に比例して配り、EA4eig は成功回数でルーレットを回します。"
                 "どれも取り分に下限を置き、どの部品にも評価を残しています。")
-    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", "L-SHADE + CMA-ES", "per point by each part's improvement"),
-            ("EBOwithCMAR", "CEC 2017, 1st", "DE-like + CMA-ES", "quality + spread, every ~50 generations"),
-            ("IMODE", "CEC 2020, 1st", "3 DE operators", "by improvement, every generation"),
-            ("EA4eig", "CEC 2022, 1st*", "4 algorithms", "one algorithm per generation")]
-    cw = [I(2.75), I(1.7), I(2.7), CW - I(7.15)]
-    top = BODY_T - I(0.05)
-    for k, cells in enumerate([("algorithm", "result", "parts", "how the shares are set")] + rows):
-        h = I(0.64); y = top + k * h
+    D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
+    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", [("L-SHADE", D_), ("CMA-ES", E_)], "per point, by improvement"),
+            ("EBOwithCMAR", "CEC 2017, 1st", [("DE-like", D_), ("CMA-ES", E_)], "by quality and spread"),
+            ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "by improvement"),
+            ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
+             "roulette by successes")]
+    cw = [I(2.6), I(1.55), I(4.55), CW - I(8.7)]
+    top = BODY_T - I(0.05); h = I(0.7)
+    for k, (nm, res, parts, how) in enumerate([("algorithm", "result", None, "how the shares are set")] + rows):
+        y = top + k * h; hdr = k == 0
         if k % 2 == 1:
             box(s, MX, y, CW, h, fill=TINT)
         x = MX
-        for ci, (val, w) in enumerate(zip(cells, cw)):
-            hdr = k == 0
-            text(s, x + I(0.25), y, w - I(0.3), h, val, size=14 if ci == 1 else T_SEC,
-                 bold=hdr or ci == 0, color=MUTED if hdr or ci == 1 else INK, anchor=MSO_ANCHOR.MIDDLE)
-            x += w
-    text(s, MX, I(5.5), I(2.4), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    eq(s, "eq_imode", I(5.4), I(5.8))
-    callout(s, I(9.0), I(5.3), SW - MX - I(9.0), I(0.95),
-            [R("       each operator's gain")], tip=(I(8.0), I(5.8)))
-    math(s, "q_k", I(9.2), I(5.77), size=T_SEC + 2, cy=True)
+        text(s, x + I(0.25), y, cw[0] - I(0.3), h, nm, size=T_SEC, bold=True, color=MUTED if hdr else INK,
+             anchor=MSO_ANCHOR.MIDDLE)
+        x += cw[0]
+        text(s, x + I(0.1), y, cw[1], h, res, size=14 if not hdr else T_SEC, bold=hdr, color=MUTED,
+             anchor=MSO_ANCHOR.MIDDLE)
+        x += cw[1]
+        if hdr:
+            text(s, x + I(0.1), y, cw[2], h, "parts", size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        else:
+            cx = x + I(0.1)
+            for t_, (fill, col) in parts:
+                cwid = I(0.4) + I(0.12) * len(t_)
+                box(s, cx, y + I(0.14), cwid, h - I(0.28), fill=fill if k % 2 == 0 else WHITE)
+                tb = text(s, cx, y + I(0.14), cwid, h - I(0.28), t_, size=16, bold=True, color=col,
+                          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+                tb.text_frame.word_wrap = False
+                cx += cwid + I(0.08)
+        x += cw[2]
+        text(s, x + I(0.1), y, cw[3] - I(0.1), h, how, size=T_SEC, bold=hdr, color=MUTED if hdr else INK,
+             anchor=MSO_ANCHOR.MIDDLE)
+    y = top + 5 * h + I(0.45)
+    text(s, MX, y, I(2.2), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    pic = math(s, r"p_k = \min\left(0.9,\ \max\left(0.1,\ q_k \,/\, \Sigma_j\, q_j\right)\right)",
+               MX + I(2.3), y + I(0.3), size=T_BODY + 2, cy=True)
+    math(s, r"q_k\ \ \mathrm{mean\ gain\ of\ operator}\ k", pic.left + pic.width + I(0.6), y + I(0.3),
+         size=T_SEC + 2, color=MUTED, cy=True)
     source(s, "* 2nd after a bug fix, Biedrzycki 2026.")
 
 
@@ -496,14 +514,14 @@ def s_biedrzycki():
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
-    picture_centered(s, "biedrzycki.png", (MX + I(8.6)) // 2, BODY_T - I(0.05), w=I(7.6))
-    x = I(8.9)
-    text(s, x, BODY_T - I(0.05), SW - MX - x, I(4.0), [
-        [R("Drops to 2nd after a fix")],
-        [R("IDEbd alone wins")],
-        [R("Key settings untuned")],
-        [R("2024 winner is one DE")],
-    ], gap=26)
+    picture_centered(s, "biedrzycki.png", (MX + I(7.8)) // 2, BODY_T + I(0.6), w=I(7.0))
+    x = I(8.3); w = SW - MX - x; h = I(0.82)
+    for k, (t_, col) in enumerate([("bug fix: EA4eig drops to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
+                                    ("key settings were never tuned", INK), ("2024 winner is a single DE", INK)]):
+        y = BODY_T - I(0.05) + k * (h + I(0.18))
+        box(s, x, y, w, h, fill=TINT)
+        text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
     source(s, "Biedrzycki, Evol. Comput. 34(2), 2026.")
 
 
@@ -860,27 +878,23 @@ def s_early():
                 "下の段は成功した演算子に多く配る手法です。SaDE は成功率に比例した確率で選び、"
                 "AMALGAM-SO は生き残った点の数で、MOS は改善量で取り分を動かします。"
                 "どれも 2009 年から 2018 年の手法で、後の競技会の手法の土台です。")
-    rows = [("fixed", [("CoDE  2011", "icon_code.png", "3 operators, keep the best"),
-                       ("PAP  2010", "icon_pap.png", "own population and budget"),
-                       ("HSES  2018", "icon_hses.png", "stages in a fixed order")]),
-            ("follow\nsuccess", [("SaDE  2009", "icon_sade.png", "pick by success rate"),
-                                 ("AMALGAM-SO  2009", "icon_amalgam.png", "share by survivors"),
-                                 ("MOS  2010", "icon_mos.png", "share by improvement")])]
-    lab_w = I(1.2); gap = I(0.2)
-    w = (CW - lab_w - 2 * gap) / 3; h = I(1.8)
+    rows = [("Fixed split", [("CoDE", "2011", "icon_code.png", "3 operators, keep the best"),
+                             ("PAP", "2010", "icon_pap.png", "own population and budget"),
+                             ("HSES", "2018", "icon_hses.png", "stages in a fixed order")]),
+            ("Follow success", [("SaDE", "2009", "icon_sade.png", "pick by success rate"),
+                                ("AMALGAM-SO", "2009", "icon_amalgam.png", "share by survivors"),
+                                ("MOS", "2010", "icon_mos.png", "share by improvement")])]
+    gap = I(0.3); w = (CW - 2 * gap) / 3; h = I(1.95); hh = I(0.42)
     for r_, (lab, items) in enumerate(rows):
-        y = BODY_T - I(0.05) + r_ * (h + I(0.25))
-        text(s, MX, y, lab_w, h, lab, size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        for k, (nm, icon, what) in enumerate(items):
-            x = MX + lab_w + k * (w + gap)
-            box(s, x, y, w, h, fill=TINT)
-            ib_w, ib_h = I(0.9), I(0.75)
-            pic = picture_fit(s, icon, x + I(0.2), y, ib_w, ib_h)
-            pic.top = y + (h - pic.height) // 2
-            name, year = nm.split("  ")
-            text(s, x + I(0.2) + ib_w + I(0.2), y, w - ib_w - I(0.6), h, [[B(name, size=T_SEC)],
-                 {"runs": [R(year, MUTED, size=T_SEC)], "gap": 0},
-                 {"runs": [R(what, size=T_SEC)], "gap": 4}], anchor=MSO_ANCHOR.MIDDLE)
+        y = BODY_T - I(0.05) + r_ * (hh + h + I(0.2))
+        text(s, MX, y, CW, hh, lab, size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        for k, (nm, yr, icon, what) in enumerate(items):
+            x = MX + k * (w + gap); yc = y + hh
+            box(s, x, yc, w, h, fill=TINT)
+            picture_fit(s, icon, x + I(0.3), yc + I(0.15), w - I(0.6), I(0.85))
+            text(s, x + I(0.2), yc + I(1.08), w - I(0.4), I(0.4), [[B(nm), R("  " + yr, MUTED, size=T_SEC)]],
+                 align=PP_ALIGN.CENTER)
+            text(s, x + I(0.2), yc + I(1.48), w - I(0.4), I(0.4), what, size=T_SEC, align=PP_ALIGN.CENTER)
 
 
 def s_imode():
