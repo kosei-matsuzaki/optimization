@@ -820,7 +820,7 @@ def s_examples():
 
 
 def s_hard():
-    s = content("Trying nearby points gets stuck or crawls",
+    s = content("Searching nearby gets trapped in dips or stalls",
                 "勾配がないとき、まず思いつくのは、今の点の近くを試して良ければ移るという方法です。"
                 "左の小さな谷がたくさんある地形では、近くのくぼみに入ると周りはすべて悪いので、そこから出られません。"
                 "右の細長く傾いた谷では、良くなる向きが谷の向きとずれているので、左右に振れながら少しずつしか進めません。"
@@ -866,9 +866,9 @@ def s_ea():
                 "今の点の集まり、つまり集団から、値の良い半分を選びます。塗りつぶした点がそれです。"
                 "その点のまわりに新しい点を試します。"
                 "新しい点も評価し、古い点と合わせて良い 10 点を残します。"
-                "下の段のように、これを繰り返すと集団が良い谷に集まります。"
+                "これを繰り返すと、右の図のように集団が良い谷に集まります。薄い点が最初、濃い点が 12 世代後です。"
                 "新しい点の作り方が手法ごとに違い、次から代表的な DE と CMA-ES を見ます。")
-    picture_centered(s, "ea_cycle.png", SW // 2 - I(0.4), BODY_T - I(0.15), h=I(5.2))
+    picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), w=CW)
 
 def s_early():
     s = content("The first methods fixed the split or followed success",
