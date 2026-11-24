@@ -1167,59 +1167,55 @@ def ea_cycle():
         if g in (4, 12):
             snaps[g] = P.copy()
     from matplotlib.patches import FancyArrowPatch as FAP, FancyBboxPatch
-    # one generation as an enclosed loop of three steps; the population over generations in a column
-    FW, FH = 12.4, 5.1
-    P, G = 2.45, 0.45
-    ys = 1.5
+    snaps = {0: snaps[0], 1: P1, 4: snaps[4], 12: snaps[12]}
+    # top: the population over generations (the main element)
+    # bottom: one generation, magnified out of the first arrow
+    FW, FH = 12.0, 5.2
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    bx0, bx1, by0, by1 = 0.05, 0.35 + 3 * P + 2 * G + 0.25, 0.25, 4.95
-    ax0.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.2",
-                                 fc=PANEL, ec=PANEL_EDGE, lw=1.2, zorder=0))
-    ax0.text(bx0 + 0.25, by1 - 0.2, "One generation", ha="left", va="top", fontsize=21, color=DARK,
+    P, G, yt = 1.95, 0.95, 2.85
+    xs = [(FW - 4 * P - 3 * G) / 2 + k * (P + G) for k in range(4)]
+    for k, (g, X) in enumerate(snaps.items()):
+        a = fig.add_axes([xs[k] / FW, yt / FH, P / FW, P / FH])
+        landscape(a, f, lim, n_levels=9, log=False)
+        points(a, X, VERM, s=45, z=8)
+        a.set_title(M(f"g = {g}"), fontsize=21, color=DARK, pad=5)
+        if k < 3:
+            hot = k == 0
+            ax0.add_patch(FAP((xs[k] + P + 0.08, yt + P / 2), (xs[k + 1] - 0.08, yt + P / 2), arrowstyle="-|>",
+                              mutation_scale=26 if hot else 22, color=VERM if hot else DARK, lw=3.4 if hot else 2.4))
+    # magnified box for the first arrow
+    S, Gs = 1.35, 0.5
+    bw = 3 * S + 2 * Gs + 0.8; bh = S + 0.85
+    bx = (FW - bw) / 2; by = 0.05
+    ax0.add_patch(FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=PANEL,
+                                 ec=VERM, lw=1.6, zorder=0))
+    ax0.text(bx + 0.18, by + bh - 0.1, "One generation", ha="left", va="top", fontsize=19, color=VERM,
              fontweight="bold")
-    xs = [0.35 + k * (P + G) for k in range(3)]
+    for xa, xe in ((xs[0] + P + 0.12, bx + 0.15), (xs[1] - 0.12, bx + bw - 0.15)):  # down the gap, then fan out
+        ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, yt - 0.05, by + bh], color=VERM, lw=1.3, ls=(0, (4, 3)),
+                 zorder=0)
     titles = ["1  Better half", "2  Try nearby", "3  Keep the best"]
     for k in range(3):
-        ax = fig.add_axes([xs[k] / FW, ys / FH, P / FW, P / FH])
-        landscape(ax, f, lim, n_levels=10, log=False)
-        ax.set_title(titles[k], fontsize=20, color=DARK, pad=5)
+        x = bx + 0.4 + k * (S + Gs)
+        a = fig.add_axes([x / FW, (by + 0.12) / FH, S / FW, S / FH])
+        landscape(a, f, lim, n_levels=9, log=False, star=False)
+        a.set_title(titles[k], fontsize=18, color=DARK, pad=3)
         if k == 0:
-            points(ax, par, VERM, s=110, z=8)
-            ax.scatter(*rest.T, s=90, facecolors="none", edgecolors="white", linewidths=2, zorder=8)
+            points(a, par, VERM, s=40, z=8)
+            a.scatter(*rest.T, s=34, facecolors="none", edgecolors="white", linewidths=1.5, zorder=8)
         elif k == 1:
-            points(ax, par, VERM, s=110, z=8)
-            ax.scatter(*rest.T, s=60, color="white", alpha=0.5, lw=0, zorder=6)
+            points(a, par, VERM, s=40, z=8)
             for p_, c_ in zip(np.repeat(par, 2, 0), kids):
-                ax.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=2, zorder=6)
-            ax.scatter(*kids.T, s=100, facecolors="white", edgecolors=VERM, linewidths=2.6, zorder=8)
+                a.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=1.3, zorder=6)
+            a.scatter(*kids.T, s=36, facecolors="white", edgecolors=VERM, linewidths=1.8, zorder=8)
         else:
             lost = np.delete(allP, keep, 0)
-            ax.scatter(*lost.T, s=60, color="white", alpha=0.5, lw=0, zorder=6)
-            points(ax, P1, VERM, s=110, z=8)
+            a.scatter(*lost.T, s=24, color="white", alpha=0.5, lw=0, zorder=6)
+            points(a, P1, VERM, s=40, z=8)
         if k < 2:
-            ax0.add_patch(FAP((xs[k] + P + 0.06, ys + P / 2), (xs[k + 1] - 0.06, ys + P / 2),
-                              arrowstyle="-|>", mutation_scale=24, color=DARK, lw=2.6))
-    yl = ys - 0.45; xa, xb = xs[0] + P / 2, xs[2] + P / 2
-    ax0.plot([xb, xb, xa], [ys - 0.05, yl, yl], color=DARK, lw=2.6, solid_joinstyle="round")
-    ax0.add_patch(FAP((xa, yl), (xa, ys - 0.06), arrowstyle="-|>", mutation_scale=24, color=DARK, lw=2.6))
-    ax0.text((xa + xb) / 2, yl - 0.1, "Repeat", ha="center", va="top", fontsize=21, color=DARK, fontweight="bold")
-    # population over generations
-    S = 1.3; gap = 0.24; top = 4.6
-    xc = FW - S - 0.15
-    ax0.text(xc + S / 2 - 0.3, by1, "Over generations", ha="center", va="top", fontsize=20, color=DARK,
-             fontweight="bold")
-    ax0.add_patch(FAP((bx1 + 0.08, (by0 + by1) / 2), (xc - 0.95, (by0 + by1) / 2), arrowstyle="-|>",
-                      mutation_scale=24, color=GRAY, lw=2.6))
-    for k, (g, X) in enumerate(snaps.items()):
-        y = top - (k + 1) * S - k * gap
-        a = fig.add_axes([xc / FW, y / FH, S / FW, S / FH])
-        landscape(a, f, lim, n_levels=8, log=False, star=(g == 12))
-        points(a, X, VERM, s=30, z=8)
-        ax0.text(xc - 0.1, y + S / 2, M(f"g = {g}"), ha="right", va="center", fontsize=20, color=DARK)
-        if k < 2:
-            ax0.add_patch(FAP((xc + S / 2, y - 0.02), (xc + S / 2, y - gap + 0.02), arrowstyle="-|>",
-                              mutation_scale=16, color=GRAY, lw=2.2))
+            ax0.add_patch(FAP((x + S + 0.04, by + 0.12 + S / 2), (x + S + Gs - 0.04, by + 0.12 + S / 2),
+                              arrowstyle="-|>", mutation_scale=16, color=DARK, lw=2))
     fig.savefig(OUT / "ea_cycle.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
