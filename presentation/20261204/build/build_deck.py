@@ -308,18 +308,16 @@ def sec(name):
 
 def title_slide():
     s = slide()
-    text(s, MX, I(1.95), I(11.5), I(0.5), "Survey seminar, December 4, 2026", size=T_SEC, color=MUTED)
-    text(s, MX, I(2.45), I(11.8), I(1.8),
-         "Combining and Selecting Algorithms for\nContinuous Black-Box Optimization",
+    text(s, MX, I(1.75), I(11.5), I(0.5), "Survey seminar, December 4, 2026", size=T_SEC, color=MUTED)
+    text(s, MX, I(2.25), CW, I(2.6),
+         "A Survey of Combining\nEvolutionary Algorithms within One Run\nfor Black-Box Optimization",
          size=T_TITLE, bold=True, spacing=1.0)
-    text(s, MX, I(4.4), I(11.8), I(0.6), [[
-        R("Who gets the next evaluation, and based on what?")]])
-    text(s, MX, I(5.9), I(11), I(0.9),
+    text(s, MX, I(5.4), I(11), I(0.9),
          ["Kosei Matsuzaki", "M1, Iba Laboratory, The University of Tokyo"],
          size=T_SEC, color=MUTED, gap=4)
     s.notes_slide.notes_text_frame.text = (
-        "連続ブラックボックス最適化で複数の手法をどう組み合わせて選ぶかを調べたサーベイです。"
-        "次の評価を誰に配るか、何を手がかりにするか。この一つの問いで全体を整理します。")
+        "連続ブラックボックス最適化で、一つの実行の中で複数の進化計算の手法を組み合わせる方法を調べたサーベイです。"
+        "次の評価をどの手法に配るか、という問いで全体を整理します。")
 
 
 def s_toc():
@@ -340,7 +338,9 @@ def s_toc():
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
     for k, (nm, what, col) in enumerate(rows):
         y = top + k * (rh + gap)
-        box(s, MX, y, CW, rh, fill=TINT)
+        if k:
+            ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y - gap // 2, MX + CW, y - gap // 2)
+            ln.line.color.rgb = BORDER; ln.line.width = Pt(1)
         text(s, MX + I(0.3), y, I(0.6), rh, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         text(s, MX + I(1.0), y, I(3.6), rh, nm, size=T_BODY, bold=True, color=col, anchor=MSO_ANCHOR.MIDDLE)
         text(s, MX + I(4.7), y, CW - I(5.0), rh, what, size=T_SEC, color=INK, anchor=MSO_ANCHOR.MIDDLE)
