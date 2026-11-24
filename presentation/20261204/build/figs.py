@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Ellipse, FancyArrowPatch
 
-from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, VERM, VERM_SOFT, M, Quadratic, Rastrigin, math_ticks,
+from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, PANEL, PANEL_EDGE, VERM, VERM_SOFT, M, Quadratic, Rastrigin, math_ticks,
                    clean, landscape, points, rotated_valley)
 
 DATA = OUT.parent.parent / "figs" / "data" / "coco_ert10d.json"
@@ -1175,7 +1175,7 @@ def ea_cycle():
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     bx0, bx1, by0, by1 = 0.05, 0.35 + 3 * P + 2 * G + 0.25, 0.25, 4.95
     ax0.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.2",
-                                 fc="#F2F2F2", ec="none", zorder=0))
+                                 fc=PANEL, ec=PANEL_EDGE, lw=1.2, zorder=0))
     ax0.text(bx0 + 0.25, by1 - 0.2, "one generation", ha="left", va="top", fontsize=21, color=DARK,
              fontweight="bold")
     xs = [0.35 + k * (P + G) for k in range(3)]
@@ -1234,7 +1234,7 @@ def de_flow():
     xs_ = {k: 1.45 + (k - 1) * 1.17 for k in range(1, 9)}
     role = {2: "r1", 3: "r2", 4: "r3", 6: "i"}
     ax.add_patch(FancyBboxPatch((0.9, 4.45), 9.3, 1.0, boxstyle="round,pad=0,rounding_size=0.15",
-                                fc="#F2F2F2", ec="none"))
+                                fc=PANEL, ec=PANEL_EDGE, lw=1.2))
     ax.text(0.75, 4.95, "population", ha="right", va="center", fontsize=22, color=DARK, fontweight="bold")
     for k, x in xs_.items():
         r = role.get(k)
@@ -1534,7 +1534,7 @@ def shade_draw():
         hot = k == r
         for y, v in ((2.0, MF[k]), (0.9, MCR[k])):
             ax.add_patch(FancyBboxPatch((k * 1.1, y), 0.95, 0.9, boxstyle="round,pad=0,rounding_size=0.08",
-                                        fc=VERM if hot else "#F2F2F2", ec="none"))
+                                        fc=VERM if hot else PANEL, ec="none" if hot else PANEL_EDGE, lw=1.2))
             ax.text(k * 1.1 + 0.475, y + 0.45, M(f"{v:.2f}"), ha="center", va="center", fontsize=20,
                     color="white" if hot else DARK)
         ax.text(k * 1.1 + 0.475, 3.15, M(k + 1), ha="center", va="center", fontsize=20, color=GRAY)
@@ -1666,8 +1666,8 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
     bx0, bw, by, bh = 2.6, 6.8, 4.15, 1.1
-    ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc="#F2F2F2",
-                                ec="none", zorder=1))
+    ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=PANEL,
+                                ec=PANEL_EDGE, lw=1.2, zorder=1))
     ax.text(bx0 + 0.25, by + bh / 2, state, ha="left", va="center", fontsize=22, color=DARK, fontweight="bold")
     x = bx0 + 2.55; W = 3.9
     for k, (sh, c, lab) in enumerate(zip(shares, colors, labels)):

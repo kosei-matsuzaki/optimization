@@ -33,7 +33,8 @@ LINE = RGBColor(0xBF, 0xBF, 0xBF)
 BLUE = RGBColor(0x00, 0x72, 0xB2)
 VERM = RGBColor(0xD5, 0x5E, 0x00)
 HYB = RGBColor(0x59, 0x59, 0x59)
-TINT = RGBColor(0xF2, 0xF2, 0xF2)
+TINT = RGBColor(0xF5, 0xF7, 0xF9)
+BORDER = RGBColor(0xDD, 0xE3, 0xE9)       # thin edge on tinted boxes
 TINT_ES = RGBColor(0xE6, 0xF1, 0xF8)
 TINT_DE = RGBColor(0xFB, 0xEE, 0xE5)
 TAKE_T = I(5.75)         # the slide's closing claim
@@ -143,6 +144,8 @@ def shape(s, kind, l, t, w, h, fill=TINT, line=None, lw=2.0, radius=0.12):
 
 
 def box(s, l, t, w, h, fill=TINT, line=None, lw=2.0):
+    if line is None and fill == TINT:          # tinted boxes get a thin edge
+        line, lw = BORDER, 1.0
     return shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, l, t, w, h, fill, line, lw)
 
 
@@ -305,7 +308,6 @@ def sec(name):
 
 def title_slide():
     s = slide()
-    nav(s, None)
     text(s, MX, I(1.95), I(11.5), I(0.5), "Survey seminar, December 4, 2026", size=T_SEC, color=MUTED)
     text(s, MX, I(2.45), I(11.8), I(1.8),
          "Combining and Selecting Algorithms for\nContinuous Black-Box Optimization",
@@ -318,6 +320,30 @@ def title_slide():
     s.notes_slide.notes_text_frame.text = (
         "連続ブラックボックス最適化で複数の手法をどう組み合わせて選ぶかを調べたサーベイです。"
         "次の評価を誰に配るか、何を手がかりにするか。この一つの問いで全体を整理します。")
+
+
+def s_toc():
+    """Contents page right after the title: the six sections, no header bar."""
+    s = slide()
+    t = text(s, MX, HEAD_T, CW, I(0.9), "Contents", size=T_HEAD, bold=True, spacing=1.0)
+    t.name = "chrome"
+    s.notes_slide.notes_text_frame.text = (
+        "今日の内容です。背景のあと、部品になる DE と CMA-ES をそれぞれ説明します。"
+        "次に二つを一つの実行の中で組み合わせる方法を見て、組み合わせた部品が本当に効いているかを確かめた研究を紹介します。"
+        "最後にまとめと課題です。")
+    rows = [("Background", "why one algorithm is not enough", INK),
+            ("DE", "new points from differences in the population", VERM),
+            ("CMA-ES", "learning the shape of a normal distribution", BLUE),
+            ("Combining", "splitting one population between the two", INK),
+            ("Do parts help?", "testing each part by removing it", INK),
+            ("Summary", "main points and open problems", INK)]
+    top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
+    for k, (nm, what, col) in enumerate(rows):
+        y = top + k * (rh + gap)
+        box(s, MX, y, CW, rh, fill=TINT)
+        text(s, MX + I(0.3), y, I(0.6), rh, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, MX + I(1.0), y, I(3.6), rh, nm, size=T_BODY, bold=True, color=col, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, MX + I(4.7), y, CW - I(5.0), rh, what, size=T_SEC, color=INK, anchor=MSO_ANCHOR.MIDDLE)
 
 
 # ── Introduction ───────────────────────────────────────────────────────────
@@ -1167,7 +1193,7 @@ def s_spacma_run():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-title_slide()
+title_slide(); s_toc()
 s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()

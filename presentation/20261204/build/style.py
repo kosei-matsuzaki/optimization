@@ -17,7 +17,8 @@ OUT.mkdir(exist_ok=True)
 
 BLUE, VERM, GRAY, DARK, LIGHT = "#0072B2", "#D55E00", "#7A7A7A", "#1A1A1A", "#C8CED4"
 BLUE_SOFT, VERM_SOFT = "#9CC3DE", "#EDB48A"
-LAND = LinearSegmentedColormap.from_list("land", ["#4A6A88", "#8DA5BC", "#C6D3DF", "#EDF1F5"])
+PANEL, PANEL_EDGE = "#F5F7F9", "#DDE3E9"   # the box fill and its thin edge, shared with the slides
+LAND = LinearSegmentedColormap.from_list("land", ["#6C89A5", "#A6BACC", "#D3DDE7", "#F3F6F9"])
 
 plt.rcParams.update({
     "font.family": "Arial", "font.size": 20, "mathtext.fontset": "cm",
