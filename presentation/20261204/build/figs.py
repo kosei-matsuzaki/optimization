@@ -1170,10 +1170,10 @@ def ea_cycle():
     snaps = {0: snaps[0], 1: P1, 4: snaps[4], 12: snaps[12]}
     # top: the population over generations (the main element)
     # bottom: one generation, magnified out of the first arrow
-    FW, FH = 12.0, 5.2
+    FW, FH = 12.0, 5.25
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    P, G, yt = 1.95, 0.95, 2.85
+    P, G, yt = 1.95, 0.95, 2.9
     xs = [(FW - 4 * P - 3 * G) / 2 + k * (P + G) for k in range(4)]
     for k, (g, X) in enumerate(snaps.items()):
         a = fig.add_axes([xs[k] / FW, yt / FH, P / FW, P / FH])
@@ -1184,20 +1184,22 @@ def ea_cycle():
             hot = k == 0
             ax0.add_patch(FAP((xs[k] + P + 0.08, yt + P / 2), (xs[k + 1] - 0.08, yt + P / 2), arrowstyle="-|>",
                               mutation_scale=26 if hot else 22, color=VERM if hot else DARK, lw=3.4 if hot else 2.4))
-    # magnified box for the first arrow
-    S, Gs = 1.35, 0.5
-    bw = 3 * S + 2 * Gs + 0.8; bh = S + 0.85
-    bx = (FW - bw) / 2; by = 0.05
+    # magnified box for the first arrow: as wide as the row above, short
+    S = 1.6
+    bx, bw = xs[0], xs[3] + P - xs[0]
+    bh = S + 0.7; by = yt - 0.5 - bh
     ax0.add_patch(FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=PANEL,
                                  ec=VERM, lw=1.6, zorder=0))
-    ax0.text(bx + 0.18, by + bh - 0.1, "One generation", ha="left", va="top", fontsize=19, color=VERM,
-             fontweight="bold")
-    for xa, xe in ((xs[0] + P + 0.12, bx + 0.15), (xs[1] - 0.12, bx + bw - 0.15)):  # down the gap, then fan out
+    ax0.text(bx + 0.2, by + bh / 2, "One\ngeneration", ha="left", va="center", fontsize=20, color=VERM,
+             fontweight="bold", linespacing=1.15)
+    for xa, xe in ((xs[0] + P + 0.12, xs[0] + P - 0.3), (xs[1] - 0.12, xs[1] + 0.3)):   # zoom out of the arrow
         ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, yt - 0.05, by + bh], color=VERM, lw=1.3, ls=(0, (4, 3)),
                  zorder=0)
+    Gs = 0.9
+    left = bx + 2.0 + (bw - 2.0 - 0.2 - 3 * S - 2 * Gs) / 2
     titles = ["1  Better half", "2  Try nearby", "3  Keep the best"]
     for k in range(3):
-        x = bx + 0.4 + k * (S + Gs)
+        x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, (by + 0.12) / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=9, log=False, star=False)
         a.set_title(titles[k], fontsize=18, color=DARK, pad=3)
@@ -1215,7 +1217,7 @@ def ea_cycle():
             points(a, P1, VERM, s=40, z=8)
         if k < 2:
             ax0.add_patch(FAP((x + S + 0.04, by + 0.12 + S / 2), (x + S + Gs - 0.04, by + 0.12 + S / 2),
-                              arrowstyle="-|>", mutation_scale=16, color=DARK, lw=2))
+                              arrowstyle="-|>", mutation_scale=18, color=DARK, lw=2.2))
     fig.savefig(OUT / "ea_cycle.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
