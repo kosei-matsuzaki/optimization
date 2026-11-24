@@ -108,3 +108,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - slide 4 headline "Searching nearby gets trapped in dips or stalls"; slide 5 is one generation as a loop of three steps with a "repeat" arrow, and the result in one larger panel that overlays g = 0, 4, 12 from light to dark orange (2026-11-21).
 - slide 5 (2026-11-21): the three steps and the repeat arrow sit inside one tinted box labelled "one generation"; to its right an "over generations" column shows g = 0, 4, 12 top to bottom with down arrows.
 - 2026-11-24: no header on the title slide; a Contents page (s_toc) follows it; landscapes lightened (LAND #6C89A5 to #F3F6F9); tinted boxes are #F5F7F9 with a 1 pt #DDE3E9 edge on slides and in figures. 36 slides.
+- slide 3 (2026-11-24): table with shared row headings (variables, objective, one evaluation) under three icon-and-name columns, thin rules between rows; no per-card x / f(x) / cost labels.

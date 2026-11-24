@@ -813,7 +813,7 @@ def s_examples():
     sec("Background")
     s = content("Many real problems can only be tried and scored",
                 "なぜこういう最適化が要るのかを三つの例で示します。"
-                "どの例も、こちらが選ぶ値 x と、試すと返ってくる点数 f(x) と、1 回試す手間があります。"
+                "どの例も、こちらが選ぶ変数と、試すと返ってくる目的の値があり、1 回の評価に時間がかかります。"
                 "ニューラルネットでは学習率などを選び、検証誤差を見ます。1 回の評価は 5 分から 30 分の学習です。"
                 "Loshchilov と Hutter はこれを CMA-ES で行い、30 台の GPU で並列に評価しました。"
                 "アンテナでは針金の長さと角度を選び、電磁界シミュレーションで仕様に合うかを測ります。"
@@ -821,26 +821,28 @@ def s_examples():
                 "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
                 "Salimans らは進化戦略で人型ロボットを歩かせました。"
                 "どれも f は動かすことしかできず、中の式は見えません。しかも 1 回ごとに時間がかかります。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.5)
-    cards = [("Tune a network", "ex_nn.png", "training settings", "validation error",
-              "a 5 to 30 min run", "CMA-ES on 30 GPUs"),
-             ("Design an antenna", "ex_antenna.png", "wire shape", "fit to the spec",
-              "one simulation", "flew on NASA's ST5"),
-             ("Teach a robot to walk", "ex_robot.png", "controller weights", "distance walked",
-              "one simulated walk", "ES trained a humanoid")]
-    lab_w = I(0.75)                           # label column, so every value starts at the same x
-    for k, (nm, icon, x_, f_, cost, case) in enumerate(cards):
-        x = MX + k * (w + I(0.4)); xl = x + I(0.3); xv = xl + lab_w
-        box(s, x, top, w, h, fill=TINT)
-        picture_fit(s, icon, xl, top + I(0.25), w - I(0.6), I(1.0))
-        text(s, xl, top + I(1.45), w - I(0.6), I(0.45), nm, bold=True, align=PP_ALIGN.CENTER)
-        for r_, (lab, val, col) in enumerate([("x", x_, BLUE), ("f(x)", f_, BLUE), ("cost", cost, VERM)]):
-            y = top + I(2.05) + r_ * I(0.42)
-            if lab == "cost":
-                text(s, xl, y, lab_w, I(0.4), lab, size=T_SEC, bold=True, color=col)
-            else:
-                math(s, "f(x)" if lab == "f(x)" else "x", xl, y + I(0.2), size=T_SEC + 2, color=col, cy=True)
-            text(s, xv, y, w - I(0.6) - lab_w, I(0.4), val, size=T_SEC)
+    cols = [("Tune a network", "ex_nn.png", ["training settings", "validation error", "5 to 30 min of training"]),
+            ("Design an antenna", "ex_antenna.png", ["wire shape", "fit to the spec", "an antenna simulation"]),
+            ("Teach a robot to walk", "ex_robot.png", ["controller weights", "distance walked", "a physics simulation"])]
+    rows = ["variables", "objective", "one evaluation"]
+    lab_w = I(2.3); w = (CW - lab_w) / 3
+    top = BODY_T - I(0.05); hh = I(1.75); rh = I(0.62)
+    for k, (nm, icon, vals) in enumerate(cols):
+        x = MX + lab_w + k * w
+        picture_fit(s, icon, x + I(0.3), top, w - I(0.6), I(1.05))
+        text(s, x, top + I(1.15), w, I(0.45), nm, bold=True, align=PP_ALIGN.CENTER)
+    for r_, lab in enumerate(rows):
+        y = top + hh + r_ * rh
+        ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
+        ln.line.color.rgb = BORDER; ln.line.width = Pt(1.25)
+        text(s, MX + I(0.1), y, lab_w - I(0.1), rh, lab, size=T_SEC, bold=True,
+             color=VERM if r_ == 2 else MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        for k, (_, _, vals) in enumerate(cols):
+            text(s, MX + lab_w + k * w, y, w, rh, vals[r_], size=T_SEC, align=PP_ALIGN.CENTER,
+                 anchor=MSO_ANCHOR.MIDDLE)
+    yb = top + hh + 3 * rh
+    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
+    ln.line.color.rgb = BORDER; ln.line.width = Pt(1.25)
     source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
               "Salimans et al., arXiv 1703.03864, 2017.")
 
