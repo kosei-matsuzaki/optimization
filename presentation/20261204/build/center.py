@@ -35,8 +35,8 @@ offsets = {}
 for k, (slide, png) in enumerate(zip(prs.slides, sorted(tmp.glob("m-*.png")))):
     if k == 0:                                     # title slide has its own layout
         continue
-    has_src = any(sh.name == "source" for sh in slide.shapes)
-    bottom = BOTTOM_SRC if has_src else BOTTOM_NONE
+    srcs = [sh.top / 914400 for sh in slide.shapes if sh.name == "source"]
+    bottom = min(srcs) - 0.1 if srcs else BOTTOM_NONE
     a = np.asarray(Image.open(png).convert("L"))
     y0, y1 = int(TOP * DPI), int(bottom * DPI)
     rows = np.where((a[y0:y1] < 245).any(axis=1))[0]

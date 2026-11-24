@@ -262,7 +262,7 @@ def section_index():
 def content(headline, note):
     s = slide()
     nav(s, section_index())
-    text(s, MX, HEAD_T, CW, I(0.9), headline, size=T_HEAD, bold=True, spacing=1.0)
+    s._headline = text(s, MX, HEAD_T, CW, I(0.9), headline, size=T_HEAD, bold=True, spacing=1.0)
     text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL, color=FOOT,
          align=PP_ALIGN.RIGHT)
     s.notes_slide.notes_text_frame.text = note
@@ -292,7 +292,74 @@ def takeaway(s, runs):
     text(s, MX, TAKE_T, CW, I(0.6), [runs if isinstance(runs, list) else [B(runs)]])
 
 
-def source(s, runs):
+REFS = {
+    "loshchilov": "I. Loshchilov and F. Hutter, arXiv 1604.07269, 2016.",
+    "hornby": "G. S. Hornby et al., Evol. Comput. 19(1), 2011.",
+    "salimans": "T. Salimans et al., arXiv 1703.03864, 2017.",
+    "rice": "J. R. Rice, Advances in Computers 15, 1976.",
+    "storn": "R. Storn and K. Price, J. Glob. Optim. 11(4), 1997.",
+    "tanabe2013": "R. Tanabe and A. Fukunaga, IEEE CEC, 2013.",
+    "tanabe2014": "R. Tanabe and A. Fukunaga, IEEE CEC, 2014.",
+    "hansen2001": "N. Hansen and A. Ostermeier, Evol. Comput. 9(2), 2001.",
+    "hansen2016": "N. Hansen, arXiv 1604.00772, 2016.",
+    "coco": "N. Hansen et al., Optim. Methods Softw. 36(1), 2021.",
+    "wang2011": "Y. Wang et al., IEEE TEVC 15(1), 2011.",
+    "peng2010": "F. Peng et al., IEEE TEVC 14(5), 2010.",
+    "zhang2018": "G. Zhang and Y. Shi, IEEE CEC, 2018.",
+    "qin2009": "A. K. Qin et al., IEEE TEVC 13(2), 2009.",
+    "vrugt2009": "J. A. Vrugt et al., IEEE TEVC 13(2), 2009.",
+    "latorre2010": "A. LaTorre et al., GECCO Companion, 2010.",
+    "thierens": "D. Thierens, GECCO, 2005.",
+    "fialho": "Á. Fialho et al., Ann. Math. Artif. Intell. 60, 2010.",
+    "mohamed": "A. W. Mohamed et al., IEEE CEC, 2017.",
+    "kumar": "A. Kumar et al., IEEE CEC, 2017.",
+    "sallam": "K. M. Sallam et al., IEEE CEC, 2020.",
+    "bujok": "P. Bujok and P. Kolenovský, IEEE CEC, 2022.",
+    "biedrzycki": "R. Biedrzycki, Evol. Comput. 34(2), 2026.",
+}
+ORDER = []                                  # keys in order of first citation
+
+
+def cite(key):
+    """Number of a reference, assigned on first use."""
+    if key not in ORDER:
+        ORDER.append(key)
+    return ORDER.index(key) + 1
+
+
+def mark(keys):
+    return "[" + ", ".join(str(cite(k)) for k in keys) + "]"
+
+
+def source(s, keys=None, note=None, headline=True):
+    """Footer with "[n] Author, venue, year." for each key; a small [n] marker after the headline."""
+    if isinstance(keys, str):               # plain note, no reference
+        keys, note = None, keys
+    keys = keys or []
+    parts = [f"[{cite(k)}] {REFS[k]}" for k in keys]
+    if note:
+        parts.append(note)
+    if keys and headline and getattr(s, "_headline", None) is not None:
+        p = s._headline.text_frame.paragraphs[0]
+        r = p.add_run(); r.text = " " + mark(keys)
+        _run(r, dict(base=30000), 20, False, MUTED)
+    if not parts:
+        return
+    if sum(len(x) for x in parts) < 125:                     # fits on one line
+        tb = text(s, MX, SRC_T, CW, I(0.35), [[R("   ".join(parts), MUTED)]], size=T_SMALL, color=MUTED)
+        tb.name = "source"
+        return
+    nc = 2                                                   # otherwise one per line, in two columns
+    rows = -(-len(parts) // nc)
+    lh = I(0.22); top = I(6.92) - rows * lh
+    w = (CW - (nc - 1) * I(0.3)) / nc
+    for c, col in enumerate(parts[k * rows:(k + 1) * rows] for k in range(nc)):
+        if col:
+            tb = text(s, MX + c * (w + I(0.3)), top, w, rows * lh, col, size=T_SMALL, color=MUTED, gap=1)
+            tb.name = "source"
+
+
+def _old_source(s, runs):
     tb = text(s, MX, SRC_T, CW, I(0.35), [runs if isinstance(runs, list) else [R(runs, MUTED)]],
               size=T_SMALL, color=MUTED)
     tb.name = "source"
@@ -366,7 +433,7 @@ def s_dependence():
                 "細長い谷では CMA-ES が勝ち、変数が独立な多峰関数では DE が勝ちます。"
                 "どちらか一つでは足りないというのが出発点です。")
     picture_centered(s, "problem_dependence.png", SW // 2, BODY_T, w=CW)
-    source(s, "COCO data archive, BBOB in 10 variables.")
+    source(s, ["coco"], "BBOB in 10 variables.")
 
 
 def s_question():
@@ -420,7 +487,7 @@ def s_lpsr_gif():
                 "減らすときは悪い点から捨てます。"
                 "L-SHADE は 2014 年の競技会 CEC で優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
     picture_centered(s, "lpsr_strip.png", SW // 2, BODY_T - I(0.1), h=I(4.7))
-    source(s, "Tanabe & Fukunaga, IEEE CEC 2014.")
+    source(s, ["tanabe2014"])
 
 
 def s_loop():
@@ -445,7 +512,7 @@ def s_aos():
                 "adaptive pursuit は最良の演算子に大半を集め、残りには下限だけを配ります。"
                 "UCB はあまり使っていない演算子にボーナスを足すので、ときどき C も試します。")
     picture_centered(s, "aos_rules.png", SW // 2, BODY_T - I(0.05), h=I(4.75))
-    source(s, "Thierens, GECCO 2005.  Fialho et al., Ann. Math. Artif. Intell., 2010.")
+    source(s, ["thierens", "fialho"])
 
 
 
@@ -470,7 +537,7 @@ def s_aos_eq():
         node(s, MX + I(0.1), y, I(2.6), rh, nm, fill=None if r_ % 2 else TINT, size=T_BODY)
         math(s, e, MX + I(3.0), y + rh // 2, size=T_BODY + 2, cy=True)
         text(s, I(9.6), y, SW - MX - I(9.7), rh, what, size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-    source(s, "Thierens, GECCO 2005.  Fialho et al., Ann. Math. Artif. Intell., 2010.")
+    source(s, ["thierens", "fialho"])
 
 def s_rules():
     s = content("Competition winners use the same loop with different rules",
@@ -485,15 +552,17 @@ def s_rules():
             ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "by improvement"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "roulette by successes")]
-    cw = [I(2.6), I(1.55), I(4.55), CW - I(8.7)]
+    cw = [I(2.9), I(1.4), I(4.55), CW - I(8.85)]
     top = BODY_T - I(0.05); h = I(0.7)
     for k, (nm, res, parts, how) in enumerate([("algorithm", "result", None, "how the shares are set")] + rows):
         y = top + k * h; hdr = k == 0
         if k % 2 == 1:
             box(s, MX, y, CW, h, fill=TINT)
         x = MX
-        text(s, x + I(0.25), y, cw[0] - I(0.3), h, nm, size=T_SEC, bold=True, color=MUTED if hdr else INK,
-             anchor=MSO_ANCHOR.MIDDLE)
+        key = {"LSHADE-SPACMA": "mohamed", "EBOwithCMAR": "kumar", "IMODE": "sallam", "EA4eig": "bujok"}.get(nm)
+        text(s, x + I(0.25), y, cw[0] - I(0.3), h,
+             [[B(nm, MUTED if hdr else INK)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])],
+             size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         x += cw[0]
         text(s, x + I(0.1), y, cw[1], h, res, size=14 if not hdr else T_SEC, bold=hdr, color=MUTED,
              anchor=MSO_ANCHOR.MIDDLE)
@@ -518,7 +587,7 @@ def s_rules():
                MX + I(2.3), y + I(0.3), size=T_BODY + 2, cy=True)
     math(s, r"q_k\ \ \mathrm{mean\ gain\ of\ operator}\ k", pic.left + pic.width + I(0.6), y + I(0.3),
          size=T_SEC + 2, color=MUTED, cy=True)
-    source(s, "* 2nd after a bug fix, Biedrzycki 2026.")
+    source(s, ["mohamed", "kumar", "sallam", "bujok"], f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
 
 
 def s_shares():
@@ -548,7 +617,7 @@ def s_biedrzycki():
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
-    source(s, "Biedrzycki, Evol. Comput. 34(2), 2026.")
+    source(s, ["biedrzycki"])
 
 
 def s_ela():
@@ -777,38 +846,13 @@ def s_open():
             [B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}], icon_w=I(2.0))
 
 def s_refs():
-    s = content("Key references", "主な参考文献です。全体は配布資料に載せています。")
-    left = [
-        "Loshchilov & Hutter, arXiv 1604.07269, 2016 — tuning with CMA-ES",
-        "Hornby et al., Evol. Comput. 19(1), 2011 — evolved antenna",
-        "Salimans et al., arXiv 1703.03864, 2017 — ES for control",
-        "Rice, Advances in Computers 15, 1976 — algorithm selection",
-        "Storn & Price, J. Glob. Optim. 11(4), 1997 — DE",
-        "Tanabe & Fukunaga, IEEE CEC 2013 — SHADE",
-        "Tanabe & Fukunaga, IEEE CEC 2014 — L-SHADE",
-        "Hansen & Ostermeier, Evol. Comput. 9(2), 2001 — CMA-ES",
-        "Hansen, arXiv 1604.00772, 2016 — CMA-ES tutorial",
-    ]
-    right = [
-        "Qin, Huang, Suganthan, IEEE TEVC 13(2), 2009 — SaDE",
-        "Thierens, GECCO 2005 — adaptive pursuit",
-        "Fialho et al., Ann. Math. Artif. Intell. 60, 2010 — bandit AOS",
-        "Mohamed et al., IEEE CEC 2017 — LSHADE-SPACMA",
-        "Kumar et al., IEEE CEC 2017 — EBOwithCMAR",
-        "Sallam et al., IEEE CEC 2020 — IMODE",
-        "Bujok & Kolenovský, IEEE CEC 2022 — EA4eig",
-        "Biedrzycki, Evol. Comput. 34(2), 2026 — EA4eig analysis",
-        "Hansen et al., Optim. Methods Softw. 36(1), 2021 — COCO",
-    ]
-    def entry(line):                      # "citation — name" -> name in bold, then the citation
-        cite, _, name = line.partition(" — ")
-        return [B(name + "  "), R(cite)] if name else [R(cite)]
+    s = content("References", "参考文献です。スライドの番号に対応しています。")
+    items = [f"[{k + 1}] {REFS[key]}" for k, key in enumerate(ORDER)]
+    half = (len(items) + 1) // 2
     w = (CW - I(0.35)) / 2
-    text(s, MX, BODY_T - I(0.1), w, I(4.9), [entry(l) for l in left], size=T_SMALL, gap=5)
-    text(s, MX + w + I(0.35), BODY_T - I(0.1), w, I(4.9), [entry(l) for l in right], size=T_SMALL, gap=5)
+    for c, col in enumerate((items[:half], items[half:])):
+        text(s, MX + c * (w + I(0.35)), BODY_T - I(0.1), w, I(4.9), col, size=T_SMALL, gap=6)
 
-
-# ── beginner background ───────────────────────────────────────────────────
 def s_examples():
     sec("Background")
     s = content("Many real problems can only be tried and scored",
@@ -825,12 +869,14 @@ def s_examples():
             ("Design an antenna", "ex_antenna.png", ["wire shape", "fit to the spec", "an antenna simulation"]),
             ("Teach a robot to walk", "ex_robot.png", ["controller weights", "distance walked", "a physics simulation"])]
     rows = ["variables", "objective", "one evaluation"]
-    lab_w = I(2.3); w = (CW - lab_w) / 3
+    lab_w = I(1.85); w = (CW - lab_w) / 3
     top = BODY_T - I(0.05); hh = I(1.75); rh = I(0.62)
     for k, (nm, icon, vals) in enumerate(cols):
         x = MX + lab_w + k * w
         picture_fit(s, icon, x + I(0.3), top, w - I(0.6), I(1.05))
-        text(s, x, top + I(1.15), w, I(0.45), nm, bold=True, align=PP_ALIGN.CENTER)
+        key = ["loshchilov", "hornby", "salimans"][k]
+        text(s, x, top + I(1.15), w, I(0.45), [[B(nm), R(" " + mark([key]), MUTED, size=18, base=30000)]],
+             align=PP_ALIGN.CENTER)
     for r_, lab in enumerate(rows):
         y = top + hh + r_ * rh
         ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
@@ -843,8 +889,7 @@ def s_examples():
     yb = top + hh + 3 * rh
     ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
     ln.line.color.rgb = BORDER; ln.line.width = Pt(1.25)
-    source(s, "Loshchilov & Hutter, arXiv 1604.07269, 2016.  Hornby et al., Evol. Comput. 19(1), 2011.  "
-              "Salimans et al., arXiv 1703.03864, 2017.")
+    source(s, ["loshchilov", "hornby", "salimans"], headline=False)
 
 
 def s_hard():
@@ -885,7 +930,7 @@ def s_purpose():
         x = MX + k * (w + I(0.4))
         box(s, x, yt, w, I(1.6), fill=TINT)
         text(s, x + I(0.3), yt + I(0.25), w - I(0.6), I(1.9), [[B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}])
-    source(s, "Rice, Advances in Computers 15, 1976.")
+    source(s, ["rice"])
 
 def s_ea():
     s = content("Evolutionary algorithms improve a population of points",
@@ -913,18 +958,22 @@ def s_early():
             ("Follow success", [("SaDE", "2009", "icon_sade.png", "pick by success rate"),
                                 ("AMALGAM-SO", "2009", "icon_amalgam.png", "share by survivors"),
                                 ("MOS", "2010", "icon_mos.png", "share by improvement")])]
-    gap = I(0.3); w = (CW - 2 * gap) / 3; h = I(1.95); hh = I(0.42)
+    gap = I(0.3); w = (CW - 2 * gap) / 3; h = I(1.78); hh = I(0.4); used = []
     for r_, (lab, items) in enumerate(rows):
-        y = BODY_T - I(0.05) + r_ * (hh + h + I(0.2))
+        y = BODY_T - I(0.15) + r_ * (hh + h + I(0.12))
         text(s, MX, y, CW, hh, lab, size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         for k, (nm, yr, icon, what) in enumerate(items):
             x = MX + k * (w + gap); yc = y + hh
             box(s, x, yc, w, h, fill=TINT)
-            picture_fit(s, icon, x + I(0.3), yc + I(0.15), w - I(0.6), I(0.85))
-            text(s, x + I(0.2), yc + I(1.08), w - I(0.4), I(0.4), [[B(nm), R("  " + yr, MUTED, size=T_SEC)]],
+            picture_fit(s, icon, x + I(0.3), yc + I(0.12), w - I(0.6), I(0.75))
+            key = {"CoDE": "wang2011", "PAP": "peng2010", "HSES": "zhang2018", "SaDE": "qin2009",
+                   "AMALGAM-SO": "vrugt2009", "MOS": "latorre2010"}[nm]
+            used.append(key)
+            text(s, x + I(0.2), yc + I(0.95), w - I(0.4), I(0.4),
+                 [[B(nm), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=18, base=30000)]],
                  align=PP_ALIGN.CENTER)
-            text(s, x + I(0.2), yc + I(1.48), w - I(0.4), I(0.4), what, size=T_SEC, align=PP_ALIGN.CENTER)
-
+            text(s, x + I(0.2), yc + I(1.33), w - I(0.4), I(0.4), what, size=T_SEC, align=PP_ALIGN.CENTER)
+    source(s, used, headline=False)
 
 def s_imode():
     s = content("One IMODE generation turns improvement into new shares",
@@ -956,7 +1005,7 @@ def s_ea4eig():
         text(s, x, y, I(0.5), I(0.9), n, size=T_BIG, bold=True, color=MUTED)
         text(s, x + I(0.6), y + I(0.02), SW - MX - x - I(0.6), I(0.95),
              [[B(hd)]], anchor=MSO_ANCHOR.MIDDLE)
-    source(s, "Bujok & Kolenovský, IEEE CEC 2022.")
+    source(s, ["bujok"])
 
 
 # ── method slides (narrowed talk, 2026-11-17) ───────────────────────────────
@@ -994,7 +1043,7 @@ def s_de_flow():
                 "これを全員について行い、次の世代に進みます。"
                 "次の 3 枚で、変異、交叉、選択を一つずつ見ます。")
     picture_centered(s, "de_flow.png", SW // 2, BODY_T - I(0.05), w=CW)
-    source(s, "Storn & Price, J. Glob. Optim. 11(4), 1997.")
+    source(s, ["storn"])
 
 
 def s_de_mut():
@@ -1053,7 +1102,7 @@ def s_shade_draw():
                 "CR は正規分布から引きます。"
                 "こうして点ごとに違う設定を試せます。")
     picture_centered(s, "shade_draw.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
-    source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
+    source(s, ["tanabe2013"])
 
 
 def s_cma_sample():
@@ -1091,7 +1140,7 @@ def s_cma_sigma():
                 "右のように行ったり来たりしているなら、歩幅が大きすぎるので σ を小さくします。"
                 "道のりは進化経路 p_σ として累積し、ランダムに動いたときの長さと比べます。")
     picture_centered(s, "cma_sigma.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
-    source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
+    source(s, ["hansen2001", "hansen2016"])
 
 def s_de_run():
     s = content("Comparing the whole population, DE escapes the small dips",
@@ -1116,7 +1165,7 @@ def s_shade():
          size=T_BODY + 4, anchor="center", cy=True)
     math(s, r"M_{CR} \leftarrow \sum_k w_k\, CR_k", SW // 2 + I(1.1), y, size=T_BODY + 4, anchor="center", cy=True)
     math(s, r"w_k \propto \Delta f_k", SW // 2 + I(4.3), y, size=T_BODY + 2, color=MUTED, anchor="center", cy=True)
-    source(s, "Tanabe & Fukunaga, IEEE CEC 2013.")
+    source(s, ["tanabe2013"])
 
 def s_cma_flow():
     sec("CMA-ES")
@@ -1129,7 +1178,7 @@ def s_cma_flow():
                 "右端のように、分布が谷の向きに伸びて★に近づきます。"
                 "次の 4 枚で、生成、平均、形、大きさの更新を一つずつ見ます。")
     picture_centered(s, "cma_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.55))
-    source(s, "Hansen & Ostermeier, Evol. Comput. 9(2), 2001.  Hansen, arXiv 1604.00772, 2016.")
+    source(s, ["hansen2001", "hansen2016"])
 
 def s_cma_eq():
     s = content("The mean moves and C stretches toward good steps",
@@ -1155,7 +1204,7 @@ def s_spacma_flow():
                 "新しい点を評価して良ければ置き換え、二つの方法それぞれの改善量の合計 Δ1 と Δ2 から FCP を更新します。"
                 "集団は L-SHADE と同じく予算に比例して小さくします。")
     picture_centered(s, "spacma_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.6))
-    source(s, "Mohamed, Hadi, Fattouh & Jambi, IEEE CEC 2017.")
+    source(s, ["mohamed"])
 
 
 def s_spacma_eq():
@@ -1179,7 +1228,7 @@ def s_spacma_eq():
         text(s, I(5.3) + unit * val, yy, I(2.4), hb, who, size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
     math(s, r"\mathrm{FCP}:\ 0.5 \ \rightarrow\ 0.8 \times 0.5 + 0.2 \times \dfrac{3}{3+1} = 0.55",
          SW // 2, yb + I(2.05), size=T_BODY, anchor="center", cy=True)
-    source(s, "Mohamed et al., IEEE CEC 2017.  The rule is read from the authors' code.")
+    source(s, ["mohamed"], "The rule is read from the authors' code.")
 
 
 def s_spacma_run():
