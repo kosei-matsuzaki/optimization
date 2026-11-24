@@ -896,34 +896,31 @@ def s_hard():
 
 
 def s_purpose():
-    s = content("The aim is to do well on problems we have not seen",
-                "進化計算にはたくさんの種類があり、問題ごとに向き不向きがあります。"
-                "この分野の目的です。"
-                "新しい問題が来たとき、どの手法が向くかは事前に分かりません。"
-                "今は専門家が経験で手法を選び、試しながら調整しています。"
-                "これを、手法を自動で選んだり組み合わせたりすることで置き換えるのが目標です。"
-                "選び方の影響は大きく、同じ問題でも手法によって 1000 倍の差がつくことがあります。"
-                "しかも 1 回の評価に時間がかかるので、全部の手法を試すことはできません。"
+    s = content("The faster algorithm changes with the problem",
+                "同じ 2 つの手法でも、問題によってどちらが速いかが入れ替わります。"
+                "COCO の公開データで、局所解がたくさんある関数では L-SHADE が 338 倍速く、斜め方向に細長い関数では IPOP-CMA-ES が 6 倍速いです。"
+                "新しい問題では、どちらの性質が強いかは事前に分かりません。"
+                "全部の手法を試せば分かりますが、1 回の評価が高いので予算を使い切ってしまいます。"
+                "そこで、手法を自動で選んだり組み合わせたりして、専門家の試行錯誤を置き換えることがこの分野の目的です。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
-    y, h = BODY_T + I(0.15), I(1.2)
-    node(s, MX, y + I(0.35), I(2.6), h, "A new\nproblem", fill=TINT)
-    arrow(s, MX + I(2.65), y + I(0.95), I(3.85), y + I(0.95), color=INK)
-    node(s, I(3.9), y + I(0.35), I(3.4), h, "Select and combine\nautomatically", fill=INK, color=WHITE)
-    for k, nm in enumerate(["Algorithm A", "Algorithm B", "Algorithm C"]):
-        ya = y + k * I(0.68)
-        node(s, I(8.25), ya, I(2.4), I(0.56), nm, fill=TINT, color=INK, size=T_SEC)
-        arrow(s, I(7.35), y + I(0.95), I(8.2), ya + I(0.28), color=LINE, weight=2.5)
-        arrow(s, I(10.7), ya + I(0.28), I(11.2), y + I(0.95), color=LINE, weight=2.5)
-    node(s, I(11.25), y + I(0.35), SW - MX - I(11.25), h, "Good result\nin budget", fill=WHITE, line=INK,
-         size=T_SEC)
-    w = (CW - I(0.4)) / 2; yt = BODY_T + I(2.45)
-    cols = [("Goal", "Replace an expert's trial and error"),
-            ("Why it matters", "The right choice can be 1000 times faster, and every evaluation costs time")]
-    for k, (hd, d) in enumerate(cols):
-        x = MX + k * (w + I(0.4))
-        box(s, x, yt, w, I(1.6), fill=TINT)
-        text(s, x + I(0.3), yt + I(0.25), w - I(0.6), I(1.9), [[B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}])
-    source(s, ["rice"])
+    hp = s._headline.text_frame.paragraphs[0]
+    r_ = hp.add_run(); r_.text = " " + mark(["coco"]); _run(r_, dict(base=30000), 20, False, MUTED)
+    picture(s, "best_depends.png", MX, BODY_T - I(0.1), h=I(4.3))
+    x = MX + I(7.75); w = SW - MX - x
+    blocks = [("Goal", "Choose or combine algorithms automatically for a new problem"),
+              ("Why it matters", "The faster one is unknown in advance, and trying every one uses up the budget")]
+    y = BODY_T + I(0.3)
+    for k, (hd, d) in enumerate(blocks):
+        if k:
+            ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x, y - I(0.25), x + w, y - I(0.25))
+            ln.line.color.rgb = BORDER; ln.line.width = Pt(1)
+            _flat(ln)
+        head = [B(hd, VERM if k == 0 else INK)]
+        if k == 0:
+            head.append(R(" " + mark(["rice"]), MUTED, size=18, base=30000))
+        text(s, x, y, w, I(1.6), [head, {"runs": [R(d, size=T_SEC)], "gap": 6}])
+        y += I(1.9)
+    source(s, ["coco", "rice"], "BBOB in 10 variables.", headline=False)
 
 def s_ea():
     s = content("Evolutionary algorithms improve a population of points",

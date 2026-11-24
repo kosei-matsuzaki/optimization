@@ -1782,3 +1782,42 @@ def icon_fair():
         ax.plot([0.3 + k * 0.5, 0.3 + k * 0.5, 0.64 + k * 0.5, 0.64 + k * 0.5], [1.0, 1.08, 1.08, 1.0],
                 color=DARK, lw=2)
     _save_icon(fig, "icon_fair")
+
+
+def best_depends():
+    """Slide 7: on two BBOB functions (10-D, COCO archive) the faster algorithm swaps. Evaluations to
+    get within 1e-8 of the optimum, log scale, with a small landscape of each type."""
+    d = json.loads(DATA.read_text())
+    ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
+    rows = [("Many local minima", 3, Rastrigin(), 2.2, False),
+            ("Elongated in a diagonal direction", 10, rotated_valley(theta=35, cond=40)[0], 3.0, True)]
+    FW, FH = 7.8, 4.6
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    S = 1.4; lo, hi = 2.0, 8.4
+    xl, x0, x1 = 1.75, 3.55, FW - 0.1
+
+    def X(v):
+        return x0 + (np.log10(v) - lo) / (hi - lo) * (x1 - x0)
+    for r, (name, fn, f, lim, log) in enumerate(rows):
+        ytop = FH - 0.15 - r * 2.2
+        a = fig.add_axes([0.1 / FW, (ytop - 0.45 - S) / FH, S / FW, S / FH])
+        landscape(a, f, lim, n_levels=9 if not log else 14, log=log, star=False)
+        ax0.text(0.1, ytop, name, ha="left", va="top", fontsize=20, color=DARK, fontweight="bold")
+        vals = [("IPOP-CMA-ES", ip[str(fn)]["ert"], BLUE), ("L-SHADE", ls[str(fn)]["ert"], VERM)]
+        win = int(np.argmin([v for _, v, _ in vals]))
+        ratio = max(v for _, v, _ in vals) / min(v for _, v, _ in vals)
+        for k, (alg, v, c) in enumerate(vals):
+            y = ytop - 0.85 - k * 0.6
+            ax0.text(xl, y, alg, ha="left", va="center", fontsize=18, color=c, fontweight="bold")
+            ax0.add_patch(plt.Rectangle((x0, y - 0.2), X(v) - x0, 0.4, color=c, lw=0, alpha=1 if k == win else 0.4))
+            e = int(np.floor(np.log10(v))); m_ = v / 10 ** e
+            t = M(rf"{m_:.1f}\times 10^{{{e}}}")
+            ax0.text(X(v) + 0.08, y, t, ha="left", va="center", fontsize=19, color=DARK)
+            if k == win:
+                ax0.text(X(v) + 1.45, y, M(f"{ratio:.0f}") + r"$\times$ faster", ha="left", va="center",
+                         fontsize=19, color=c, fontweight="bold")
+    ax0.text(x0, 0.05, "Evaluations to reach the optimum, log scale", ha="left", va="bottom", fontsize=17,
+             color=GRAY)
+    fig.savefig(OUT / "best_depends.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
