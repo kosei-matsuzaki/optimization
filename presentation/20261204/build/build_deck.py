@@ -345,18 +345,11 @@ def source(s, keys=None, note=None, headline=True):
         _run(r, dict(base=30000), 20, False, MUTED)
     if not parts:
         return
-    if sum(len(x) for x in parts) < 125:                     # fits on one line
-        tb = text(s, MX, SRC_T, CW, I(0.35), [[R("   ".join(parts), MUTED)]], size=T_SMALL, color=MUTED)
-        tb.name = "source"
-        return
-    nc = 2                                                   # otherwise one per line, in two columns
-    rows = -(-len(parts) // nc)
-    lh = I(0.22); top = I(6.92) - rows * lh
-    w = (CW - (nc - 1) * I(0.3)) / nc
-    for c, col in enumerate(parts[k * rows:(k + 1) * rows] for k in range(nc)):
-        if col:
-            tb = text(s, MX + c * (w + I(0.3)), top, w, rows * lh, col, size=T_SMALL, color=MUTED, gap=1)
-            tb.name = "source"
+    line = "   ".join(parts)
+    lines = -(-len(line) // 128)                             # one column; long footers wrap upward
+    top = SRC_T if lines == 1 else I(6.92) - lines * I(0.22)
+    tb = text(s, MX, top, CW, lines * I(0.22), [[R(line, MUTED)]], size=T_SMALL, color=MUTED)
+    tb.name = "source"
 
 
 def _old_source(s, runs):
@@ -523,12 +516,12 @@ def s_aos_eq():
                 "確率一致は、信用の割合に下限 p_min を足した取り分にします。"
                 "adaptive pursuit は、いま最良の演算子 a* の確率を上限 p_max に向けて β ずつ近づけ、他は下限に近づけます。"
                 "UCB は、平均の信用に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。")
-    rows = [("probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}",
-             "share follows credit"),
-            ("adaptive\npursuit", r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
-             "most to the current best"),
+    rows = [("Probability\nmatching", r"p_k = p_{\min} + (1 - K\,p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}",
+             "Share follows credit"),
+            ("Adaptive\npursuit", r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
+             "Most to the current best"),
             ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
-             "bonus for rarely used ones")]
+             "Bonus for unused ones")]
     top, rh = BODY_T + I(0.1), I(1.35)
     for r_, (nm, e, what) in enumerate(rows):
         y = top + r_ * rh
@@ -554,7 +547,7 @@ def s_rules():
              "roulette by successes")]
     cw = [I(2.9), I(1.4), I(4.55), CW - I(8.85)]
     top = BODY_T - I(0.05); h = I(0.7)
-    for k, (nm, res, parts, how) in enumerate([("algorithm", "result", None, "how the shares are set")] + rows):
+    for k, (nm, res, parts, how) in enumerate([("Algorithm", "Result", None, "How the shares are set")] + rows):
         y = top + k * h; hdr = k == 0
         if k % 2 == 1:
             box(s, MX, y, CW, h, fill=TINT)
@@ -568,7 +561,7 @@ def s_rules():
              anchor=MSO_ANCHOR.MIDDLE)
         x += cw[1]
         if hdr:
-            text(s, x + I(0.1), y, cw[2], h, "parts", size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+            text(s, x + I(0.1), y, cw[2], h, "Parts", size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         else:
             cx = x + I(0.1)
             for t_, (fill, col) in parts:
@@ -846,12 +839,13 @@ def s_open():
             [B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}], icon_w=I(2.0))
 
 def s_refs():
-    s = content("References", "参考文献です。スライドの番号に対応しています。")
     items = [f"[{k + 1}] {REFS[key]}" for k, key in enumerate(ORDER)]
-    half = (len(items) + 1) // 2
-    w = (CW - I(0.35)) / 2
-    for c, col in enumerate((items[:half], items[half:])):
-        text(s, MX + c * (w + I(0.35)), BODY_T - I(0.1), w, I(4.9), col, size=T_SMALL, gap=6)
+    per = 12                                                 # one column, 12 per slide
+    pages = [items[k:k + per] for k in range(0, len(items), per)]
+    for n, page in enumerate(pages, 1):
+        title = "References" if len(pages) == 1 else f"References ({n}/{len(pages)})"
+        s = content(title, "参考文献です。スライドの番号に対応しています。")
+        text(s, MX, BODY_T - I(0.1), CW, I(5.0), page, size=T_SEC, gap=6).name = "chrome"
 
 def s_examples():
     sec("Background")
@@ -867,16 +861,16 @@ def s_examples():
                 "どれも f は動かすことしかできず、中の式は見えません。しかも 1 回ごとに時間がかかります。")
     cols = [("Tune a network", "ex_nn.png", ["training settings", "validation error", "5 to 30 min of training"]),
             ("Design an antenna", "ex_antenna.png", ["wire shape", "fit to the spec", "an antenna simulation"]),
-            ("Teach a robot to walk", "ex_robot.png", ["controller weights", "distance walked", "a physics simulation"])]
-    rows = ["variables", "objective", "one evaluation"]
-    lab_w = I(1.85); w = (CW - lab_w) / 3
+            ("Make a robot walk", "ex_robot.png", ["controller weights", "distance walked", "a physics simulation"])]
+    rows = ["Variables", "Objective", "One evaluation"]
+    lab_w = I(2.15); w = (CW - lab_w) / 3
     top = BODY_T - I(0.05); hh = I(1.75); rh = I(0.62)
     for k, (nm, icon, vals) in enumerate(cols):
         x = MX + lab_w + k * w
         picture_fit(s, icon, x + I(0.3), top, w - I(0.6), I(1.05))
         key = ["loshchilov", "hornby", "salimans"][k]
         text(s, x, top + I(1.15), w, I(0.45), [[B(nm), R(" " + mark([key]), MUTED, size=18, base=30000)]],
-             align=PP_ALIGN.CENTER)
+             align=PP_ALIGN.CENTER).text_frame.word_wrap = False
     for r_, lab in enumerate(rows):
         y = top + hh + r_ * rh
         ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
