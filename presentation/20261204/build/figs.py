@@ -272,7 +272,7 @@ def rotation():
     ax.set_yticks([1e-10, 1e-5, 1, 1e5]); ax.set_xticks([0, 20_000, 40_000])
     ax.set_yticklabels([M("10^{-10}"), M("10^{-5}"), M("1"), M("10^{5}")])
     ax.set_xticklabels([M("0"), M(r"20{,}000"), M(r"40{,}000")])
-    ax.set_xlabel("evaluations"); ax.set_ylabel("best f")
+    ax.set_xlabel("Evaluations"); ax.set_ylabel("best f")
     clean(ax)
     fig.savefig(OUT / "rotation.png")
     plt.close(fig)
@@ -342,7 +342,7 @@ def population_schedules():
     ax.plot(e, 18 * D + (4 - 18 * D) * e / budget, color=VERM, lw=3.4)
     ax.text(53_000, 170, "IPOP grows", color=BLUE, fontsize=22, fontweight="bold")
     ax.text(3_000, 192, "L-SHADE shrinks", color=VERM, fontsize=22, fontweight="bold")
-    ax.set_xlabel("evaluations"); ax.set_ylabel("population size")
+    ax.set_xlabel("Evaluations"); ax.set_ylabel("population size")
     ax.set_xlim(0, budget); ax.set_ylim(0, 215)
     ax.set_xticks([0, 50_000, 100_000]); ax.set_xticklabels(["0", "50k", "100k"])
     ax.set_yticks([0, 100, 200])
@@ -358,8 +358,8 @@ def problem_dependence():
     ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
     cap = 3.2
     fig, ax = plt.subplots(figsize=(12.5, 4.8))
-    groups = [(1, 5, "variables\nindependent"), (6, 9, "moderate"), (10, 14, "narrow\nvalleys"),
-              (15, 19, "many optima\nwith a trend"), (20, 24, "many optima\nwithout a trend")]
+    groups = [(1, 5, "Independent\nvariables"), (6, 9, "Moderate"), (10, 14, "Elongated"),
+              (15, 19, "Many minima,\nclear trend"), (20, 24, "Many minima,\nno trend")]
     for k, (a, b, lab) in enumerate(groups):
         if k % 2 == 0:
             ax.axvspan(a - 0.5, b + 0.5, color="#F2F4F6", zorder=0, lw=0)
@@ -406,8 +406,8 @@ def alloc_shares():
     rng = np.random.default_rng(0)
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e3 ** (np.arange(D) / (D - 1))
-    funcs = [("narrow tilted valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
-             ("many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    funcs = [("Elongated in a diagonal direction", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+             ("Many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     grid = np.linspace(0, budget, 120)
     for ax, (name, f) in zip(axes, funcs):
@@ -424,9 +424,9 @@ def alloc_shares():
         ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels([M("0"), M("15{,}000"), M("30{,}000")])
         if ax is axes[1]:                        # the panels touch: drop the right panel's 0
             ax.set_xticks([15_000, 30_000]); ax.set_xticklabels([M("15{,}000"), M("30{,}000")])
-        ax.set_xlabel("evaluations")
+        ax.set_xlabel("Evaluations")
         clean(ax)
-    axes[0].set_ylabel("share of new points")
+    axes[0].set_ylabel("Fraction of new points")
     axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0"), M("50%"), M("100%")])
     for y, lab, c in [(0.12, "DE from random points", DARK), (0.5, "DE toward the best", "white"),
                       (0.93, "ES-like Gaussian sampling", "white")]:
@@ -438,7 +438,7 @@ def alloc_shares():
 
 def biedrzycki_bars():
     """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
-    rows = [("IDEbd + jSO only", 221_912, VERM), ("all 4 parts of EA4eig", 159_090, GRAY),
+    rows = [("IDEbd + jSO only", 221_912, VERM), ("All 4 components of EA4eig", 159_090, GRAY),
             ("CoBiDE alone", 97_200, LIGHT)]
     fig, ax = plt.subplots(figsize=(7.0, 3.0))
     for i, (lab, v, c) in enumerate(rows):
@@ -495,7 +495,7 @@ def aos_rules():
     cols = ["#3D3D3D", "#8A8A8A", "#C4C4C4"]
     fig, axes = plt.subplots(1, 4, figsize=(13, 4.6), gridspec_kw=dict(wspace=0.45))
     fig.subplots_adjust(bottom=0.2)
-    titles = ["credit", "probability\nmatching", "adaptive\npursuit", "UCB bandit"]
+    titles = ["Reward", "Probability\nmatching", "Adaptive\npursuit", "UCB bandit"]
     data = [q, pm, ap, None]
     for ax, t, d in zip(axes, titles, data):
         ax.set_title(t, fontsize=24, color=DARK, pad=8)
@@ -509,21 +509,21 @@ def aos_rules():
             ax.bar(x, q, color=cols, width=0.7)
             ax.bar(x, bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.7, lw=1.5)
             best = int(np.argmax(q + bonus))
-            ax.annotate("picked", xy=(best, q[best] + bonus[best] + 0.02), xytext=(best, 1.05),
+            ax.annotate("Selected", xy=(best, q[best] + bonus[best] + 0.02), xytext=(best, 1.05),
                         ha="center", fontsize=20, color=DARK,
                         arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.5))
             ax.set_ylim(0, 1.15)
         ax.set_xticks(x); ax.set_xticklabels(["A", "B", "C"], fontsize=20)
         ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
-    axes[0].text(1.0, -0.2, "input", ha="center", va="top", fontsize=20, color=GRAY,
+    axes[0].text(1.0, -0.2, "Input", ha="center", va="top", fontsize=20, color=GRAY,
                  transform=axes[0].get_xaxis_transform())
     l, r = axes[1].get_position().x0, axes[3].get_position().x1
-    fig.text((l + r) / 2, 0.0, "output: share of the next points", ha="center", va="bottom", fontsize=20,
+    fig.text((l + r) / 2, 0.0, "Output: probability of each operator", ha="center", va="bottom", fontsize=20,
              color=GRAY)
     x0 = axes[0].get_position().x1; x1 = axes[1].get_position().x0
     fig.add_artist(FancyArrowPatch((x0 + 0.005, 0.45), (x1 - 0.005, 0.45), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=26, color=DARK, lw=2.8))
-    axes[3].annotate("bonus", xy=(0.85, q[1] + bonus[1] * 0.6), xytext=(-0.45, 0.95), fontsize=20, color=GRAY,
+    axes[3].annotate("Bonus", xy=(0.85, q[1] + bonus[1] * 0.6), xytext=(-0.45, 0.95), fontsize=20, color=GRAY,
                      ha="left", arrowprops=dict(arrowstyle="-", color=GRAY, lw=1.2))
     fig.savefig(OUT / "aos_rules.png")
     plt.close(fig)
@@ -715,7 +715,7 @@ def blackbox():
     mid = (steps[0] + steps[1]) / 2
     ax.text(mid[0] + 0.22, mid[1] + 0.05, r"$-\nabla f$", fontsize=30, color=VERM, ha="left",
             va="center", path_effects=halo)
-    ax.set_title("formula known", fontsize=24, color=DARK, pad=10)
+    ax.set_title("Formula known", fontsize=24, color=DARK, pad=10)
     ax = axes[1]
     BOX = "#2E3B48"
     view = x0                                        # a black box has no map: centre on the one point
@@ -727,7 +727,7 @@ def blackbox():
         ax.text(q[0] + 0.22, q[1] + 0.2, M(f"f = {f(q):.1f}" if k == 0 else f"{f(q):.1f}"), fontsize=27 if k == 0 else 25, color="white",
                 ha="left", va="bottom", fontweight="bold")
     ax.set_xlim(view[0] - lim, view[0] + lim); ax.set_ylim(view[1] - lim, view[1] + lim); ax.set_aspect("equal"); ax.axis("off")
-    ax.set_title("black box", fontsize=24, color=DARK, pad=10)
+    ax.set_title("Black box", fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
     fig.savefig(OUT / "blackbox.png", transparent=True)
     plt.close(fig)
@@ -818,7 +818,7 @@ def difficulties():
     """What makes f hard: many traps, a narrow tilted valley, and both at once without knowing."""
     fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.6))
     f2, _ = rotated_valley(theta=35, cond=60)
-    panels = [(Rastrigin(), 3.2, False, "many local minima"),
+    panels = [(Rastrigin(), 3.2, False, "Many local minima"),
               (f2, 3.0, True, "a narrow tilted valley"),
               (_Trend(), 4.0, False, "real problems mix them")]
     for ax, (f, lim, log, title) in zip(axes, panels):
@@ -918,7 +918,7 @@ def hidden_kinds():
 
         def grid(self, X, Y):
             return self.a * self.g.grid(X, Y)
-    kinds = [("many local minima", ras, False), ("narrow tilted valley", Scaled(val, 0.12), True)]
+    kinds = [("Many local minima", ras, False), ("Elongated in a diagonal direction", Scaled(val, 0.12), True)]
     P = np.array([[-2.1, 1.3], [0.3, 1.8], [1.5, 0.8], [-0.9, 0.0], [1.0, -0.9], [-1.9, -1.6],
                   [0.1, -2.2]])
     fig = plt.figure(figsize=(13.0, 3.25))
@@ -961,8 +961,8 @@ def slope_fails():
     pa = gd(rg, [-0.56, 0.6], 0.0015, 160)
     pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.7 * R[:, 1], 0.0617, 7)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
-    for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "many local minima"),
-                                          (axes[1], val, pb, True, 3.0, "narrow tilted valley")]:
+    for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "Many local minima"),
+                                          (axes[1], val, pb, True, 3.0, "Elongated in a diagonal direction")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
         k = int(np.searchsorted(seg, (0.82 if not log else 0.9) * seg[-1]))
@@ -979,8 +979,8 @@ def two_kinds():
     """Slide 4 (B): the two kinds of landscape, large."""
     val, _ = rotated_valley(theta=35, cond=40)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
-    for ax, f, log, title in [(axes[0], Rastrigin(), False, "many local minima"),
-                              (axes[1], val, True, "narrow tilted valley")]:
+    for ax, f, log, title in [(axes[0], Rastrigin(), False, "Many local minima"),
+                              (axes[1], val, True, "Elongated in a diagonal direction")]:
         landscape(ax, f, 3.0, n_levels=10 if not log else 14, log=log)
         ax.set_title(title, fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
@@ -1064,8 +1064,8 @@ def spacma_fcp():
     rng = np.random.default_rng(0)
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e4 ** (np.arange(D) / (D - 1))
-    funcs = [("narrow tilted valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
-             ("many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    funcs = [("Elongated in a diagonal direction", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+             ("Many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
     grid = np.linspace(0, budget, 120)
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     for ax, (name, f) in zip(axes, funcs):
@@ -1081,10 +1081,10 @@ def spacma_fcp():
         ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels([M("0"), M("15{,}000"), M("30{,}000")])
         if ax is axes[1]:
             ax.set_xticks([15_000, 30_000]); ax.set_xticklabels([M("15{,}000"), M("30{,}000")])
-        ax.set_xlabel("evaluations")
+        ax.set_xlabel("Evaluations")
         clean(ax)
     axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0"), M("50%"), M("100%")])
-    axes[0].set_ylabel("share of new points")
+    axes[0].set_ylabel("Fraction of new points")
     axes[0].text(1500, 0.25, "L-SHADE", color="white", fontsize=20, fontweight="bold")
     axes[0].text(1500, 0.88, "CMA-ES", color="white", fontsize=20, fontweight="bold")
     fig.subplots_adjust(wspace=0.08)
@@ -1176,10 +1176,10 @@ def ea_cycle():
     bx0, bx1, by0, by1 = 0.05, 0.35 + 3 * P + 2 * G + 0.25, 0.25, 4.95
     ax0.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.2",
                                  fc=PANEL, ec=PANEL_EDGE, lw=1.2, zorder=0))
-    ax0.text(bx0 + 0.25, by1 - 0.2, "one generation", ha="left", va="top", fontsize=21, color=DARK,
+    ax0.text(bx0 + 0.25, by1 - 0.2, "One generation", ha="left", va="top", fontsize=21, color=DARK,
              fontweight="bold")
     xs = [0.35 + k * (P + G) for k in range(3)]
-    titles = ["1  better half", "2  try nearby", "3  keep the best"]
+    titles = ["1  Better half", "2  Try nearby", "3  Keep the best"]
     for k in range(3):
         ax = fig.add_axes([xs[k] / FW, ys / FH, P / FW, P / FH])
         landscape(ax, f, lim, n_levels=10, log=False)
@@ -1203,11 +1203,11 @@ def ea_cycle():
     yl = ys - 0.45; xa, xb = xs[0] + P / 2, xs[2] + P / 2
     ax0.plot([xb, xb, xa], [ys - 0.05, yl, yl], color=DARK, lw=2.6, solid_joinstyle="round")
     ax0.add_patch(FAP((xa, yl), (xa, ys - 0.06), arrowstyle="-|>", mutation_scale=24, color=DARK, lw=2.6))
-    ax0.text((xa + xb) / 2, yl - 0.1, "repeat", ha="center", va="top", fontsize=21, color=DARK, fontweight="bold")
+    ax0.text((xa + xb) / 2, yl - 0.1, "Repeat", ha="center", va="top", fontsize=21, color=DARK, fontweight="bold")
     # population over generations
     S = 1.3; gap = 0.24; top = 4.6
     xc = FW - S - 0.15
-    ax0.text(xc + S / 2 - 0.3, by1, "over generations", ha="center", va="top", fontsize=20, color=DARK,
+    ax0.text(xc + S / 2 - 0.3, by1, "Over generations", ha="center", va="top", fontsize=20, color=DARK,
              fontweight="bold")
     ax0.add_patch(FAP((bx1 + 0.08, (by0 + by1) / 2), (xc - 0.95, (by0 + by1) / 2), arrowstyle="-|>",
                       mutation_scale=24, color=GRAY, lw=2.6))
@@ -1235,7 +1235,7 @@ def de_flow():
     role = {2: "r1", 3: "r2", 4: "r3", 6: "i"}
     ax.add_patch(FancyBboxPatch((0.9, 4.45), 9.3, 1.0, boxstyle="round,pad=0,rounding_size=0.15",
                                 fc=PANEL, ec=PANEL_EDGE, lw=1.2))
-    ax.text(0.75, 4.95, "population", ha="right", va="center", fontsize=22, color=DARK, fontweight="bold")
+    ax.text(0.75, 4.95, "Population", ha="right", va="center", fontsize=22, color=DARK, fontweight="bold")
     for k, x in xs_.items():
         r = role.get(k)
         fc = DARK if r == "i" else (VERM if r else VERM_SOFT)
@@ -1248,7 +1248,7 @@ def de_flow():
                                     fc=TINT_DE_, ec="none", zorder=3))
         ax.text(cx, 2.82, t, ha="center", va="center", fontsize=24, color=VERM, fontweight="bold", zorder=4)
     cm, cc, cs = xs_[3], xs_[6], 11.1
-    box(cm, 2.6, "mutate"); box(cc, 2.4, "cross over"); box(cs, 2.2, "select")
+    box(cm, 2.6, "Mutation"); box(cc, 2.4, "Crossover"); box(cs, 2.2, "Selection")
 
     def cells(x, y, cols, cw=0.15, ch=0.3):
         """A point drawn as its coordinates: one cell per coordinate, coloured by where it came from."""
@@ -1271,12 +1271,12 @@ def de_flow():
     yt = 5.8
     ax.plot([cs + 1.1, 12.45, 12.45, cc], [2.82, 2.82, yt, yt], color=DARK, lw=2.4, solid_joinstyle="round")
     ax.add_patch(FancyArrowPatch((cc, yt), (cc, 5.35), color=DARK, **kw))
-    ax.text(9.2, yt + 0.08, "the better goes back to slot " + M("i") + ", then the next " + M("i"),
+    ax.text(9.2, yt + 0.08, "The better returns to slot " + M("i") + ", then the next " + M("i"),
             ha="center", va="bottom", fontsize=20, color=GRAY)
     # parameters where they act
-    ax.text(cm, 2.2, "add a scaled difference", ha="center", va="top", fontsize=20, color=DARK)
-    ax.text(cc, 2.2, "mix coordinates", ha="center", va="top", fontsize=20, color=DARK)
-    ax.text(cs, 2.2, "keep the better", ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cm, 2.2, "Add a scaled difference", ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cc, 2.2, "Mix coordinates", ha="center", va="top", fontsize=20, color=DARK)
+    ax.text(cs, 2.2, "Keep the better", ha="center", va="top", fontsize=20, color=DARK)
     fig.savefig(OUT / "de_flow.png", transparent=True)
     plt.close(fig)
 
@@ -1291,9 +1291,9 @@ def de_mutation():
     """Mutation in a spread and in a gathered population: the same rule makes big and small steps."""
     f = _Trend(); lim = 4.0; F = 0.8
     rng = np.random.default_rng(2)
-    cases = [("spread out: big steps", rng.uniform(-3.3, 3.3, (14, 2)),
+    cases = [("Spread out, so large steps", rng.uniform(-3.3, 3.3, (14, 2)),
               np.array([-2.8, -2.4]), np.array([2.4, 1.6]), np.array([1.0, -2.6])),
-             ("gathered: small steps", f.c + 0.55 * rng.standard_normal((14, 2)),
+             ("Gathered, so small steps", f.c + 0.55 * rng.standard_normal((14, 2)),
               f.c + np.array([-0.55, -0.35]), f.c + np.array([0.6, 0.55]), f.c + np.array([0.05, 0.15]))]
     FW, FH, P, G, E = 8.8, 5.05, 4.0, 0.6, 0.6     # inches, drawn at slide size
     fig = plt.figure(figsize=(FW, FH))
@@ -1307,7 +1307,7 @@ def de_mutation():
         _arrow(ax, r1, v, VERM, lw=3.6, ms=22)
         points(ax, np.vstack([r1, r2, r3]), VERM, s=150, z=8)
         ax.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=3, zorder=9)
-        big = title.startswith("spread")
+        big = title.startswith("Spread")
         for p_, t, dx, dy in [(r1, r"$x_{r1}$", 0.0, -0.75), (r2, r"$x_{r2}$", 0.45, 0.3), (r3, r"$x_{r3}$", 0.6, -0.55),
                               (v, r"$v$", -0.45, 0.2)]:
             if big:
@@ -1356,7 +1356,7 @@ def de_crossover():
     for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.4), (v, r"$v$", 0.35, -0.5),
                           (np.array([v[0], xi[1]]), r"$u$", 0.35, 0.3), (np.array([xi[0], v[1]]), r"$u$", -0.35, -0.6)]:
         bx.text(p_[0] + dx, p_[1] + dy, t, fontsize=24, color=DARK, ha="center", path_effects=_halo(), zorder=10)
-    bx.set_title("in 2 dimensions", fontsize=22, color=DARK, pad=8)
+    bx.set_title("In two dimensions", fontsize=22, color=DARK, pad=8)
     fig.text(0.5, 0.0, M(r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\quad \mathrm{else}\ \ x_{i,j}"), ha="center",
              va="bottom", fontsize=30, color=DARK)
     fig.savefig(OUT / "de_crossover.png", transparent=True, bbox_inches=None)
@@ -1366,8 +1366,8 @@ def de_crossover():
 def de_selection():
     """Selection: the trial point replaces x_i only if it is at least as good."""
     f = _Trend(); lim = 4.0
-    cases = [("better: replace", np.array([-2.3, 1.7]), np.array([-0.3, 0.2]), True),
-             ("worse: keep", np.array([0.2, -1.6]), np.array([2.6, 2.6]), False)]
+    cases = [("Better, so replace", np.array([-2.3, 1.7]), np.array([-0.3, 0.2]), True),
+             ("Worse, so keep", np.array([0.2, -1.6]), np.array([2.6, 2.6]), False)]
     FW, FH, P, G, E = 8.8, 5.05, 4.0, 0.6, 0.6     # inches, drawn at slide size
     fig = plt.figure(figsize=(FW, FH))
     axes = [fig.add_axes([(k * (P + G) + (FW - 2 * P - G) / 2) / FW, E / FH, P / FW, P / FH]) for k in range(2)]
@@ -1450,7 +1450,7 @@ def cma_sample():
     _ellipse(ax, m, sig ** 2 * np.eye(2), BLUE_SOFT, lw=2.4)
     points(ax, X, BLUE, s=90, z=8)
     ax.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
-    _finish(fig, axes, ["centre, size and shape", r"$\lambda = 12$ new points"], "cma_sample",
+    _finish(fig, axes, ["Mean, step size, covariance", r"$\lambda = 12$ new points"], "cma_sample",
             r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)")
 
 
@@ -1466,7 +1466,7 @@ def cma_mean():
     ax.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
     _arrow(ax, m, m2, DARK, lw=3, ms=22)
     ax.plot(*m2, "o", ms=13, mfc="white", mec=DARK, mew=3, zorder=10)
-    ax.text(m2[0] + 0.3, m2[1] - 0.75, r"new $m$", fontsize=22, color=DARK, path_effects=_halo(), zorder=11)
+    ax.text(m2[0] + 0.3, m2[1] - 0.75, r"New $m$", fontsize=22, color=DARK, path_effects=_halo(), zorder=11)
     ax = axes[1]
     ax.bar(range(1, len(w) + 1), w, color=BLUE, width=0.65)
     for k, wk in enumerate(w, 1):
@@ -1474,7 +1474,7 @@ def cma_mean():
     ax.set_xticks(range(1, len(w) + 1)); ax.set_xticklabels([M(k) for k in range(1, len(w) + 1)], fontsize=20)
     ax.set_yticks([]); clean(ax); ax.spines["left"].set_visible(False)
     ax.set_ylim(0, max(w) * 1.25)
-    _finish(fig, axes, [r"best $\mu = 6$ points", r"weight $w_i$ by rank $i$"], "cma_mean",
+    _finish(fig, axes, [r"Best $\mu = 6$ points", r"Weight $w_i$ by rank $i$"], "cma_mean",
             r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}")
 
 
@@ -1493,7 +1493,7 @@ def cma_cov():
     _ellipse(ax, m2, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=2.4)
     _ellipse(ax, m2, sig ** 2 * C2, BLUE, lw=3.4)
     ax.plot(*m2, "+", ms=22, mew=3.5, color=DARK, zorder=9)
-    _finish(fig, axes, [r"steps $y_i$ of the best", r"new shape $C$"], "cma_cov",
+    _finish(fig, axes, [r"Steps $y_i$ to the best", r"New covariance $C$"], "cma_cov",
             r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}", fs=25)
 
 
@@ -1513,9 +1513,9 @@ def cma_sigma():
             _arrow(ax, p, p + s_, BLUE, lw=3.0, ms=20); p = p + s_
         _arrow(ax, start, p, VERM, lw=4, ms=26, ls=(0, (5, 3)))
         ax.plot(*start, "o", ms=10, color=DARK, zorder=9)
-    axes[0].text(2.0, 0.35, r"long path: $\sigma$ grows", ha="center", fontsize=21, color=DARK)
-    axes[1].text(2.0, 0.35, r"short path: $\sigma$ shrinks", ha="center", fontsize=21, color=DARK)
-    _finish(fig, axes, ["steps agree", "steps cancel"], "cma_sigma",
+    axes[0].text(2.0, 0.35, r"Long path, so increase $\sigma$", ha="center", fontsize=21, color=DARK)
+    axes[1].text(2.0, 0.35, r"Short path, so decrease $\sigma$", ha="center", fontsize=21, color=DARK)
+    _finish(fig, axes, ["Steps in the same direction", "Steps in opposite directions"], "cma_sigma",
             r"\sigma \leftarrow \sigma \exp\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)",
             fs=26)
 
@@ -1538,11 +1538,11 @@ def shade_draw():
             ax.text(k * 1.1 + 0.475, y + 0.45, M(f"{v:.2f}"), ha="center", va="center", fontsize=20,
                     color="white" if hot else DARK)
         ax.text(k * 1.1 + 0.475, 3.15, M(k + 1), ha="center", va="center", fontsize=20, color=GRAY)
-    ax.text(r * 1.1 + 0.475, 0.35, r"pick slot $r$", ha="center", va="center", fontsize=20, color=VERM)
+    ax.text(r * 1.1 + 0.475, 0.35, r"Choose slot $r$", ha="center", va="center", fontsize=20, color=VERM)
     xs = np.linspace(0, 1, 400)
     for row, (name, c, pdf, val, smp) in enumerate([
-            ("F", MF[r], lambda x: 1 / (np.pi * 0.1 * (1 + ((x - MF[r]) / 0.1) ** 2)), "Cauchy", [0.58, 0.69, 0.95]),
-            ("CR", MCR[r], lambda x: np.exp(-0.5 * ((x - MCR[r]) / 0.1) ** 2) / (0.1 * np.sqrt(2 * np.pi)), "normal",
+            ("F", MF[r], lambda x: 1 / (np.pi * 0.1 * (1 + ((x - MF[r]) / 0.1) ** 2)), "Cauchy distribution", [0.58, 0.69, 0.95]),
+            ("CR", MCR[r], lambda x: np.exp(-0.5 * ((x - MCR[r]) / 0.1) ** 2) / (0.1 * np.sqrt(2 * np.pi)), "Normal distribution",
              [0.83, 0.92, 0.97])]):
         bx = fig.add_axes([0.52, 0.62 - row * 0.42, 0.44, 0.3])
         bx.fill_between(xs, pdf(xs), color=VERM_SOFT, lw=0)
@@ -1573,20 +1573,20 @@ def cma_flow():
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
     # the state: one distribution
-    bx0, bw, by, bh = 2.6, 6.8, 4.05, 1.1
+    bx0, bw, by, bh = 2.1, 7.8, 4.05, 1.1
     ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc="#E6F1F8",
                                 ec="none", zorder=1))
-    ax.text(bx0 + 0.25, by + bh / 2, "distribution", ha="left", va="center", fontsize=22, color=BLUE,
+    ax.text(bx0 + 0.25, by + bh / 2, "Distribution", ha="left", va="center", fontsize=22, color=BLUE,
             fontweight="bold")
-    items = [(r"$m$", "centre"), (r"$\sigma$", "size"), (r"$C$", "shape")]
+    items = [(r"$m$", "mean"), (r"$\sigma$", "step size"), (r"$C$", "covariance")]
     for k, (sym, word) in enumerate(items):
-        cx = bx0 + 3.0 + k * 1.35
+        cx = bx0 + 2.95 + [0, 1.45, 3.3][k]
         ax.text(cx - 0.12, by + bh / 2, sym, ha="right", va="center", fontsize=28, color=DARK)
         ax.text(cx - 0.02, by + bh / 2, word, ha="left", va="center", fontsize=20, color=DARK)
     # four panels of one generation
     P, G, y0 = 2.35, 0.62, 0.55
     x0 = (FW - 4 * P - 3 * G) / 2
-    titles = [r"1  sample $\lambda$", "2  evaluate", r"3  keep best $\mu$", r"4  update $m, \sigma, C$"]
+    titles = [r"1  Sample $\lambda$", "2  Evaluate", r"3  Keep best $\mu$", r"4  Update $m, \sigma, C$"]
     lims = []
     for k in range(4):
         px = x0 + k * (P + G)
@@ -1610,7 +1610,7 @@ def cma_flow():
             a.plot(*m, "+", ms=14, mew=2.5, color=DARK, zorder=9)
         ax.text(px + P / 2, y0 + P + 0.12, titles[k], ha="center", va="bottom", fontsize=21, color=DARK)
         if k == 1:
-            ax.text(px + P / 2, y0 - 0.12, "darker = better", ha="center", va="top", fontsize=20, color=GRAY)
+            ax.text(px + P / 2, y0 - 0.12, "Darker is better", ha="center", va="top", fontsize=20, color=GRAY)
         if k < 3:
             ax.add_patch(FancyArrowPatch((px + P + 0.06, y0 + P / 2), (px + P + G - 0.06, y0 + P / 2),
                                          arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
@@ -1623,7 +1623,7 @@ def cma_flow():
     ax.add_patch(FancyArrowPatch((xa, y0 + P + 0.62), (xa, y0 + P + 0.5), **kw))
     ax.plot([xb, xb], [y0 + P + 0.55, by + bh / 2], color=DARK, lw=2.6)
     ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **dict(kw, arrowstyle="-|>")))
-    ax.text(xb + 0.12, (y0 + P + 0.55 + by + bh / 2) / 2 + 0.25, "every\ngeneration", ha="left", va="center",
+    ax.text(xb + 0.12, (y0 + P + 0.55 + by + bh / 2) / 2 + 0.25, "Every\ngeneration", ha="left", va="center",
             fontsize=20, color=GRAY, linespacing=1.15)
     fig.savefig(OUT / "cma_flow.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -1678,7 +1678,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
         x += W * sh
     P_, G, y0 = 2.35, 0.62, 0.55
     x0 = (FW - 4 * P_ - 3 * G) / 2
-    titles = ["1  hand out points", "2  make new points", "3  keep the better", f"4  credit {credit_sym}"]
+    titles = ["1  Assign operators", "2  Generate points", "3  Keep the better", f"4  Reward {credit_sym}"]
     xs = []
     for k in range(4):
         px = x0 + k * (P_ + G); xs.append(px)
@@ -1719,9 +1719,9 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
 
 def combine_flows():
     split_flow("loop_flow", ["rand", "best", "gauss"], ["DE 1", "DE 2", "ES"], [VERM_SOFT, VERM, BLUE],
-               [0.3, 0.4, 0.3], "shares " + r"$p_k$", "new\nshares", r"$q_k$", seed=5)
+               [0.3, 0.4, 0.3], "Probabilities " + r"$p_k$", "New\nprobabilities", r"$q_k$", seed=5)
     split_flow("spacma_flow", ["best", "gauss"], ["L-SHADE", "CMA-ES"], [VERM, BLUE], [0.5, 0.5],
-               r"$\mathrm{FCP}$", "update\nFCP", r"$\Delta_1, \Delta_2$", seed=8)
+               r"$\mathrm{FCP}$", "Update\nFCP", r"$\Delta_1, \Delta_2$", seed=8)
 
 
 def lpsr_strip():

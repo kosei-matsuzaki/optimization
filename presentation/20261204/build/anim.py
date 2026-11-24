@@ -51,8 +51,8 @@ def cma_vs_iso():
     along, across = R[:, 0], R[:, 1]
     x0 = -4.0 * along + 0.25 * across
     G = 26
-    runs = [("fixed round shape", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0)),
-            ("CMA-ES learns the shape", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False))]
+    runs = [("Fixed circular distribution", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0)),
+            ("CMA-ES learns the covariance", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False))]
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     arts = []
     for ax, (name, _) in zip(axes, runs):
@@ -134,7 +134,7 @@ def lpsr():
     fig = plt.figure(figsize=(4.9, 5.6))
     ax = fig.add_axes([0.06, 0.3, 0.88, 0.62])
     landscape(ax, f, 5.0, n_levels=7, log=False)
-    ax.set_title("many local minima", fontsize=20, color=DARK, pad=6)
+    ax.set_title("Many local minima", fontsize=20, color=DARK, pad=6)
     ax.add_patch(plt.Rectangle((-5, -5), 10, 10, color="white", alpha=0.45, zorder=5))   # quiet background
     pts = points(ax, frames[0][0], VERM, s=60, z=9)
     bx = fig.add_axes([0.2, 0.07, 0.74, 0.15])

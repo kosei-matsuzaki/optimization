@@ -49,7 +49,8 @@ def landscape(ax, f, lim, n_levels=14, center=(0.0, 0.0), log=True, star=True, r
 def M(v):
     """Numbers and formulas in figures use the maths font (Computer Modern), like -grad f."""
     import re
-    t = re.sub(r"(?<!\\),", "{,}", str(v))      # thousands separators only, not the \, space.replace("%", r"\%").replace("×", r"\times").replace("−", "-")
+    t = re.sub(r"(?<!\\),", "{,}", str(v))      # thousands separators only, not the \, space
+    t = t.replace("%", r"\%").replace("×", r"\times").replace("−", "-")
     return f"${t}$"
 
 

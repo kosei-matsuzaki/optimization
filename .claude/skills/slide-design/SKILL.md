@@ -86,7 +86,10 @@ description: スライド（輪講・発表・進捗報告のデッキ）を作�
 - 発表者ノートも同じ規則で、1 文 1 内容の短い文にする。
 
 ### 6. 用語
-- **項目名は先頭を大文字にする**（表の行・列の見出し、カードや一覧の項目名。例: Variables、Objective、One evaluation、Probability matching）。（2026-11-24）
+- **項目名と図の上の説明タイトルは先頭を大文字にする**（表の行・列の見出し、カードや一覧の項目名、図のパネルの題、図中のラベル。例: Variables、One evaluation、Probability matching、Many local minima、Better, so replace）。（2026-11-24）
+- **独特な言い回しや造語を使わず、誰でも分かる一般的な用語を使う**（2026-11-24）。記号（x）や比喩（narrow tilted valley、dips、shares、credit、parts）ではなく、その分野で普通に使う語か、平易な説明にする。
+  - 例: x → Variables、narrow tilted valley → Elongated in a diagonal direction、dips → local minima、shares → probabilities、credit → reward、parts → components、centre/size/shape → mean/step size/covariance、split → allocation、hand out points → Assign operators。
+  - 使った語はデッキ全体で統一する。
 - 専門用語は初出で定義するか、平易な語に言い換える（例: trials → new points、ill-conditioned → narrow valleys）。
 - 同じものは全スライドで同じ語で呼ぶ（operator、learned rule など）。
 
