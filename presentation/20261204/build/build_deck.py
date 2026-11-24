@@ -345,10 +345,9 @@ def source(s, keys=None, note=None, headline=True):
         _run(r, dict(base=30000), 20, False, MUTED)
     if not parts:
         return
-    line = "   ".join(parts)
-    lines = -(-len(line) // 128)                             # one column; long footers wrap upward
-    top = SRC_T if lines == 1 else I(6.92) - lines * I(0.22)
-    tb = text(s, MX, top, CW, lines * I(0.22), [[R(line, MUTED)]], size=T_SMALL, color=MUTED)
+    lh = I(0.215)                                            # one reference per line, one column
+    top = SRC_T if len(parts) == 1 else I(6.92) - len(parts) * lh
+    tb = text(s, MX, top, CW, len(parts) * lh, parts, size=T_SMALL, color=MUTED, gap=0)
     tb.name = "source"
 
 
@@ -546,7 +545,7 @@ def s_rules():
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "roulette by successes")]
     cw = [I(2.9), I(1.4), I(4.55), CW - I(8.85)]
-    top = BODY_T - I(0.05); h = I(0.7)
+    top = BODY_T - I(0.1); h = I(0.6)
     for k, (nm, res, parts, how) in enumerate([("Algorithm", "Result", None, "How the shares are set")] + rows):
         y = top + k * h; hdr = k == 0
         if k % 2 == 1:
@@ -566,15 +565,15 @@ def s_rules():
             cx = x + I(0.1)
             for t_, (fill, col) in parts:
                 cwid = I(0.4) + I(0.12) * len(t_)
-                box(s, cx, y + I(0.14), cwid, h - I(0.28), fill=fill if k % 2 == 0 else WHITE)
-                tb = text(s, cx, y + I(0.14), cwid, h - I(0.28), t_, size=16, bold=True, color=col,
+                box(s, cx, y + I(0.1), cwid, h - I(0.2), fill=fill if k % 2 == 0 else WHITE)
+                tb = text(s, cx, y + I(0.1), cwid, h - I(0.2), t_, size=16, bold=True, color=col,
                           align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
                 tb.text_frame.word_wrap = False
                 cx += cwid + I(0.08)
         x += cw[2]
         text(s, x + I(0.1), y, cw[3] - I(0.1), h, how, size=T_SEC, bold=hdr, color=MUTED if hdr else INK,
              anchor=MSO_ANCHOR.MIDDLE)
-    y = top + 5 * h + I(0.45)
+    y = top + 5 * h + I(0.25)
     text(s, MX, y, I(2.2), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     pic = math(s, r"p_k = \min\left(0.9,\ \max\left(0.1,\ q_k \,/\, \Sigma_j\, q_j\right)\right)",
                MX + I(2.3), y + I(0.3), size=T_BODY + 2, cy=True)
@@ -938,36 +937,43 @@ def s_ea():
                 "新しい点の作り方が手法ごとに違い、次から代表的な DE と CMA-ES を見ます。")
     picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), w=CW)
 
-def s_early():
-    s = content("The first methods fixed the split or followed success",
-                "初期の手法は二種類です。"
-                "上の段は配分を固定する手法です。CoDE は 3 つの演算子で 1 点ずつ作って最良を残します。"
-                "PAP は手法ごとに集団と予算を先に決めて良い点をやり取りします。HSES は段階を決まった順に行い、CEC 2018 で優勝しました。"
-                "下の段は成功した演算子に多く配る手法です。SaDE は成功率に比例した確率で選び、"
-                "AMALGAM-SO は生き残った点の数で、MOS は改善量で取り分を動かします。"
-                "どれも 2009 年から 2018 年の手法で、後の競技会の手法の土台です。")
-    rows = [("Fixed split", [("CoDE", "2011", "icon_code.png", "3 operators, keep the best"),
-                             ("PAP", "2010", "icon_pap.png", "own population and budget"),
-                             ("HSES", "2018", "icon_hses.png", "stages in a fixed order")]),
-            ("Follow success", [("SaDE", "2009", "icon_sade.png", "pick by success rate"),
-                                ("AMALGAM-SO", "2009", "icon_amalgam.png", "share by survivors"),
-                                ("MOS", "2010", "icon_mos.png", "share by improvement")])]
-    gap = I(0.3); w = (CW - 2 * gap) / 3; h = I(1.78); hh = I(0.4); used = []
-    for r_, (lab, items) in enumerate(rows):
-        y = BODY_T - I(0.15) + r_ * (hh + h + I(0.12))
-        text(s, MX, y, CW, hh, lab, size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        for k, (nm, yr, icon, what) in enumerate(items):
-            x = MX + k * (w + gap); yc = y + hh
-            box(s, x, yc, w, h, fill=TINT)
-            picture_fit(s, icon, x + I(0.3), yc + I(0.12), w - I(0.6), I(0.75))
-            key = {"CoDE": "wang2011", "PAP": "peng2010", "HSES": "zhang2018", "SaDE": "qin2009",
-                   "AMALGAM-SO": "vrugt2009", "MOS": "latorre2010"}[nm]
-            used.append(key)
-            text(s, x + I(0.2), yc + I(0.95), w - I(0.4), I(0.4),
-                 [[B(nm), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=18, base=30000)]],
-                 align=PP_ALIGN.CENTER)
-            text(s, x + I(0.2), yc + I(1.33), w - I(0.4), I(0.4), what, size=T_SEC, align=PP_ALIGN.CENTER)
+def _early(headline, note, items):
+    """Three early methods as large cards: icon, name and year with its reference, one-line rule."""
+    s = content(headline, note)
+    gap = I(0.4); w = (CW - 2 * gap) / 3; h = I(3.3); used = []
+    for k, (nm, yr, icon, what, key) in enumerate(items):
+        x = MX + k * (w + gap); y = BODY_T - I(0.05)
+        box(s, x, y, w, h, fill=TINT)
+        picture_fit(s, icon, x + I(0.4), y + I(0.3), w - I(0.8), I(1.4))
+        used.append(key)
+        text(s, x + I(0.2), y + I(1.95), w - I(0.4), I(0.5),
+             [[B(nm), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=18, base=30000)]],
+             align=PP_ALIGN.CENTER)
+        text(s, x + I(0.2), y + I(2.5), w - I(0.4), I(0.5), what, size=T_SEC, align=PP_ALIGN.CENTER)
     source(s, used, headline=False)
+
+
+def s_early():
+    _early("The first methods fixed the split in advance",
+           "初期の手法の一つ目の系統は、配分を実行前に決めておく手法です。"
+           "CoDE は 3 つの演算子で 1 点ずつ作り、最良を残します。"
+           "PAP は手法ごとに集団と予算を先に決め、良い点をやり取りします。"
+           "HSES は変数ごとの探索と CMA-ES を決まった順に行い、CEC 2018 で優勝しました。"
+           "どれも実行中には何も学びません。",
+           [("CoDE", "2011", "icon_code.png", "3 operators, keep the best", "wang2011"),
+            ("PAP", "2010", "icon_pap.png", "own population and budget", "peng2010"),
+            ("HSES", "2018", "icon_hses.png", "stages in a fixed order", "zhang2018")])
+
+
+def s_early2():
+    _early("Then methods gave more to whoever succeeded",
+           "二つ目の系統は、実行中に成功した演算子に多く配る手法です。"
+           "SaDE は直近の成功率に比例した確率で演算子を選びます。"
+           "AMALGAM-SO は生き残った点の数で、MOS は改善量で取り分を動かします。"
+           "後の競技会の手法は、このループを保って規則だけを変えます。",
+           [("SaDE", "2009", "icon_sade.png", "pick by success rate", "qin2009"),
+            ("AMALGAM-SO", "2009", "icon_amalgam.png", "share by survivors", "vrugt2009"),
+            ("MOS", "2010", "icon_mos.png", "share by improvement", "latorre2010")])
 
 def s_imode():
     s = content("One IMODE generation turns improvement into new shares",
@@ -1242,7 +1248,7 @@ title_slide(); s_toc()
 s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
-s_dependence(); s_loop(); s_early(); s_aos(); s_aos_eq(); s_rules()
+s_dependence(); s_loop(); s_early(); s_early2(); s_aos(); s_aos_eq(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_biedrzycki()
 s_summary(); s_open(); s_refs()
