@@ -1862,3 +1862,49 @@ def needs_two():
                  fontweight="bold")
     fig.savefig(OUT / "needs_two.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def p7_body():
+    """Slide 7 body as one figure: problem (two landscapes and what each needs), arrow, approach
+    (evaluations given to each search rule at the start, middle and end of a run)."""
+    from matplotlib.patches import FancyArrowPatch as FAP
+    rng = np.random.default_rng(3)
+    val, R = rotated_valley(theta=35, cond=40)
+    INKC, MID = "#2F3A45", "#7F8E9C"
+    FW, FH = 12.0, 3.65
+    P, G, y0 = 2.35, 0.55, 0.45
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    xs = [0.0, P + G]
+    a = fig.add_axes([xs[0] / FW, y0 / FH, P / FW, P / FH])
+    landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
+    points(a, rng.uniform(-2.9, 2.9, (14, 2)), INKC, s=45, z=8)
+    b = fig.add_axes([xs[1] / FW, y0 / FH, P / FW, P / FH])
+    landscape(b, val, 3.0)
+    m = -1.6 * R[:, 0]; C = R @ np.diag([1.0, 0.04]) @ R.T
+    _ellipse(b, m, 0.45 * C, MID, lw=2.6)
+    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=40, z=8)
+    _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
+    for k, (title, need, c) in enumerate([("Many local\nminima", "Spread points widely", INKC),
+                                          ("Elongated in a\ndiagonal direction", "Step along the diagonal", MID)]):
+        ax0.text(xs[k] + P / 2, y0 + P + 0.12, title, ha="center", va="bottom", fontsize=20, color=DARK,
+                 linespacing=1.1)
+        ax0.add_patch(plt.Rectangle((xs[k] + 0.25, y0 - 0.37), 0.22, 0.22, color=c, lw=0))
+        ax0.text(xs[k] + 0.55, y0 - 0.26, need, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+    # arrow
+    xa = 2 * P + G + 0.55
+    ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 1.0, y0 + P / 2), arrowstyle="simple,head_width=1.2,head_length=0.9,tail_width=0.5",
+                      mutation_scale=40, color=VERM, lw=0))
+    # approach: evaluations per rule over the run
+    xb = xa + 1.75
+    shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
+    bw, gap = 0.7, 0.45
+    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per rule\non the elongated one", ha="center", va="bottom",
+             fontsize=20, color=DARK, linespacing=1.1)
+    for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
+        x = xb + 0.2 + k * (bw + gap)
+        ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
+        ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
+        ax0.text(x + bw / 2, y0 - 0.12, lab, ha="center", va="top", fontsize=18, color=DARK)
+    fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

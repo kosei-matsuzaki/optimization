@@ -906,20 +906,15 @@ def s_purpose():
                 "これを自動で行うのが、この分野の目的です。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
     top = BODY_T - I(0.05)
-    pw = I(6.2)
-    text(s, MX, top, pw, I(0.45), [[B("Problem")]])
-    text(s, MX, top + I(0.45), pw + I(0.6), I(0.45), "Each needs a different search, unknown in advance",
+    pic = picture(s, "p7_body.png", MX, top + I(0.85), w=CW)
+    sc = pic.width / I(12.0)                       # figure inches -> slide
+    text(s, MX, top, I(6.0), I(0.45), [[B("Problem")]])
+    text(s, MX, top + I(0.45), I(6.5), I(0.45), "Each needs a different search, unknown in advance",
          size=T_SEC, color=MUTED)
-    picture(s, "needs_two.png", MX, top + I(1.0), w=pw)
-    ax_ = MX + pw + I(0.35)
-    shape(s, MSO_SHAPE.RIGHT_ARROW, ax_, top + I(2.55), I(0.75), I(0.75), fill=VERM)
-    x = ax_ + I(1.05); w = SW - MX - x
-    text(s, x, top, w, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
-    text(s, x, top + I(0.45), w, I(0.7), "Use several search rules and give more evaluations to the one that works",
+    xr = pic.left + int(I(6.4) * sc)
+    text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
+    text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the rule that works",
          size=T_SEC, color=MUTED)
-    picture_fit(s, "shares_neutral.png", x, top + I(1.55), w, I(1.9))
-    text(s, x, top + I(3.6), w, I(0.8), [[R("Share of each search rule", INK, size=T_SEC)],
-         {"runs": [R("changes during the run", INK, size=T_SEC)], "gap": 0}], align=PP_ALIGN.CENTER)
     source(s, ["rice"], headline=False)
 
 def s_ea():
