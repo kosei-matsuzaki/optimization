@@ -899,7 +899,8 @@ def s_purpose():
     s = content("No algorithm fits every problem, so we combine them",
                 "問題と解決の流れで説明します。"
                 "問題は、どの手法が速いかが問題によって変わることです。"
-                "COCO の公開データでは、局所解がたくさんある関数では L-SHADE が 338 倍速く、斜め方向に細長い関数では IPOP-CMA-ES が 6 倍速いです。"
+                "COCO の公開データで 2 つの手法を比べると、局所解がたくさんある関数では B が 338 倍速く、斜め方向に細長い関数では A が 6 倍速いです。"
+                "A は IPOP-CMA-ES、B は L-SHADE で、どちらも後で説明します。"
                 "しかも新しい問題ではどちらの性質が強いか事前に分からず、全部の手法を試すと予算を使い切ります。"
                 "そこでこの分野では、手法を自動で選んだり、一つの実行の中で組み合わせたりします。"
                 "右の図のように、実行中に各手法へ配る割合を変えていきます。"
@@ -921,7 +922,7 @@ def s_purpose():
     text(s, x, top, w, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
     text(s, x, top + I(0.45), w, I(0.45), "Choose or combine automatically",
          size=T_SEC, color=MUTED)
-    picture_fit(s, "sig_success.png", x, top + I(1.25), w, I(2.1))
+    picture_fit(s, "shares_neutral.png", x, top + I(1.25), w, I(2.1))
     text(s, x, top + I(3.5), w, I(0.8), [[R("Share of each algorithm", INK, size=T_SEC)],
          {"runs": [R("changes during the run", INK, size=T_SEC)], "gap": 0}], align=PP_ALIGN.CENTER)
     source(s, ["coco", "rice"], headline=False)

@@ -1804,13 +1804,14 @@ def best_depends():
         a = fig.add_axes([0.1 / FW, (ytop - 0.45 - S) / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=9 if not log else 14, log=log, star=False)
         ax0.text(0.1, ytop, name, ha="left", va="top", fontsize=20, color=DARK, fontweight="bold")
-        vals = [("IPOP-CMA-ES", ip[str(fn)]["ert"], BLUE), ("L-SHADE", ls[str(fn)]["ert"], VERM)]
+        # not named yet on this slide: A is IPOP-CMA-ES, B is L-SHADE (named later in the talk)
+        vals = [("Algorithm A", ip[str(fn)]["ert"], DARK), ("Algorithm B", ls[str(fn)]["ert"], DARK)]
         win = int(np.argmin([v for _, v, _ in vals]))
         ratio = max(v for _, v, _ in vals) / min(v for _, v, _ in vals)
         for k, (alg, v, c) in enumerate(vals):
             y = ytop - 0.85 - k * 0.6
-            ax0.text(xl, y, alg, ha="left", va="center", fontsize=18, color=c, fontweight="bold")
-            ax0.add_patch(plt.Rectangle((x0, y - 0.2), X(v) - x0, 0.4, color=c, lw=0, alpha=1 if k == win else 0.4))
+            ax0.text(xl, y, alg, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+            ax0.add_patch(plt.Rectangle((x0, y - 0.2), X(v) - x0, 0.4, color="#3D3D3D" if k == win else "#CDD2D7", lw=0))
             e = int(np.floor(np.log10(v))); m_ = v / 10 ** e
             t = M(rf"{m_:.1f}\times 10^{{{e}}}")
             ax0.text(X(v) + 0.08, y, t, ha="left", va="center", fontsize=19, color=DARK)
@@ -1821,3 +1822,16 @@ def best_depends():
              color=GRAY)
     fig.savefig(OUT / "best_depends.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+
+def shares_neutral():
+    """Slide 7: shares of three unnamed algorithms over a run, in neutral greys (methods not yet introduced)."""
+    fig, ax = _icon_ax()
+    t = np.linspace(0.05, 1.95, 60)
+    rng = np.random.default_rng(1)
+    a = 0.3 + 0.08 * np.sin(5 * t) + 0.03 * rng.standard_normal(60)
+    b = 0.45 + 0.06 * np.cos(4 * t)
+    ax.stackplot(t, 1.15 * a, 1.15 * b, 1.15 * (1 - a - b), colors=["#CDD2D7", "#8A949E", "#3D4650"],
+                 baseline="zero", edgecolor="white", linewidth=0.6)
+    _save_icon(fig, "shares_neutral")
