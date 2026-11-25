@@ -1563,71 +1563,74 @@ def shade_draw():
 
 
 def cma_flow():
-    """Slide 15: CMA-ES keeps a distribution (m, sigma, C). One real generation in four panels underneath:
-    sample, evaluate, keep the best, update; the update goes back into the distribution."""
-    from matplotlib.patches import FancyBboxPatch
+    """CMA-ES intro: the distribution (m, sigma, C) drawn and labelled on the left, one generation's
+    four steps in a 2 x 2 grid on the right, with the update feeding back into the distribution."""
+    from matplotlib.patches import FancyArrowPatch as FAP, Circle as Circ
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=5, foreground="white")]
     f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
-    FW, FH = 12.0, 5.25
+    FW, FH = 4.4 + 1.35 + 2 * 1.75 + 0.55 + 0.2, 5.0
     fig = plt.figure(figsize=(FW, FH))
-    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    # the state: one distribution
-    bx0, bw, by, bh = 2.1, 7.8, 4.05, 1.1
-    ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc="#E6F1F8",
-                                ec="none", zorder=1))
-    ax.text(bx0 + 0.25, by + bh / 2, "Distribution", ha="left", va="center", fontsize=22, color=BLUE,
-            fontweight="bold")
-    items = [(r"$m$", "mean"), (r"$\sigma$", "step size"), (r"$C$", "covariance")]
-    for k, (sym, word) in enumerate(items):
-        cx = bx0 + 2.95 + [0, 1.45, 3.3][k]
-        ax.text(cx - 0.12, by + bh / 2, sym, ha="right", va="center", fontsize=28, color=DARK)
-        ax.text(cx - 0.02, by + bh / 2, word, ha="left", va="center", fontsize=20, color=DARK)
-    # four panels of one generation
-    P, G, y0 = 2.35, 0.62, 0.55
-    x0 = (FW - 4 * P - 3 * G) / 2
-    titles = [r"1  Sample $\lambda$", "2  Evaluate", r"3  Keep best $\mu$", r"4  Update $m, \sigma, C$"]
-    lims = []
-    for k in range(4):
-        px = x0 + k * (P + G)
-        a = fig.add_axes([px / FW, y0 / FH, P / FW, P / FH])
-        _cland(a, f, m)
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    # the distribution, labelled
+    L = 4.3; xl, yl = 0.1, 0.2
+    a = fig.add_axes([xl / FW, yl / FH, L / FW, L / FH])
+    c0 = tuple(m2 * 0.55)
+    landscape(a, f, 2.7, center=c0, n_levels=16)
+    S2 = sig ** 2 * C2
+    wv, V = np.linalg.eigh(S2)
+    _ellipse(a, m2, S2, BLUE, lw=3.4)
+    a.add_patch(Circ(m2, 2 * sig * np.sqrt(np.mean(wv)) / sig * sig, fill=False, ec=BLUE_SOFT, lw=2.2, ls=(0, (5, 4)), zorder=6))
+    a.plot(*m2, "+", ms=24, mew=3.5, color=DARK, zorder=9)
+    major = V[:, 1] * 2 * np.sqrt(wv[1])
+    if np.dot(major, -m2) < 0:                      # point the long axis toward the optimum
+        major = -major
+    a.annotate("", xy=m2 + major, xytext=m2, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2.6), zorder=8)
+    a.text(m2[0] + 0.15, m2[1] - 0.25, r"$m$  mean", fontsize=22, color=DARK, ha="left", va="top",
+           path_effects=halo, zorder=10)
+    r = 2 * np.sqrt(np.mean(wv))
+    a.text(m2[0], m2[1] - r - 0.12, r"$\sigma$  overall size", fontsize=21, color="#4F8FBF", ha="center", va="top",
+           path_effects=halo, zorder=10)
+    tip = m2 + major
+    a.text(tip[0] - 0.35, tip[1] + 0.35, r"$C$  shape and direction", fontsize=21, color=BLUE,
+           ha="right", va="bottom", path_effects=halo, zorder=10)
+    ax0.text(xl + L / 2, yl + L + 0.1, "The distribution", ha="center", va="bottom", fontsize=22, color=BLUE,
+             fontweight="bold")
+    # one generation, 2 x 2
+    P, G, GV = 1.75, 0.55, 0.8
+    gx = xl + L + 1.35; gy = [yl + P + GV, yl]
+    pos = [(gx, gy[0]), (gx + P + G, gy[0]), (gx + P + G, gy[1]), (gx, gy[1])]
+    titles = [r"1  Sample $\lambda$", "2  Evaluate", r"3  Keep best $\mu$", "4  Update"]
+    for k, (x, y) in enumerate(pos):
+        b = fig.add_axes([x / FW, y / FH, P / FW, P / FH])
+        _cland(b, f, m)
         if k == 0:
-            _ellipse(a, m, sig ** 2 * np.eye(2), BLUE, lw=2.4)
-            points(a, X, BLUE, s=45, z=8)
+            _ellipse(b, m, sig ** 2 * np.eye(2), BLUE, lw=2)
+            points(b, X, BLUE, s=22, z=8)
         elif k == 1:
             rank = np.empty(len(X)); rank[order] = np.arange(len(X))
-            shade = plt.get_cmap("Blues_r")(0.1 + 0.75 * rank / len(X))
-            a.scatter(*X.T, s=60, c=shade, edgecolors="white", linewidths=1.2, zorder=8)
+            b.scatter(*X.T, s=30, c=plt.get_cmap("Blues_r")(0.1 + 0.75 * rank / len(X)), edgecolors="white",
+                      linewidths=1, zorder=8)
         elif k == 2:
-            a.scatter(*X[order[len(w):]].T, s=35, color="white", alpha=0.6, lw=0, zorder=6)
-            points(a, best, BLUE, s=60, z=8)
+            b.scatter(*X[order[len(w):]].T, s=18, color="white", alpha=0.6, lw=0, zorder=6)
+            points(b, best, BLUE, s=30, z=8)
         else:
-            _ellipse(a, m, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=2)
-            _ellipse(a, m2, sig ** 2 * C2, BLUE, lw=2.8)
-            a.plot(*m2, "+", ms=14, mew=2.5, color=DARK, zorder=9)
-        if k < 3:
-            a.plot(*m, "+", ms=14, mew=2.5, color=DARK, zorder=9)
-        ax.text(px + P / 2, y0 + P + 0.12, titles[k], ha="center", va="bottom", fontsize=21, color=DARK)
-        if k == 1:
-            ax.text(px + P / 2, y0 - 0.12, "Darker is better", ha="center", va="top", fontsize=20, color=GRAY)
-        if k < 3:
-            ax.add_patch(FancyArrowPatch((px + P + 0.06, y0 + P / 2), (px + P + G - 0.06, y0 + P / 2),
-                                         arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
-        lims.append(px)
-    kw = dict(arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6)
-    # distribution -> sample, update -> distribution
-    xa = lims[0] + P / 2; xb = lims[3] + P / 2
-    ax.plot([xa, xa], [by + bh / 2, by + bh / 2], lw=0)
-    ax.plot([bx0, xa, xa], [by + bh / 2, by + bh / 2, y0 + P + 0.62], color=DARK, lw=2.6, solid_joinstyle="round")
-    ax.add_patch(FancyArrowPatch((xa, y0 + P + 0.62), (xa, y0 + P + 0.5), **kw))
-    ax.plot([xb, xb], [y0 + P + 0.55, by + bh / 2], color=DARK, lw=2.6)
-    ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **dict(kw, arrowstyle="-|>")))
-    ax.text(xb + 0.12, (y0 + P + 0.55 + by + bh / 2) / 2 + 0.25, "Every\ngeneration", ha="left", va="center",
-            fontsize=20, color=GRAY, linespacing=1.15)
+            _ellipse(b, m, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=1.6)
+            _ellipse(b, m2, S2, BLUE, lw=2.2)
+        b.set_title(titles[k], fontsize=18, color=DARK, pad=4)
+    AR = dict(arrowstyle="-|>", mutation_scale=18, color=DARK, lw=2.2)
+    cy0, cy1 = gy[0] + P / 2, gy[1] + P / 2
+    ax0.add_patch(FAP((gx + P + 0.06, cy0), (gx + P + G - 0.06, cy0), **AR))
+    ax0.add_patch(FAP((gx + P + G + P / 2, gy[0] - 0.06), (gx + P + G + P / 2, gy[1] + P + 0.38), **AR))
+    ax0.add_patch(FAP((gx + P + G - 0.06, cy1), (gx + P + 0.06, cy1), **AR))
+    # update feeds the distribution; the distribution feeds sampling
+    ax0.add_patch(FAP((gx - 0.08, cy1), (xl + L + 0.08, cy1), **AR))
+    ax0.add_patch(FAP((xl + L + 0.08, cy0), (gx - 0.08, cy0), **AR))
+    ax0.text((xl + L + gx) / 2, cy1 - 0.12, "Every\ngeneration", ha="center", va="top", fontsize=17, color=GRAY,
+             linespacing=1.1)
     fig.savefig(OUT / "cma_flow.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
-
-# ── rich flows for the combining section ───────────────────────────────────
 def _one_split_generation(ops, shares, seed=5, n=16):
     """One real generation where each point is handed to an operator by the shares.
     ops: list of names in {"rand", "best", "gauss"}. Returns parents, op index, trials, kept, gain per op."""
