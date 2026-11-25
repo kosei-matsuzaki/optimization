@@ -1044,38 +1044,42 @@ def s_de_flow():
                 "その 3 点から変異点 v を作り、v と x_i の座標を混ぜて試行点 u を作ります。"
                 "u と x_i を比べて、良い方を i 番の席に戻します。"
                 "これを全員について行い、次の世代に進みます。"
-                "次の 3 枚で、変異、交叉、選択を一つずつ見ます。")
+                "図は左から変異、交叉、選択で、次の 3 枚で一つずつ拡大して見ます。")
     method_intro(s, "Differential evolution (DE)", "Storn & Price, 1997",
-                                  "de_flow.png", ["storn"], col=VERM)
+                                  "de_strip_intro.png", ["storn"], col=VERM)
+
+def s_de_strip(s, stage):
+    pic = picture_fit(s, f"de_strip_{stage}.png", MX, BODY_T - I(0.05), CW, I(4.85))
+    pic.left = (SW - pic.width) // 2
+    source(s, ["storn"], headline=False)
 
 def s_de_mut():
     s = content("Mutation adds a scaled difference of two points",
-                "変異では、ランダムに選んだ 3 点のうち 2 点の差を F 倍して、残りの 1 点に足します。"
-                "左の図で、黒い矢印が差、朱色の矢印がそれを F 倍して x_r1 に足したもので、その先が変異点 v です。"
-                "大事なのは歩幅が集団の広がりで決まることです。"
-                "右のように集団が集まると差も小さくなり、同じ規則のまま細かい探索に変わります。"
-                "歩幅を別に調整しなくてよいのが DE の強みです。")
-    picture_centered(s, "de_mutation.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+                "変異では、集団からランダムに 3 点を選びます。"
+                "2 点 x_r2 と x_r3 の差を F 倍して、残りの 1 点 x_r1 に足します。"
+                "黒い矢印が差、朱色の矢印がそれを F 倍して足したもので、その先が変異点 v です。"
+                "歩幅は集団の広がりで決まります。"
+                "集団が集まると差も小さくなり、同じ規則のまま細かい探索に変わります。")
+    s_de_strip(s, "mut")
 
 
 def s_de_cx():
     s = content("Crossover takes each coordinate from v with probability CR",
                 "交叉では、変異点 v と今の点 x_i の座標を混ぜて試行点 u を作ります。"
                 "座標ごとに 0 から 1 の乱数 r_j を引き、CR より小さければ v から、そうでなければ x_i から取ります。"
-                "この例では 1、3、5 番目の座標を v から取りました。"
-                "どの座標も v から取らないことがないよう、ランダムに選んだ 1 座標は必ず v から取ります。"
+                "ランダムに選んだ 1 座標は必ず v から取ります。"
                 "2 次元で見ると、u は x_i と v が作る長方形の角になります。"
                 "CR が小さいと座標を少しずつしか変えないので、座標軸に沿った探索になります。")
-    picture_centered(s, "de_crossover.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+    s_de_strip(s, "cx")
 
 
 def s_de_sel():
     s = content("Selection keeps u only if it is at least as good",
                 "選択では、試行点 u と今の点 x_i の値を比べ、u が良いか同じなら置き換えます。"
-                "左では u の値 6.4 が x_i の 8.4 より小さいので、u が i 番の席に入ります。"
-                "右では u が 9.0 と悪いので捨て、x_i を残します。"
+                "この例では u の値 8.2 が x_i の 8.5 より小さいので、u が i 番の席に入ります。"
+                "u が悪ければ捨てて x_i を残します。"
                 "比べるのは同じ席の 1 対 1 だけなので、集団の中の良い点が失われることはありません。")
-    picture_centered(s, "de_selection.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
+    s_de_strip(s, "sel")
 
 
 def s_de_eq():

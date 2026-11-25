@@ -122,3 +122,8 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - CMA-ES slides 9-13 share one template (`cma_page`): the distribution on the same valley on the left (labelled for the stage), the generation loop on the right with the current step outlined and the rest faded, and the formula below the loop. cma_sample/mean/cov/sigma/flow figures are no longer used.
 - CMA-ES pages revised (2026-11-26): left is the same list of five steps of one generation with a loop-back arrow, the current step highlighted and pointing to the large zoomed view on the right; the formula sits under the view. The zoomed view is not wired into the loop.
 - CMA-ES slides 9-13 (2026-11-26): one row of five step pictures (`cma_strip`) with a loop-back arrow; slide 9 shows them equal with a key (m mean, sigma step size, C covariance), slides 10-13 enlarge the step being explained with labels and its formula and shrink and fade the rest.
+
+## 2026-11-26 CMA-ES の帯の調整と DE を同じ型に
+- cma_strip: 帯を左右中央に寄せ、パネル間の短い矢印を ▶ に、式は枠のすぐ下に上揃えで置く（Σ の上限が枠に触れないように）。最初のページは高さを詰めてパネルを大きく。
+- de_strip(stage) を追加（intro / mut / cx / sel）。変異・交叉・選択を横一列に並べ、最初のページは同じ大きさ＋ x_i・v・u の凡例、各手順のページはその手順を拡大して朱色の枠・ラベル・式、他は縮小して薄く。戻り線は「For every point, every generation」。
+- スライド 15〜18 をこの帯に差し替え（旧 de_flow / de_mutation / de_crossover / de_selection は未使用で残置）。ノートを図に合わせて書き直し（選択の例は 8.2 と 8.5）。

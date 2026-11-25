@@ -2047,16 +2047,18 @@ def cma_strip(stage):
            r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}",
            r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
            r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)"]
-    FW, FH, G = 12.0, 5.3, 0.38
+    FW, G = 12.0, 0.42
+    FH = 4.05 if focus is None else 5.3
     if focus is None:
-        sizes = [(FW - 4 * G) / 5] * 5
+        sizes = [(FW - 4 * G - 0.3) / 5] * 5
     else:
         B = 3.75; sm = (FW - B - 4 * G) / 4
         sizes = [B if k == focus else sm for k in range(5)]
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    yc = 2.55                                    # centre line of the row
-    xs = np.cumsum([0] + [sz + G for sz in sizes[:-1]])
+    yc = 1.85 if focus is None else 2.55        # centre line of the row
+    x0 = (FW - sum(sizes) - 4 * G) / 2
+    xs = x0 + np.cumsum([0] + [sz + G for sz in sizes[:-1]])
     tops = []
     for k, (x, sz) in enumerate(zip(xs, sizes)):
         y = yc - sz / 2
@@ -2112,13 +2114,12 @@ def cma_strip(stage):
         ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=21 if big else 17,
                  color=BLUE if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
         if big and eqs[k]:
-            ax0.text(x + sz / 2, y - 0.4, f"${eqs[k]}$", ha="center", va="center", fontsize=20, color=DARK)
+            ax0.text(x + sz / 2, y - 0.14, f"${eqs[k]}$", ha="center", va="top", fontsize=20, color=DARK)
         if big:
             ax0.add_patch(plt.Rectangle((x, y), sz, sz, fill=False, ec=BLUE, lw=3, zorder=5))
         tops.append(y + sz + 0.45)
-        if k < 4:
-            ax0.add_patch(FAP((x + sz + 0.05, yc), (x + sz + G - 0.05, yc), arrowstyle="-|>", mutation_scale=16,
-                              color=DARK, lw=2, zorder=4))
+        if k < 4:                                # a small triangle between panels instead of a short arrow
+            ax0.plot(x + sz + G / 2, yc, marker=">", ms=13, color=DARK, mec="none", zorder=4)
     # loop back above the row
     yl = max(tops) + 0.1
     x_first, x_last = xs[0] + sizes[0] / 2, xs[4] + sizes[4] / 2
@@ -2126,8 +2127,102 @@ def cma_strip(stage):
     ax0.add_patch(FAP((x_first, yl), (x_first, tops[0] - 0.02), arrowstyle="-|>", mutation_scale=14, color=GRAY, lw=1.8))
     ax0.text((x_first + x_last) / 2, yl + 0.05, "Every generation", ha="center", va="bottom", fontsize=17, color=GRAY)
     if focus is None:                            # what the distribution is made of
-        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.55,
+        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.45,
                  r"$m$  mean          $\sigma$  step size          $C$  covariance", ha="center", va="center",
                  fontsize=21, color=DARK)
     fig.savefig(OUT / f"cma_strip_{stage}.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+
+def de_strip(stage):
+    """DE in the CMA-ES template: mutation, crossover and selection in a row. 'intro' draws them the same
+    size with a key; otherwise the step being explained is enlarged (labels and formula), the others shrink."""
+    from matplotlib.patches import FancyArrowPatch as FAP
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=4, foreground="white")]
+    f = _Trend()
+    rng = np.random.default_rng(4)
+    pop = rng.uniform(-3.4, 3.4, (14, 2))
+    xi = np.array([-2.2, 1.6]); r1, r2, r3 = np.array([-1.0, -2.6]), np.array([3.2, 0.4]), np.array([2.4, -0.4])
+    v = r1 + 0.8 * (r2 - r3)
+    corners = [np.array([v[0], xi[1]]), np.array([xi[0], v[1]])]
+    u = min(corners, key=f)
+    focus = {"intro": None, "mut": 0, "cx": 1, "sel": 2}[stage]
+    names = ["1 Mutation", "2 Crossover", "3 Selection"]
+    eqs = [r"v = x_{r1} + F\,(x_{r2} - x_{r3})", r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ \ x_{i,j}",
+           r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)"]
+    FW, G = 12.0, 0.7
+    FH = 5.1 if focus is None else 5.6
+    if focus is None:
+        sizes = [3.2] * 3
+    else:
+        sizes = [3.9 if k == focus else 2.3 for k in range(3)]
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    yc = 2.3 if focus is None else 2.6
+    x0 = (FW - sum(sizes) - 2 * G) / 2
+    xs = x0 + np.cumsum([0] + [sz + G for sz in sizes[:-1]])
+    tops = []
+    for k, (x, sz) in enumerate(zip(xs, sizes)):
+        y = yc - sz / 2
+        a = fig.add_axes([x / FW, y / FH, sz / FW, sz / FH])
+        landscape(a, f, 4.0, n_levels=10, log=False)
+        big = k == focus
+        sc = 1.0 if big else (0.75 if focus is None else 0.5)
+        lab = dict(fontsize=22 if big else 18, color=DARK, ha="center", path_effects=halo, zorder=11)
+        show = big or focus is None
+        if k == 0:
+            points(a, pop, VERM_SOFT, s=50 * sc, z=6, alpha=0.8)
+            _arrow(a, r3, r2, DARK, lw=2.4 * sc, ms=18 * sc)
+            _arrow(a, r1, v, VERM, lw=3.2 * sc, ms=20 * sc)
+            points(a, np.vstack([r1, r2, r3]), VERM, s=110 * sc, z=8)
+            a.plot(*v, "o", ms=13 * sc, mfc="white", mec=VERM, mew=2.8 * sc, zorder=9)
+            if show:
+                for p_, t, dx, dy in [(r1, r"$x_{r1}$", 0.0, -0.75), (r2, r"$x_{r2}$", -0.2, 0.55),
+                                      (r3, r"$x_{r3}$", 0.6, -0.55), (v, r"$v$", -0.45, 0.2)]:
+                    a.text(p_[0] + dx, p_[1] + dy, t, **lab)
+        elif k == 1:
+            a.plot([xi[0], v[0], v[0], xi[0], xi[0]], [xi[1], xi[1], v[1], v[1], xi[1]], color="white",
+                   lw=2 * sc + 0.5, ls=(0, (4, 3)), zorder=6)
+            a.plot(*xi, "o", ms=14 * sc, color="#3A3A3A", mec="white", mew=2, zorder=9)
+            a.plot(*v, "o", ms=13 * sc, mfc="white", mec=VERM, mew=2.8 * sc, zorder=9)
+            a.plot(*u, "s", ms=14 * sc, color=VERM, mec="white", mew=2, zorder=9)
+            if show:
+                for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.4), (v, r"$v$", 0.45, -0.3), (u, r"$u$", 0.45, -0.35)]:
+                    a.text(p_[0] + dx, p_[1] + dy, t, **lab)
+            if big:
+                a.text(1.1, 3.5, "Each coordinate from\neither " + r"$v$" + " or " + r"$x_i$", color=DARK, ha="center",
+                       va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
+        else:
+            a.plot(*xi, "o", ms=14 * sc, color=LIGHT, mec="white", mew=2, zorder=9)
+            a.plot(*u, "s", ms=14 * sc, color=VERM, mec="white", mew=2, zorder=9)
+            _arrow(a, xi, u, DARK, lw=2.4 * sc, ms=18 * sc)
+            if big:
+                a.text(xi[0] + 0.1, xi[1] + 0.45, M(f"f(x_i) = {f(xi):.1f}"), **lab)
+                a.text(u[0] + 2.0, u[1] - 0.15, M(f"f(u) = {f(u):.1f}"), **dict(lab, color=VERM))
+            elif show:
+                a.text(xi[0], xi[1] + 0.45, r"$x_i$", **lab); a.text(u[0] + 0.5, u[1] - 0.2, r"$u$", **lab)
+        faded = focus is not None and not big
+        if faded:
+            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
+        ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=22 if big else 19,
+                 color=VERM if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
+        if big:
+            ax0.add_patch(plt.Rectangle((x, y), sz, sz, fill=False, ec=VERM, lw=3, zorder=5))
+            ax0.text(x + sz / 2, y - 0.14, f"${eqs[k]}$", ha="center", va="top", fontsize=21, color=DARK)
+        tops.append(y + sz + 0.55)
+        if k < 2:
+            ax0.plot(x + sz + G / 2, yc, marker=">", ms=15, color=DARK, mec="none", zorder=4)
+    yl = max(tops) + 0.1
+    xf, xla = xs[0] + sizes[0] / 2, xs[2] + sizes[2] / 2
+    ax0.plot([xla, xla, xf], [tops[2] - 0.02, yl, yl], color=GRAY, lw=1.8)
+    ax0.add_patch(FAP((xf, yl), (xf, tops[0] - 0.02), arrowstyle="-|>", mutation_scale=14, color=GRAY, lw=1.8))
+    ax0.text((xf + xla) / 2, yl + 0.05, "For every point, every generation", ha="center", va="bottom", fontsize=17,
+             color=GRAY)
+    if focus is None:
+        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.45,
+                 r"$x_i$  current point          $v$  mutant          $u$  trial point", ha="center", va="center",
+                 fontsize=21, color=DARK)
+    fig.savefig(OUT / f"de_strip_{stage}.png", transparent=True, bbox_inches=None)
     plt.close(fig)
