@@ -1911,3 +1911,124 @@ def p7_body():
         ax0.text(x + bw / 2, y0 - 0.12, lab, ha="center", va="top", fontsize=18, color=DARK)
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+# ── CMA-ES pages on one template (slides 9-13) ──────────────────────────────
+def cma_page(stage):
+    """Left: the distribution on the valley, showing what this stage is about. Right: the generation
+    loop (2 x 2) with the active step outlined and the rest faded, and this stage's formula below it.
+    stage in {"intro", "sample", "mean", "cov", "sigma"}."""
+    from matplotlib.patches import FancyArrowPatch as FAP, Circle as Circ, FancyBboxPatch
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=5, foreground="white")]
+    f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
+    S2 = sig ** 2 * C2
+    L, P, G, GV = 4.3, 1.45, 0.45, 0.72
+    xl, yl = 0.1, 0.25
+    gx = xl + L + 1.05
+    FW, FH = gx + 2 * P + G + 0.15, 5.0
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    # ---- left: the distribution
+    a = fig.add_axes([xl / FW, yl / FH, L / FW, L / FH])
+    _cland(a, f, m)
+    lab = dict(fontsize=21, path_effects=halo, zorder=11)
+    if stage == "intro":
+        wv, V = np.linalg.eigh(S2)
+        r = 2 * np.sqrt(np.mean(wv))
+        _ellipse(a, m2, S2, BLUE, lw=3.2)
+        a.add_patch(Circ(m2, r, fill=False, ec=BLUE_SOFT, lw=2.2, ls=(0, (5, 4)), zorder=6))
+        a.plot(*m2, "+", ms=24, mew=3.5, color=DARK, zorder=9)
+        major = V[:, 1] * 2 * np.sqrt(wv[1]); major = major if np.dot(major, -m2) > 0 else -major
+        a.annotate("", xy=m2 + major, xytext=m2, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2.6), zorder=8)
+        a.text(m2[0] + 0.15, m2[1] - 0.25, r"$m$  mean", color=DARK, ha="left", va="top", **lab)
+        a.text(m2[0], m2[1] - r - 0.12, r"$\sigma$  overall size", color="#4F8FBF", ha="center", va="top", **lab)
+        tip = m2 + major
+        a.text(tip[0] - 0.35, tip[1] + 0.35, r"$C$  shape and direction", color=BLUE, ha="right", va="bottom", **lab)
+        title, act, eq = "The distribution", None, None
+    elif stage == "sample":
+        a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE, lw=3, zorder=6))
+        points(a, X, BLUE, s=70, z=8)
+        a.plot(*m, "+", ms=24, mew=3.5, color=DARK, zorder=9)
+        a.text(m[0] - 0.2, m[1] + 0.25, r"$m$", color=DARK, ha="right", **lab)
+        a.annotate("", xy=m + np.array([2 * sig, 0]), xytext=m, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2.4))
+        a.text(m[0] + sig, m[1] - 0.45, r"$\sigma$", color=BLUE, ha="center", **lab)
+        title, act = r"$\lambda = 12$ new points", 0
+        eq = r"x_k = m + \sigma\, y_k,\quad y_k \sim \mathcal{N}(0,\ C)"
+    elif stage == "mean":
+        a.scatter(*X[order[len(w):]].T, s=50, color="white", alpha=0.6, lw=0, zorder=6)
+        for p_, wk in zip(best, w):
+            points(a, p_, BLUE, s=50 + 800 * wk, z=8)
+        a.plot(*m, "+", ms=24, mew=3.5, color=DARK, zorder=9)
+        _arrow(a, m, m2, DARK, lw=3, ms=22)
+        a.plot(*m2, "o", ms=13, mfc="white", mec=DARK, mew=3, zorder=10)
+        a.text(m2[0] + 0.25, m2[1] - 0.5, r"New $m$", color=DARK, ha="left", **lab)
+        a.text(m[0] - 0.6, m[1] + 1.35, "Bigger = more weight", color=BLUE, ha="center", fontsize=19,
+               path_effects=halo, zorder=11)
+        title, act = r"Weighted mean of the best $\mu$", 3
+        eq = r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}"
+    elif stage == "cov":
+        a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2.2, ls=(0, (5, 4)), zorder=6))
+        for p_ in best:
+            _arrow(a, m, p_, BLUE, lw=2.2, ms=15)
+        points(a, best, BLUE, s=60, z=8)
+        _ellipse(a, m, S2, BLUE, lw=3.4)
+        a.plot(*m, "+", ms=24, mew=3.5, color=DARK, zorder=9)
+        a.text(m[0] - 0.3, m[1] + 0.95, r"Steps $y_i$", color=BLUE, ha="right", **lab)
+        a.text(m[0] + 0.2, m[1] - 1.25, r"New $C$", color=BLUE, ha="left", **lab)
+        title, act = "Stretch toward good steps", 3
+        eq = r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}"
+    else:  # sigma
+        d = -m / np.linalg.norm(m) * 0.5
+        ms_ = [m + k * d for k in range(4)]
+        for k, mm in enumerate(ms_):
+            a.add_patch(Circ(mm, 2 * sig * (0.38 + 0.14 * k), fill=False, ec=BLUE if k == 3 else BLUE_SOFT,
+                             lw=3 if k == 3 else 1.8, ls="-" if k == 3 else (0, (5, 4)), zorder=6))
+        for p0, p1 in zip(ms_[:-1], ms_[1:]):
+            _arrow(a, p0, p1, VERM, lw=3, ms=20)
+        for mm in ms_:
+            a.plot(*mm, "+", ms=16, mew=3, color=DARK, zorder=9)
+        a.text(ms_[0][0], ms_[0][1] - 1.15, "Steps keep the\nsame direction", color=VERM, ha="center", va="top",
+               fontsize=19, path_effects=halo, zorder=11, linespacing=1.1)
+        a.text(ms_[3][0] + 0.3, ms_[3][1] + 1.05, r"so $\sigma$ grows", color=BLUE, ha="center", **lab)
+        title, act = r"Step size $\sigma$", 3
+        eq = r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)"
+    ax0.text(xl + L / 2, yl + L + 0.1, title, ha="center", va="bottom", fontsize=22, color=BLUE, fontweight="bold")
+    # ---- right: the loop
+    top = yl + L
+    gy = [top - P, top - 2 * P - GV]
+    pos = [(gx, gy[0]), (gx + P + G, gy[0]), (gx + P + G, gy[1]), (gx, gy[1])]
+    names = [r"1 Sample $\lambda$", "2 Evaluate", r"3 Keep best $\mu$", "4 Update"]
+    for k, (x, y) in enumerate(pos):
+        b = fig.add_axes([x / FW, y / FH, P / FW, P / FH])
+        _cland(b, f, m)
+        if k == 0:
+            _ellipse(b, m, sig ** 2 * np.eye(2), BLUE, lw=1.8); points(b, X, BLUE, s=14, z=8)
+        elif k == 1:
+            rank = np.empty(len(X)); rank[order] = np.arange(len(X))
+            b.scatter(*X.T, s=18, c=plt.get_cmap("Blues_r")(0.1 + 0.75 * rank / len(X)), edgecolors="white",
+                      linewidths=0.8, zorder=8)
+        elif k == 2:
+            b.scatter(*X[order[len(w):]].T, s=10, color="white", alpha=0.6, lw=0, zorder=6)
+            points(b, best, BLUE, s=18, z=8)
+        else:
+            _ellipse(b, m, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=1.4); _ellipse(b, m2, S2, BLUE, lw=2)
+        on = act is None or k == act
+        if not on:
+            b.add_patch(plt.Rectangle((0, 0), 1, 1, transform=b.transAxes, color="white", alpha=0.6, zorder=20))
+        b.set_title(names[k], fontsize=17, color=DARK if on else "#A0A0A0", pad=9,
+                    fontweight="bold" if (act is not None and on) else "normal")
+        if act is not None and on:
+            ax0.add_patch(FancyBboxPatch((x - 0.06, y - 0.06), P + 0.12, P + 0.12, boxstyle="round,pad=0,rounding_size=0.06",
+                                         fill=False, ec=BLUE, lw=3, zorder=5))
+    AR = dict(arrowstyle="-|>", mutation_scale=16, color=DARK, lw=2)
+    cy0, cy1 = gy[0] + P / 2, gy[1] + P / 2
+    ax0.add_patch(FAP((gx + P + 0.05, cy0), (gx + P + G - 0.05, cy0), **AR))
+    ax0.add_patch(FAP((gx + P + G + P / 2, gy[0] - 0.05), (gx + P + G + P / 2, gy[1] + P + 0.3), **AR))
+    ax0.add_patch(FAP((gx + P + G - 0.05, cy1), (gx + P + 0.05, cy1), **AR))
+    ax0.add_patch(FAP((xl + L + 0.08, cy0), (gx - 0.08, cy0), **AR))
+    ax0.add_patch(FAP((gx - 0.08, cy1), (xl + L + 0.08, cy1), **AR))
+    if eq:
+        ax0.text(gx + P + G / 2, yl + 0.15, f"${eq}$", ha="center", va="center", fontsize=21, color=DARK)
+    fig.savefig(OUT / f"cma_page_{stage}.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
