@@ -2033,6 +2033,38 @@ def cma_page(stage):
     plt.close(fig)
 
 
+from matplotlib.transforms import Bbox
+
+
+def _carousel(sizes, focus, G, FW):
+    """Left edges of a row of panels. With no focus the row is centred; otherwise the focused panel sits in
+    the middle and the others keep their order on both sides, running off the edges when there is no room."""
+    if focus is None:
+        return (FW - sum(sizes) - G * (len(sizes) - 1)) / 2 + np.cumsum([0] + [sz + G for sz in sizes[:-1]])
+    xf = FW / 2 - sizes[focus] / 2
+    xs = []
+    for k, sz in enumerate(sizes):
+        if k < focus:
+            xs.append(xf - sum(sizes[j] + G for j in range(k, focus)))
+        elif k == focus:
+            xs.append(xf)
+        else:
+            xs.append(xf + sum(sizes[j] + G for j in range(focus, k)))
+    return np.array(xs)
+
+
+def _loop_back(ax0, xs, sizes, tops, yl, FW, label):
+    """One line from the last step back to the first, ending in a triangle, with the label just above the
+    middle of its visible part. Parts outside the canvas are cut off with the panels."""
+    xf, xl = xs[0] + sizes[0] / 2, xs[-1] + sizes[-1] / 2
+    tip = tops[0] + 0.07
+    ax0.plot([xl, xl, xf, xf], [tops[-1], yl, yl, tip], color=GRAY, lw=1.8, solid_joinstyle="miter",
+             solid_capstyle="butt", zorder=3)
+    ax0.plot(xf, tip, marker="v", ms=11, color=GRAY, mec="none", zorder=3)
+    ax0.text((max(xf, 0.4) + min(xl, FW - 0.4)) / 2, yl + 0.05, label, ha="center", va="bottom", fontsize=18,
+             color=GRAY, zorder=4)
+
+
 def cma_strip(stage):
     """All five steps of one CMA-ES generation in a row. 'intro' draws them the same size; otherwise the
     step being explained is enlarged (with labels and its formula) and the others shrink and fade."""
@@ -2047,18 +2079,17 @@ def cma_strip(stage):
            r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}",
            r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
            r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)"]
-    FW, G = 12.0, 0.42
-    FH = 4.05 if focus is None else 5.3
+    descs = ["Draw new points from the distribution", None, r"Move $m$ to a weighted mean of the best points",
+             r"Stretch $C$ toward the successful steps", r"Grow $\sigma$ when steps keep one direction"]
+    FW, G = 13.333, 0.42                         # the full slide width: panels may run off the edges
     if focus is None:
-        sizes = [(FW - 4 * G - 0.3) / 5] * 5
+        FH, yc, sizes = 3.6, 1.6, [2.0] * 5
     else:
-        B = 3.75; sm = (FW - B - 4 * G) / 4
-        sizes = [B if k == focus else sm for k in range(5)]
+        FH, yc = 4.72, 2.12
+        sizes = [2.8 if k == focus else 1.75 for k in range(5)]
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    yc = 1.85 if focus is None else 2.55        # centre line of the row
-    x0 = (FW - sum(sizes) - 4 * G) / 2
-    xs = x0 + np.cumsum([0] + [sz + G for sz in sizes[:-1]])
+    xs = _carousel(sizes, focus, G, FW)
     tops = []
     for k, (x, sz) in enumerate(zip(xs, sizes)):
         y = yc - sz / 2
@@ -2111,26 +2142,26 @@ def cma_strip(stage):
         faded = focus is not None and not big
         if faded:
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
-        ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=21 if big else 17,
-                 color=BLUE if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
-        if big and eqs[k]:
-            ax0.text(x + sz / 2, y - 0.14, f"${eqs[k]}$", ha="center", va="top", fontsize=20, color=DARK)
-        if big:
+        if big:                                  # the step's name, and one line on what it does
+            ax0.text(x + sz / 2, y + sz + 0.08, descs[k], ha="center", va="bottom", fontsize=18, color="#5A5A5A")
+            ax0.text(x + sz / 2, y + sz + 0.42, names[k], ha="center", va="bottom", fontsize=21, color=BLUE,
+                     fontweight="bold")
+            ax0.text(x + sz / 2, y - 0.1, f"${eqs[k]}$", ha="center", va="top", fontsize=20, color=DARK)
             ax0.add_patch(plt.Rectangle((x, y), sz, sz, fill=False, ec=BLUE, lw=3, zorder=5))
-        tops.append(y + sz + 0.45)
+            tops.append(y + sz + 0.73)
+        else:
+            ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=17,
+                     color="#9A9A9A" if faded else DARK)
+            tops.append(y + sz + 0.45)
         if k < 4:                                # a small triangle between panels instead of a short arrow
             ax0.plot(x + sz + G / 2, yc, marker=">", ms=13, color=DARK, mec="none", zorder=4)
-    # loop back above the row
-    yl = max(tops) + 0.1
-    x_first, x_last = xs[0] + sizes[0] / 2, xs[4] + sizes[4] / 2
-    ax0.plot([x_last, x_last, x_first], [tops[4] - 0.02, yl, yl], color=GRAY, lw=1.8)
-    ax0.add_patch(FAP((x_first, yl), (x_first, tops[0] - 0.02), arrowstyle="-|>", mutation_scale=14, color=GRAY, lw=1.8))
-    ax0.text((x_first + x_last) / 2, yl + 0.05, "Every generation", ha="center", va="bottom", fontsize=17, color=GRAY)
+    _loop_back(ax0, xs, sizes, tops, max(tops) + 0.15, FW, "Every generation")
     if focus is None:                            # what the distribution is made of
-        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.45,
+        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.4,
                  r"$m$  mean          $\sigma$  step size          $C$  covariance", ha="center", va="center",
                  fontsize=21, color=DARK)
-    fig.savefig(OUT / f"cma_strip_{stage}.png", transparent=True, bbox_inches=None)
+    fig.savefig(OUT / f"cma_strip_{stage}.png", transparent=True,
+                bbox_inches=Bbox([[0, 0], [FW, FH]]))   # the canvas as drawn, panels off the edges cut
     plt.close(fig)
 
 
@@ -2152,17 +2183,17 @@ def de_strip(stage):
     names = ["1 Mutation", "2 Crossover", "3 Selection"]
     eqs = [r"v = x_{r1} + F\,(x_{r2} - x_{r3})", r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ \ x_{i,j}",
            r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)"]
-    FW, G = 12.0, 0.7
-    FH = 5.1 if focus is None else 5.6
+    descs = ["Add a scaled difference of two points", r"Take each coordinate from $v$ or $x_i$",
+             r"Keep $u$ if it is at least as good"]
+    FW, G = 13.333, 0.55                         # the full slide width: panels may run off the edges
     if focus is None:
-        sizes = [3.2] * 3
+        FH, yc, sizes = 4.75, 2.2, [3.2] * 3
     else:
-        sizes = [3.9 if k == focus else 2.3 for k in range(3)]
+        FH, yc = 4.76, 2.035
+        sizes = [3.05 if k == focus else 2.3 for k in range(3)]
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    yc = 2.3 if focus is None else 2.6
-    x0 = (FW - sum(sizes) - 2 * G) / 2
-    xs = x0 + np.cumsum([0] + [sz + G for sz in sizes[:-1]])
+    xs = _carousel(sizes, focus, G, FW)
     tops = []
     for k, (x, sz) in enumerate(zip(xs, sizes)):
         y = yc - sz / 2
@@ -2191,9 +2222,6 @@ def de_strip(stage):
             if show:
                 for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.4), (v, r"$v$", 0.45, -0.3), (u, r"$u$", 0.45, -0.35)]:
                     a.text(p_[0] + dx, p_[1] + dy, t, **lab)
-            if big:
-                a.text(1.1, 3.5, "Each coordinate from\neither " + r"$v$" + " or " + r"$x_i$", color=DARK, ha="center",
-                       va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
         else:
             a.plot(*xi, "o", ms=14 * sc, color=LIGHT, mec="white", mew=2, zorder=9)
             a.plot(*u, "s", ms=14 * sc, color=VERM, mec="white", mew=2, zorder=9)
@@ -2206,23 +2234,24 @@ def de_strip(stage):
         faded = focus is not None and not big
         if faded:
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
-        ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=22 if big else 19,
-                 color=VERM if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
-        if big:
+        if big:                                  # the step's name, and one line on what it does
+            ax0.text(x + sz / 2, y + sz + 0.08, descs[k], ha="center", va="bottom", fontsize=18, color="#5A5A5A")
+            ax0.text(x + sz / 2, y + sz + 0.42, names[k], ha="center", va="bottom", fontsize=21, color=VERM,
+                     fontweight="bold")
             ax0.add_patch(plt.Rectangle((x, y), sz, sz, fill=False, ec=VERM, lw=3, zorder=5))
-            ax0.text(x + sz / 2, y - 0.14, f"${eqs[k]}$", ha="center", va="top", fontsize=21, color=DARK)
-        tops.append(y + sz + 0.55)
+            ax0.text(x + sz / 2, y - 0.1, f"${eqs[k]}$", ha="center", va="top", fontsize=21, color=DARK)
+            tops.append(y + sz + 0.73)
+        else:
+            ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=19,
+                     color="#9A9A9A" if faded else DARK)
+            tops.append(y + sz + 0.47)
         if k < 2:
             ax0.plot(x + sz + G / 2, yc, marker=">", ms=15, color=DARK, mec="none", zorder=4)
-    yl = max(tops) + 0.1
-    xf, xla = xs[0] + sizes[0] / 2, xs[2] + sizes[2] / 2
-    ax0.plot([xla, xla, xf], [tops[2] - 0.02, yl, yl], color=GRAY, lw=1.8)
-    ax0.add_patch(FAP((xf, yl), (xf, tops[0] - 0.02), arrowstyle="-|>", mutation_scale=14, color=GRAY, lw=1.8))
-    ax0.text((xf + xla) / 2, yl + 0.05, "For every point, every generation", ha="center", va="bottom", fontsize=17,
-             color=GRAY)
+    _loop_back(ax0, xs, sizes, tops, max(tops) + 0.15, FW, "For every point, every generation")
     if focus is None:
-        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.45,
+        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.4,
                  r"$x_i$  current point          $v$  mutant          $u$  trial point", ha="center", va="center",
                  fontsize=21, color=DARK)
-    fig.savefig(OUT / f"de_strip_{stage}.png", transparent=True, bbox_inches=None)
+    fig.savefig(OUT / f"de_strip_{stage}.png", transparent=True,
+                bbox_inches=Bbox([[0, 0], [FW, FH]]))   # the canvas as drawn, panels off the edges cut
     plt.close(fig)

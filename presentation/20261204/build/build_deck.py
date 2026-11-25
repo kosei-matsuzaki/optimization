@@ -288,12 +288,27 @@ def callout(s, l, t, w, h, runs, tip):
     return sp
 
 
-def method_intro(s, name, who, img, keys, col=INK, maxh=I(4.85)):
-    """First slide of a method: headline = name (author, year); the figure fills the body."""
+def method_head(s, name, who, col):
     p = s._headline.text_frame.paragraphs[0]
     p.runs[0].text = name
     p.runs[0].font.color.rgb = col
     r = p.add_run(); r.text = f"  ({who})"; _run(r, {}, T_BODY, False, MUTED)
+
+
+def method_strip(s, name, who, img, keys, col):
+    """A page of a method's step-by-step strip. Every page keeps the method's headline; the strip is drawn at
+    the slide's full width so the steps beside the enlarged one can run off the edges."""
+    method_head(s, name, who, col)
+    source(s, keys, headline=False)
+    bottom = min(sh.top for sh in s.shapes if sh.name == "source") - I(0.1)
+    pic = s.shapes.add_picture(str(FIG / img), 0, 0, width=SW)
+    pic.top = (BODY_T - I(0.05) + bottom - pic.height) // 2
+    pic.name = "chrome"                      # same place on every page of the strip, not re-centred per slide
+
+
+def method_intro(s, name, who, img, keys, col=INK, maxh=I(4.85)):
+    """First slide of a method: headline = name (author, year); the figure fills the body."""
+    method_head(s, name, who, col)
     top = BODY_T - I(0.05)
     pic = picture_fit(s, img, MX, top, CW, maxh)
     pic.left = (SW - pic.width) // 2
@@ -1038,23 +1053,20 @@ def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
 
 def s_de_flow():
     sec("DE")
-    s = content("DE builds each new point from the population itself",
+    s = content("Differential evolution (DE)",
                 "DE は集団から直接新しい点を作ります。"
                 "今の点 x_i について、集団からランダムに 3 点を選びます。"
                 "その 3 点から変異点 v を作り、v と x_i の座標を混ぜて試行点 u を作ります。"
                 "u と x_i を比べて、良い方を i 番の席に戻します。"
                 "これを全員について行い、次の世代に進みます。"
                 "図は左から変異、交叉、選択で、次の 3 枚で一つずつ拡大して見ます。")
-    method_intro(s, "Differential evolution (DE)", "Storn & Price, 1997",
-                                  "de_strip_intro.png", ["storn"], col=VERM)
+    s_de_strip(s, "intro")
 
 def s_de_strip(s, stage):
-    pic = picture_fit(s, f"de_strip_{stage}.png", MX, BODY_T - I(0.05), CW, I(4.85))
-    pic.left = (SW - pic.width) // 2
-    source(s, ["storn"], headline=False)
+    method_strip(s, "Differential evolution (DE)", "Storn & Price, 1997", f"de_strip_{stage}.png", ["storn"], VERM)
 
 def s_de_mut():
-    s = content("Mutation adds a scaled difference of two points",
+    s = content("Differential evolution (DE)",
                 "変異では、集団からランダムに 3 点を選びます。"
                 "2 点 x_r2 と x_r3 の差を F 倍して、残りの 1 点 x_r1 に足します。"
                 "黒い矢印が差、朱色の矢印がそれを F 倍して足したもので、その先が変異点 v です。"
@@ -1064,7 +1076,7 @@ def s_de_mut():
 
 
 def s_de_cx():
-    s = content("Crossover takes each coordinate from v with probability CR",
+    s = content("Differential evolution (DE)",
                 "交叉では、変異点 v と今の点 x_i の座標を混ぜて試行点 u を作ります。"
                 "座標ごとに 0 から 1 の乱数 r_j を引き、CR より小さければ v から、そうでなければ x_i から取ります。"
                 "ランダムに選んだ 1 座標は必ず v から取ります。"
@@ -1074,7 +1086,7 @@ def s_de_cx():
 
 
 def s_de_sel():
-    s = content("Selection keeps u only if it is at least as good",
+    s = content("Differential evolution (DE)",
                 "選択では、試行点 u と今の点 x_i の値を比べ、u が良いか同じなら置き換えます。"
                 "この例では u の値 8.2 が x_i の 8.5 より小さいので、u が i 番の席に入ります。"
                 "u が悪ければ捨てて x_i を残します。"
@@ -1110,46 +1122,42 @@ def s_shade_draw():
     method_intro(s, "SHADE", "Tanabe & Fukunaga, 2013",
                                   "shade_draw.png", ["tanabe2013"], col=VERM)
 
+def cma_page(s, stage):
+    method_strip(s, "CMA-ES", "Hansen & Ostermeier, 2001", f"cma_strip_{stage}.png", ["hansen2001", "hansen2016"],
+                 BLUE)
+
 def s_cma_sample():
-    s = content("CMA-ES samples new points from a normal distribution",
+    s = content("CMA-ES",
                 "CMA-ES は正規分布を一つ持ちます。"
                 "中心が m、全体の大きさが σ、形が共分散 C です。"
                 "最初の C は単位行列なので分布は円です。"
                 "この分布から λ 個の点を生成して評価します。")
-    pic = picture_fit(s, "cma_strip_sample.png", MX, BODY_T - I(0.05), CW, I(4.85))
-    pic.left = (SW - pic.width) // 2
-    source(s, ["hansen2001", "hansen2016"], headline=False)
+    cma_page(s, "sample")
 
 def s_cma_mean():
-    s = content("The mean moves to a weighted average of the best points",
+    s = content("CMA-ES",
                 "評価した λ 点のうち良い μ 点を選びます。"
                 "良い順に大きな重み w_i をつけて平均を取り、それを新しい中心 m にします。"
-                "右の棒が重みで、1 位の点が最も強く中心を引き寄せます。"
+                "図の点の大きさが重みで、1 位の点が最も強く中心を引き寄せます。"
                 "重みの合計は 1 です。")
-    pic = picture_fit(s, "cma_strip_mean.png", MX, BODY_T - I(0.05), CW, I(4.85))
-    pic.left = (SW - pic.width) // 2
-    source(s, ["hansen2001", "hansen2016"], headline=False)
+    cma_page(s, "mean")
 
 def s_cma_cov():
-    s = content("The covariance C stretches toward successful steps",
+    s = content("CMA-ES",
                 "良い点への中心からのステップ y_i を見ます。"
                 "このステップの向きに分布が伸びるよう、共分散 C を更新します。"
                 "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
                 "繰り返すと分布の形が谷の形に合っていきます。"
                 "図はわかりやすさのため学習率を大きくしています。")
-    pic = picture_fit(s, "cma_strip_cov.png", MX, BODY_T - I(0.05), CW, I(4.85))
-    pic.left = (SW - pic.width) // 2
-    source(s, ["hansen2001", "hansen2016"], headline=False)
+    cma_page(s, "cov")
 
 def s_cma_sigma():
-    s = content("The step size grows when steps keep the same direction",
+    s = content("CMA-ES",
                 "全体の大きさ σ は、中心が動いた道のりで調整します。"
-                "左のように何世代も同じ向きに進んでいるなら、歩幅が小さすぎるので σ を大きくします。"
-                "右のように行ったり来たりしているなら、歩幅が大きすぎるので σ を小さくします。"
+                "図のように何世代も同じ向きに進んでいるなら、歩幅が小さすぎるので σ を大きくします。"
+                "行ったり来たりしているなら、歩幅が大きすぎるので σ を小さくします。"
                 "道のりは進化経路 p_σ として累積し、ランダムに動いたときの長さと比べます。")
-    pic = picture_fit(s, "cma_strip_sigma.png", MX, BODY_T - I(0.05), CW, I(4.85))
-    pic.left = (SW - pic.width) // 2
-    source(s, ["hansen2001", "hansen2016"], headline=False)
+    cma_page(s, "sigma")
 
 def s_de_run():
     s = content("Using the whole population, DE avoids local minima",
@@ -1178,16 +1186,14 @@ def s_shade():
 
 def s_cma_flow():
     sec("CMA-ES")
-    s = content("CMA-ES keeps one distribution and reshapes it",
+    s = content("CMA-ES",
                 "CMA-ES は点の集まりではなく、正規分布を一つ持ちます。"
                 "分布は中心 m、大きさ σ、形 C の三つで決まります。"
                 "毎世代、この分布から λ 個の点を生成し、評価します。"
-                "濃い点ほど値が良い点です。"
                 "良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
-                "右端のように、分布が谷の向きに伸びて★に近づきます。"
+                "図は左から 1 世代の 5 つの手順です。"
                 "次の 4 枚で、生成、平均、形、大きさの更新を一つずつ見ます。")
-    method_intro(s, "CMA-ES", "Hansen & Ostermeier, 2001",
-                                  "cma_strip_intro.png", ["hansen2001", "hansen2016"], col=BLUE)
+    cma_page(s, "intro")
 
 def s_cma_eq():
     s = content("The mean moves and C stretches toward good steps",

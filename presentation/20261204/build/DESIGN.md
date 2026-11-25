@@ -127,3 +127,10 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - cma_strip: 帯を左右中央に寄せ、パネル間の短い矢印を ▶ に、式は枠のすぐ下に上揃えで置く（Σ の上限が枠に触れないように）。最初のページは高さを詰めてパネルを大きく。
 - de_strip(stage) を追加（intro / mut / cx / sel）。変異・交叉・選択を横一列に並べ、最初のページは同じ大きさ＋ x_i・v・u の凡例、各手順のページはその手順を拡大して朱色の枠・ラベル・式、他は縮小して薄く。戻り線は「For every point, every generation」。
 - スライド 15〜18 をこの帯に差し替え（旧 de_flow / de_mutation / de_crossover / de_selection は未使用で残置）。ノートを図に合わせて書き直し（選択の例は 8.2 と 8.5）。
+
+## 2026-11-26 手順の帯を横にスライドする形に
+- cma_strip / de_strip をスライド全幅（13.333 in）のキャンバスにし、拡大した手順をスライド中央に置く（`_carousel`）。他の手順は順序を保って左右に並べ、端で見切れる。保存は `Bbox([[0,0],[FW,FH]])` で固定（style の savefig.bbox=tight だと見切れが広がる）。
+- 戻り線は `_loop_back`: 一本の折れ線と先端の ▼。ラベルは線の上、見えている部分の中央。
+- 9〜13 枚目の見出しは「CMA-ES (Hansen & Ostermeier, 2001)」、15〜18 枚目は「Differential evolution (DE) (Storn & Price, 1997)」に固定（`method_strip`）。手順の説明は拡大した手順の題の下に 1 行（灰色 18 pt）。交叉のパネル内の説明文は削除。
+- 帯の画像は "chrome" にして中央揃えのずらしから外し、本文領域の中で自身の高さから上下中央に置く（ページ間で帯が上下に動かない）。
+- 拡大パネル: CMA-ES 2.8 in・縮小 1.75 in・間隔 0.42、DE 3.05 in・縮小 2.3 in・間隔 0.55。
