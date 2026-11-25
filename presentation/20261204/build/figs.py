@@ -1835,3 +1835,30 @@ def shares_neutral():
     ax.stackplot(t, 1.15 * a, 1.15 * b, 1.15 * (1 - a - b), colors=["#CDD2D7", "#8A949E", "#3D4650"],
                  baseline="zero", edgecolor="white", linewidth=0.6)
     _save_icon(fig, "shares_neutral")
+
+
+def needs_two():
+    """Slide 7: the two landscapes of slide 4 each need a different way of searching."""
+    rng = np.random.default_rng(3)
+    val, R = rotated_valley(theta=35, cond=40)
+    FW, FH, P, G, E = 6.2, 3.95, 2.75, 0.7, 0.55
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    x0 = (FW - 2 * P - G) / 2
+    a = fig.add_axes([x0 / FW, E / FH, P / FW, P / FH])
+    landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
+    points(a, rng.uniform(-2.9, 2.9, (14, 2)), VERM_SOFT if False else "#3D4650", s=45, z=8)
+    a.set_title("Many local minima", fontsize=20, color=DARK, pad=6)
+    b = fig.add_axes([(x0 + P + G) / FW, E / FH, P / FW, P / FH])
+    landscape(b, val, 3.0)
+    m = -2.0 * R[:, 0]
+    C = R @ np.diag([1.0, 0.04]) @ R.T
+    _ellipse(b, m, 0.9 * C, "#3D4650", lw=2.6)
+    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.2 * C).T, "#3D4650", s=40, z=8)
+    _arrow(b, m, m + 1.0 * R[:, 0], "#3D4650", lw=2.6, ms=18)
+    b.set_title("Elongated in a\ndiagonal direction", fontsize=20, color=DARK, pad=6, linespacing=1.1)
+    for k, t in enumerate(["Spread points widely", "Step along the diagonal"]):
+        ax0.text(x0 + k * (P + G) + P / 2, E - 0.12, t, ha="center", va="top", fontsize=19, color=DARK,
+                 fontweight="bold")
+    fig.savefig(OUT / "needs_two.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

@@ -896,36 +896,31 @@ def s_hard():
 
 
 def s_purpose():
-    s = content("No algorithm fits every problem, so we combine them",
-                "問題と解決の流れで説明します。"
-                "問題は、どの手法が速いかが問題によって変わることです。"
-                "COCO の公開データで 2 つの手法を比べると、局所解がたくさんある関数では B が 338 倍速く、斜め方向に細長い関数では A が 6 倍速いです。"
-                "A は IPOP-CMA-ES、B は L-SHADE で、どちらも後で説明します。"
-                "しかも新しい問題ではどちらの性質が強いか事前に分からず、全部の手法を試すと予算を使い切ります。"
-                "そこでこの分野では、手法を自動で選んだり、一つの実行の中で組み合わせたりします。"
-                "右の図のように、実行中に各手法へ配る割合を変えていきます。"
+    s = content("No single search rule fits every landscape",
+                "4 枚目の 2 つの地形をもう一度見ます。"
+                "局所解がたくさんある地形では、点を広く散らして探す必要があります。"
+                "斜め方向に細長い地形では、その向きに沿って進む必要があります。"
+                "一つの探し方で両方をうまくこなすのは難しく、しかも新しい問題がどちらの地形かは事前に分かりません。"
+                "全部の探し方を試すと、評価の予算を使い切ってしまいます。"
+                "そこで、いくつかの探し方を用意し、うまくいっている探し方に多くの評価を配ります。"
+                "これを自動で行うのが、この分野の目的です。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
-    hp = s._headline.text_frame.paragraphs[0]
-    r_ = hp.add_run(); r_.text = " " + mark(["coco"]); _run(r_, dict(base=30000), 20, False, MUTED)
     top = BODY_T - I(0.05)
-    # problem
-    pw = I(6.0)
+    pw = I(6.2)
     text(s, MX, top, pw, I(0.45), [[B("Problem")]])
-    text(s, MX, top + I(0.45), pw + I(1.0), I(0.45), "The faster one changes and is unknown in advance",
+    text(s, MX, top + I(0.45), pw + I(0.6), I(0.45), "Each needs a different search, unknown in advance",
          size=T_SEC, color=MUTED)
-    picture(s, "best_depends.png", MX, top + I(1.0), w=pw)
-    # arrow
-    ax_ = MX + pw + I(0.2)
-    shape(s, MSO_SHAPE.RIGHT_ARROW, ax_ + I(0.35), top + I(2.4), I(0.75), I(0.75), fill=VERM)
-    # approach
-    x = ax_ + I(1.4); w = SW - MX - x
+    picture(s, "needs_two.png", MX, top + I(1.0), w=pw)
+    ax_ = MX + pw + I(0.35)
+    shape(s, MSO_SHAPE.RIGHT_ARROW, ax_, top + I(2.55), I(0.75), I(0.75), fill=VERM)
+    x = ax_ + I(1.05); w = SW - MX - x
     text(s, x, top, w, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
-    text(s, x, top + I(0.45), w, I(0.45), "Choose or combine automatically",
+    text(s, x, top + I(0.45), w, I(0.7), "Use several search rules and give more evaluations to the one that works",
          size=T_SEC, color=MUTED)
-    picture_fit(s, "shares_neutral.png", x, top + I(1.25), w, I(2.1))
-    text(s, x, top + I(3.5), w, I(0.8), [[R("Share of each algorithm", INK, size=T_SEC)],
+    picture_fit(s, "shares_neutral.png", x, top + I(1.55), w, I(1.9))
+    text(s, x, top + I(3.6), w, I(0.8), [[R("Share of each search rule", INK, size=T_SEC)],
          {"runs": [R("changes during the run", INK, size=T_SEC)], "gap": 0}], align=PP_ALIGN.CENTER)
-    source(s, ["coco", "rice"], headline=False)
+    source(s, ["rice"], headline=False)
 
 def s_ea():
     s = content("Evolutionary algorithms improve a population of points",
