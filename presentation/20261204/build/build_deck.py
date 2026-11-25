@@ -288,6 +288,24 @@ def callout(s, l, t, w, h, runs, tip):
     return sp
 
 
+def method_intro(s, name, who, bullets, img, keys, col=INK):
+    """First slide of a method: headline = name + [author, year]; a row of short bullets, figure below."""
+    p = s._headline.text_frame.paragraphs[0]
+    p.runs[0].text = name
+    p.runs[0].font.color.rgb = col
+    r = p.add_run(); r.text = f"  [{who}]"; _run(r, {}, T_BODY, False, MUTED)
+    top = BODY_T - I(0.05); gap = I(0.35)
+    w = (CW - 2 * gap) / 3
+    for k, b in enumerate(bullets):
+        tb = text(s, MX + k * (w + gap), top, w, I(0.85), [[B("\u2022  ", col), R(b)]], size=T_SEC + 2, spacing=1.05)
+        pPr = tb.text_frame.paragraphs[0]._p.get_or_add_pPr()
+        pPr.set("marL", str(int(I(0.25)))); pPr.set("indent", str(-int(I(0.25))))   # hanging indent
+    y = top + I(1.0)
+    pic = picture_fit(s, img, MX, y, CW, I(6.3) - y)
+    source(s, keys, headline=False)
+    return pic
+
+
 def takeaway(s, runs):
     text(s, MX, TAKE_T, CW, I(0.6), [runs if isinstance(runs, list) else [B(runs)]])
 
@@ -478,9 +496,11 @@ def s_lpsr_gif():
                 "最初は 80 点で広く探し、半ばでは良い谷のまわりに集まり、終わりは少ない点で一つの谷を詰めます。"
                 "減らすときは悪い点から捨てます。"
                 "L-SHADE は 2014 年の競技会 CEC で優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
-    picture_centered(s, "lpsr_strip.png", SW // 2, BODY_T - I(0.1), h=I(4.7))
-    source(s, ["tanabe2014"])
-
+    method_intro(s, "L-SHADE", "R. Tanabe, 2014",
+                 ["SHADE with a shrinking population",
+                  "Wide search first, refining at the end",
+                  "Won CEC 2014, base of later winners"],
+                 "lpsr_strip.png", ["tanabe2014"], col=VERM)
 
 def s_loop():
     s = content("Methods that combine operators share one loop",
@@ -976,7 +996,7 @@ def s_imode():
 
 def s_ea4eig():
     sec("Do components help?")
-    s = content("EA4eig hands each generation to one of four algorithms",
+    s = content("EA4eig",
                 "CEC 2022 の優勝手法 EA4eig の仕組みです。"
                 "4 つの手法がそれぞれ成功回数を持ち、その割合でルーレットを回します。"
                 "当たった手法が共有の集団で 1 世代を進めます。"
@@ -994,7 +1014,9 @@ def s_ea4eig():
         text(s, x, y, I(0.5), I(0.9), n, size=T_BIG, bold=True, color=MUTED)
         text(s, x + I(0.6), y + I(0.02), SW - MX - x - I(0.6), I(0.95),
              [[B(hd)]], anchor=MSO_ANCHOR.MIDDLE)
-    source(s, ["bujok"])
+    p = s._headline.text_frame.paragraphs[0]
+    r = p.add_run(); r.text = "  [P. Bujok, 2022]"; _run(r, {}, T_BODY, False, MUTED)
+    source(s, ["bujok"], headline=False)
 
 
 # ── method slides (narrowed talk, 2026-11-17) ───────────────────────────────
@@ -1031,9 +1053,11 @@ def s_de_flow():
                 "u と x_i を比べて、良い方を i 番の席に戻します。"
                 "これを全員について行い、次の世代に進みます。"
                 "次の 3 枚で、変異、交叉、選択を一つずつ見ます。")
-    picture_centered(s, "de_flow.png", SW // 2, BODY_T - I(0.05), w=CW)
-    source(s, ["storn"])
-
+    method_intro(s, "Differential evolution (DE)", "R. Storn, 1997",
+                 ["Keeps a population of points",
+                  "New points from differences of members",
+                  "Mutation, crossover, selection"],
+                 "de_flow.png", ["storn"], col=VERM)
 
 def s_de_mut():
     s = content("Mutation adds a scaled difference of two points",
@@ -1090,9 +1114,11 @@ def s_shade_draw():
                 "F はコーシー分布から引くので、ときどき大きな値が出ます。"
                 "CR は正規分布から引きます。"
                 "こうして点ごとに違う設定を試せます。")
-    picture_centered(s, "shade_draw.png", SW // 2, BODY_T - I(0.15), h=I(5.05))
-    source(s, ["tanabe2013"])
-
+    method_intro(s, "SHADE", "R. Tanabe, 2013",
+                 ["DE whose F and CR adapt",
+                  "Remembers values that improved",
+                  "Each point draws from one slot"],
+                 "shade_draw.png", ["tanabe2013"], col=VERM)
 
 def s_cma_sample():
     s = content("CMA-ES samples new points from a normal distribution",
@@ -1166,8 +1192,11 @@ def s_cma_flow():
                 "良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
                 "右端のように、分布が谷の向きに伸びて★に近づきます。"
                 "次の 4 枚で、生成、平均、形、大きさの更新を一つずつ見ます。")
-    picture_centered(s, "cma_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.55))
-    source(s, ["hansen2001", "hansen2016"])
+    method_intro(s, "CMA-ES", "N. Hansen, 2001",
+                 ["Keeps one normal distribution",
+                  "Samples, keeps the best, reshapes",
+                  "Learns the shape of the function"],
+                 "cma_flow.png", ["hansen2001", "hansen2016"], col=BLUE)
 
 def s_cma_eq():
     s = content("The mean moves and C stretches toward good steps",
@@ -1192,9 +1221,11 @@ def s_spacma_flow():
                 "CMA-ES の分布は、共有の集団の良い点から学びます。"
                 "新しい点を評価して良ければ置き換え、二つの方法それぞれの改善量の合計 Δ1 と Δ2 から FCP を更新します。"
                 "集団は L-SHADE と同じく予算に比例して小さくします。")
-    picture_centered(s, "spacma_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.6))
-    source(s, ["mohamed"])
-
+    method_intro(s, "LSHADE-SPACMA", "A. W. Mohamed, 2017",
+                 ["L-SHADE and CMA-ES on one population",
+                  "FCP picks the method for each point",
+                  "FCP follows the method that improved"],
+                 "spacma_flow.png", ["mohamed"])
 
 def s_spacma_eq():
     s = content("FCP moves toward the method that improved more",
