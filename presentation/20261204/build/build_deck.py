@@ -1112,7 +1112,7 @@ def s_cma_sample():
                 "中心が m、全体の大きさが σ、形が共分散 C です。"
                 "最初の C は単位行列なので分布は円です。"
                 "この分布から λ 個の点を生成して評価します。")
-    pic = picture_fit(s, "cma_page_sample.png", MX, BODY_T - I(0.05), CW, I(4.85))
+    pic = picture_fit(s, "cma_strip_sample.png", MX, BODY_T - I(0.05), CW, I(4.85))
     pic.left = (SW - pic.width) // 2
     source(s, ["hansen2001", "hansen2016"], headline=False)
 
@@ -1122,7 +1122,7 @@ def s_cma_mean():
                 "良い順に大きな重み w_i をつけて平均を取り、それを新しい中心 m にします。"
                 "右の棒が重みで、1 位の点が最も強く中心を引き寄せます。"
                 "重みの合計は 1 です。")
-    pic = picture_fit(s, "cma_page_mean.png", MX, BODY_T - I(0.05), CW, I(4.85))
+    pic = picture_fit(s, "cma_strip_mean.png", MX, BODY_T - I(0.05), CW, I(4.85))
     pic.left = (SW - pic.width) // 2
     source(s, ["hansen2001", "hansen2016"], headline=False)
 
@@ -1133,7 +1133,7 @@ def s_cma_cov():
                 "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
                 "繰り返すと分布の形が谷の形に合っていきます。"
                 "図はわかりやすさのため学習率を大きくしています。")
-    pic = picture_fit(s, "cma_page_cov.png", MX, BODY_T - I(0.05), CW, I(4.85))
+    pic = picture_fit(s, "cma_strip_cov.png", MX, BODY_T - I(0.05), CW, I(4.85))
     pic.left = (SW - pic.width) // 2
     source(s, ["hansen2001", "hansen2016"], headline=False)
 
@@ -1143,7 +1143,7 @@ def s_cma_sigma():
                 "左のように何世代も同じ向きに進んでいるなら、歩幅が小さすぎるので σ を大きくします。"
                 "右のように行ったり来たりしているなら、歩幅が大きすぎるので σ を小さくします。"
                 "道のりは進化経路 p_σ として累積し、ランダムに動いたときの長さと比べます。")
-    pic = picture_fit(s, "cma_page_sigma.png", MX, BODY_T - I(0.05), CW, I(4.85))
+    pic = picture_fit(s, "cma_strip_sigma.png", MX, BODY_T - I(0.05), CW, I(4.85))
     pic.left = (SW - pic.width) // 2
     source(s, ["hansen2001", "hansen2016"], headline=False)
 
@@ -1183,7 +1183,7 @@ def s_cma_flow():
                 "右端のように、分布が谷の向きに伸びて★に近づきます。"
                 "次の 4 枚で、生成、平均、形、大きさの更新を一つずつ見ます。")
     method_intro(s, "CMA-ES", "Hansen & Ostermeier, 2001",
-                                  "cma_page_intro.png", ["hansen2001", "hansen2016"], col=BLUE)
+                                  "cma_strip_intro.png", ["hansen2001", "hansen2016"], col=BLUE)
 
 def s_cma_eq():
     s = content("The mean moves and C stretches toward good steps",

@@ -2031,3 +2031,103 @@ def cma_page(stage):
         ax0.text(xl + L / 2, yl - 0.4, f"${eq}$", ha="center", va="center", fontsize=21, color=DARK)
     fig.savefig(OUT / f"cma_page_{stage}.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def cma_strip(stage):
+    """All five steps of one CMA-ES generation in a row. 'intro' draws them the same size; otherwise the
+    step being explained is enlarged (with labels and its formula) and the others shrink and fade."""
+    from matplotlib.patches import FancyArrowPatch as FAP, Circle as Circ
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=4, foreground="white")]
+    f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
+    S2 = sig ** 2 * C2
+    focus = {"intro": None, "sample": 0, "mean": 2, "cov": 3, "sigma": 4}[stage]
+    names = [r"1 Sample $\lambda$", r"2 Keep best $\mu$", r"3 Update $m$", r"4 Update $C$", r"5 Update $\sigma$"]
+    eqs = [r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)", None,
+           r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}",
+           r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
+           r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)"]
+    FW, FH, G = 12.0, 5.3, 0.38
+    if focus is None:
+        sizes = [(FW - 4 * G) / 5] * 5
+    else:
+        B = 3.75; sm = (FW - B - 4 * G) / 4
+        sizes = [B if k == focus else sm for k in range(5)]
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    yc = 2.55                                    # centre line of the row
+    xs = np.cumsum([0] + [sz + G for sz in sizes[:-1]])
+    tops = []
+    for k, (x, sz) in enumerate(zip(xs, sizes)):
+        y = yc - sz / 2
+        a = fig.add_axes([x / FW, y / FH, sz / FW, sz / FH])
+        _cland(a, f, m)
+        big = k == focus
+        lab = dict(fontsize=20, path_effects=halo, zorder=11)
+        if k == 0:
+            a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE, lw=2.6 if big else 1.6, zorder=6))
+            points(a, X, BLUE, s=60 if big else 14, z=8)
+            if big:
+                a.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+                a.annotate("", xy=m + np.array([2 * sig, 0]), xytext=m, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2.4))
+                a.text(m[0] - 0.2, m[1] + 0.25, r"$m$", color=DARK, ha="right", **lab)
+                a.text(m[0] + sig, m[1] - 0.45, r"$\sigma$", color=BLUE, ha="center", **lab)
+        elif k == 1:
+            a.scatter(*X[order[len(w):]].T, s=40 if big else 10, color="white", alpha=0.7, lw=0, zorder=6)
+            points(a, best, BLUE, s=60 if big else 16, z=8)
+        elif k == 2:
+            for p_, wk in zip(best, w):
+                points(a, p_, BLUE, s=(50 + 800 * wk) if big else (10 + 120 * wk), z=8)
+            _arrow(a, m, m2, DARK, lw=3 if big else 1.6, ms=20 if big else 10)
+            a.plot(*m2, "o", ms=12 if big else 6, mfc="white", mec=DARK, mew=2.6 if big else 1.4, zorder=10)
+            if big:
+                a.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
+                a.text(m2[0] + 0.25, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
+                a.text(m[0] - 0.6, m[1] + 1.35, "Bigger = more weight", color=BLUE, ha="center", fontsize=18,
+                       path_effects=halo, zorder=11)
+        elif k == 3:
+            a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2 if big else 1.2, ls=(0, (5, 4)), zorder=6))
+            for p_ in best:
+                _arrow(a, m, p_, BLUE, lw=2 if big else 1, ms=13 if big else 6)
+            _ellipse(a, m, S2, BLUE, lw=3.2 if big else 1.8)
+            if big:
+                a.text(m[0] - 0.3, m[1] + 0.95, r"Steps $y_i$", color=BLUE, ha="right", **lab)
+                a.text(m[0] + 0.2, m[1] - 1.25, r"New $C$", color=BLUE, ha="left", **lab)
+        else:
+            d = -m / np.linalg.norm(m) * 0.5
+            ms_ = [m + j * d for j in range(4)]
+            for j, mm in enumerate(ms_):
+                a.add_patch(Circ(mm, 2 * sig * (0.38 + 0.14 * j), fill=False, ec=BLUE if j == 3 else BLUE_SOFT,
+                                 lw=(2.8 if big else 1.6) if j == 3 else (1.6 if big else 1),
+                                 ls="-" if j == 3 else (0, (5, 4)), zorder=6))
+            for p0, p1 in zip(ms_[:-1], ms_[1:]):
+                _arrow(a, p0, p1, VERM, lw=2.8 if big else 1.4, ms=18 if big else 8)
+            if big:
+                a.text(ms_[0][0], ms_[0][1] - 1.15, "Steps keep the\nsame direction", color=VERM, ha="center",
+                       va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
+                a.text(ms_[3][0] + 0.3, ms_[3][1] + 1.05, r"so $\sigma$ grows", color=BLUE, ha="center", **lab)
+        faded = focus is not None and not big
+        if faded:
+            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
+        ax0.text(x + sz / 2, y + sz + 0.08, names[k], ha="center", va="bottom", fontsize=21 if big else 17,
+                 color=BLUE if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
+        if big and eqs[k]:
+            ax0.text(x + sz / 2, y - 0.4, f"${eqs[k]}$", ha="center", va="center", fontsize=20, color=DARK)
+        if big:
+            ax0.add_patch(plt.Rectangle((x, y), sz, sz, fill=False, ec=BLUE, lw=3, zorder=5))
+        tops.append(y + sz + 0.45)
+        if k < 4:
+            ax0.add_patch(FAP((x + sz + 0.05, yc), (x + sz + G - 0.05, yc), arrowstyle="-|>", mutation_scale=16,
+                              color=DARK, lw=2, zorder=4))
+    # loop back above the row
+    yl = max(tops) + 0.1
+    x_first, x_last = xs[0] + sizes[0] / 2, xs[4] + sizes[4] / 2
+    ax0.plot([x_last, x_last, x_first], [tops[4] - 0.02, yl, yl], color=GRAY, lw=1.8)
+    ax0.add_patch(FAP((x_first, yl), (x_first, tops[0] - 0.02), arrowstyle="-|>", mutation_scale=14, color=GRAY, lw=1.8))
+    ax0.text((x_first + x_last) / 2, yl + 0.05, "Every generation", ha="center", va="bottom", fontsize=17, color=GRAY)
+    if focus is None:                            # what the distribution is made of
+        ax0.text(FW / 2, yc - sizes[0] / 2 - 0.55,
+                 r"$m$  mean          $\sigma$  step size          $C$  covariance", ha="center", va="center",
+                 fontsize=21, color=DARK)
+    fig.savefig(OUT / f"cma_strip_{stage}.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
