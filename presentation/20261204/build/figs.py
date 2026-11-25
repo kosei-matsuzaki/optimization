@@ -1923,10 +1923,11 @@ def cma_page(stage):
     halo = [pe.withStroke(linewidth=5, foreground="white")]
     f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
     S2 = sig ** 2 * C2
-    L, P, G, GV = 4.3, 1.45, 0.45, 0.72
-    xl, yl = 0.1, 0.25
-    gx = xl + L + 1.05
-    FW, FH = gx + 2 * P + G + 0.15, 5.0
+    from matplotlib.patches import FancyBboxPatch as FBP
+    L = 4.0
+    lw_, gap = 4.55, 0.7
+    xl = lw_ + gap; yl = 0.75
+    FW, FH = xl + L + 0.1, 5.0
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     # ---- left: the distribution
@@ -1994,41 +1995,39 @@ def cma_page(stage):
         title, act = r"Step size $\sigma$", 3
         eq = r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}{E\|\mathcal{N}(0,I)\|} - 1\right)\right)"
     ax0.text(xl + L / 2, yl + L + 0.1, title, ha="center", va="bottom", fontsize=22, color=BLUE, fontweight="bold")
-    # ---- right: the loop
-    top = yl + L
-    gy = [top - P, top - 2 * P - GV]
-    pos = [(gx, gy[0]), (gx + P + G, gy[0]), (gx + P + G, gy[1]), (gx, gy[1])]
-    names = [r"1 Sample $\lambda$", "2 Evaluate", r"3 Keep best $\mu$", "4 Update"]
-    for k, (x, y) in enumerate(pos):
-        b = fig.add_axes([x / FW, y / FH, P / FW, P / FH])
-        _cland(b, f, m)
-        if k == 0:
-            _ellipse(b, m, sig ** 2 * np.eye(2), BLUE, lw=1.8); points(b, X, BLUE, s=14, z=8)
-        elif k == 1:
-            rank = np.empty(len(X)); rank[order] = np.arange(len(X))
-            b.scatter(*X.T, s=18, c=plt.get_cmap("Blues_r")(0.1 + 0.75 * rank / len(X)), edgecolors="white",
-                      linewidths=0.8, zorder=8)
-        elif k == 2:
-            b.scatter(*X[order[len(w):]].T, s=10, color="white", alpha=0.6, lw=0, zorder=6)
-            points(b, best, BLUE, s=18, z=8)
-        else:
-            _ellipse(b, m, sig ** 2 * np.eye(2), BLUE_SOFT, ls="--", lw=1.4); _ellipse(b, m2, S2, BLUE, lw=2)
-        on = act is None or k == act
-        if not on:
-            b.add_patch(plt.Rectangle((0, 0), 1, 1, transform=b.transAxes, color="white", alpha=0.6, zorder=20))
-        b.set_title(names[k], fontsize=17, color=DARK if on else "#A0A0A0", pad=9,
-                    fontweight="bold" if (act is not None and on) else "normal")
-        if act is not None and on:
-            ax0.add_patch(FancyBboxPatch((x - 0.06, y - 0.06), P + 0.12, P + 0.12, boxstyle="round,pad=0,rounding_size=0.06",
-                                         fill=False, ec=BLUE, lw=3, zorder=5))
-    AR = dict(arrowstyle="-|>", mutation_scale=16, color=DARK, lw=2)
-    cy0, cy1 = gy[0] + P / 2, gy[1] + P / 2
-    ax0.add_patch(FAP((gx + P + 0.05, cy0), (gx + P + G - 0.05, cy0), **AR))
-    ax0.add_patch(FAP((gx + P + G + P / 2, gy[0] - 0.05), (gx + P + G + P / 2, gy[1] + P + 0.3), **AR))
-    ax0.add_patch(FAP((gx + P + G - 0.05, cy1), (gx + P + 0.05, cy1), **AR))
-    ax0.add_patch(FAP((xl + L + 0.08, cy0), (gx - 0.08, cy0), **AR))
-    ax0.add_patch(FAP((gx - 0.08, cy1), (xl + L + 0.08, cy1), **AR))
+    # ---- left: the generation as a list of steps, the same on every page
+    steps = [r"Sample $\lambda$ points", r"Keep the best $\mu$", r"Update the mean $m$",
+             r"Update the covariance $C$", r"Update the step size $\sigma$"]
+    active = {"intro": [], "sample": [0], "mean": [1, 2], "cov": [3], "sigma": [4]}[stage]
+    rh, rg = 0.62, 0.14
+    ytop = yl + L - 0.05
+    rows_y = [ytop - (k + 1) * rh - k * rg for k in range(5)]
+    x0 = 0.55
+    ax0.text(x0, ytop + 0.15, "One generation", ha="left", va="bottom", fontsize=20, color=DARK, fontweight="bold")
+    if active:
+        ya, yb_ = rows_y[active[-1]], rows_y[active[0]] + rh
+        ax0.add_patch(FBP((x0 - 0.1, ya - 0.04), lw_ - x0 + 0.1, yb_ - ya + 0.08,
+                          boxstyle="round,pad=0,rounding_size=0.1", fc="#E6F1F8", ec=BLUE, lw=2.2, zorder=1))
+        # pointer from the active rows to the large view
+        ym = (ya + yb_) / 2
+        ax0.add_patch(plt.Polygon([[lw_, ym + 0.22], [lw_, ym - 0.22], [xl - 0.08, yl + L / 2]], color="#E6F1F8",
+                                  ec=BLUE, lw=1.5, zorder=0))
+    for k, (t, y) in enumerate(zip(steps, rows_y)):
+        on = not active or k in active
+        ax0.text(x0 + 0.1, y + rh / 2, f"{k + 1}", ha="left", va="center", fontsize=20,
+                 color=BLUE if k in active else (DARK if on else "#A8A8A8"), fontweight="bold", zorder=3)
+        ax0.text(x0 + 0.5, y + rh / 2, t, ha="left", va="center", fontsize=20,
+                 color=BLUE if k in active else (DARK if on else "#A8A8A8"), zorder=3)
+        if k < 4:
+            ax0.add_patch(FAP((x0 + 0.22, y - 0.01), (x0 + 0.22, rows_y[k + 1] + rh + 0.01), arrowstyle="-|>",
+                              mutation_scale=12, color="#B8B8B8", lw=1.4, zorder=2))
+    # loop back from step 5 to step 1
+    xr = 0.2
+    ax0.plot([x0 - 0.05, xr, xr, x0 - 0.05], [rows_y[4] + rh / 2, rows_y[4] + rh / 2, rows_y[0] + rh / 2,
+                                               rows_y[0] + rh / 2], color="#B8B8B8", lw=1.6, zorder=2)
+    ax0.add_patch(FAP((xr, rows_y[0] + rh / 2), (x0 - 0.02, rows_y[0] + rh / 2), arrowstyle="-|>", mutation_scale=12,
+                      color="#B8B8B8", lw=1.6, zorder=2))
     if eq:
-        ax0.text(gx + P + G / 2, yl + 0.15, f"${eq}$", ha="center", va="center", fontsize=21, color=DARK)
+        ax0.text(xl + L / 2, yl - 0.4, f"${eq}$", ha="center", va="center", fontsize=21, color=DARK)
     fig.savefig(OUT / f"cma_page_{stage}.png", transparent=True, bbox_inches=None)
     plt.close(fig)
