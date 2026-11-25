@@ -76,13 +76,33 @@ ERT は目標精度に達するまでの評価回数の期待値を表す．
 問題の源流は Rice~\cite{rice1976} の手法選択問題である．
 選び方には，実行前に問題の特徴から選ぶ方法，学習した方策で選ぶ方法などもあるが，本稿は\textbf{一つの実行の中で複数の手法を組み合わせる方法}に絞る．
 これらは「次の評価を誰に配るか」を，実行中に得られる成功の履歴で決める．
-第 2 章で部品となる DE と CMA-ES を更新式とともに説明し，第 3 章で実行中の配分の規則と代表的な手法 LSHADE-SPACMA を扱う．
+第 2 章で部品となる CMA-ES と DE を更新式とともに説明し，第 3 章で実行中の配分の規則と代表的な手法 LSHADE-SPACMA を扱う．
 第 4 章では部品の寄与を検証した研究を紹介し，第 5 章で課題をまとめる．
 
 % ======================================================================
 \section{部品となる二つの手法}
 
-組合せの研究で部品として最もよく使われるのは，SHADE 系の DE と CMA-ES である．
+組合せの研究で部品として最もよく使われるのは，CMA-ES と SHADE 系の DE である．
+
+\subsection{CMA-ES}
+\textbf{CMA-ES}~\cite{hansen2001,hansen2016} は正規分布から $\lambda$ 点を生成し，良い $\mu$ 点を使って分布を更新する（Fig.~\ref{fig:cma}）．
+\begin{align}
+  \xx_k &= \m + \sigma\, \bm{y}_k, \quad \bm{y}_k \sim \N(\bm{0}, \bm{C}), \\
+  \m &\leftarrow \textstyle\sum_{i=1}^{\mu} w_i\, \xx_{i:\lambda}, \\
+  \bm{C} &\leftarrow (1 - c_1 - c_\mu)\,\bm{C} + c_1\, \bm{p}_c \bm{p}_c^\top + c_\mu \textstyle\sum_{i=1}^{\mu} w_i\, \bm{y}_{i:\lambda} \bm{y}_{i:\lambda}^\top
+\end{align}
+$\xx_{i:\lambda}$ は $i$ 番目に良い点，$\bm{p}_c$ は世代をまたいだ進む向きの累積である．
+ステップ幅 $\sigma$ は別の累積経路の長さで調整する．
+繰り返すと分布の形が谷の形に近づき，凸 2 次関数では共分散がヘッセ行列の逆行列に近づく．
+このため変数どうしが絡んだ細長い谷に強い．
+局所探索的なので，多峰問題では集団を倍々にして再スタートする IPOP-CMA-ES~\cite{auger2005} などと組み合わせる．
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../build/figs/cma_steps.png}
+  \caption{One CMA-ES update: sample from the current distribution, keep the best points, move the mean and stretch the covariance $\bm{C}$ toward their steps.}
+  \label{fig:cma}
+\end{figure*}
 
 \subsection{DE と SHADE，L-SHADE}
 \textbf{DE}~\cite{storn1997} は $N$ 点の集団を持ち，各点 $\xx_i$ について次の 3 段で新しい点を作る（Fig.~\ref{fig:de}）．
@@ -115,26 +135,6 @@ L-SHADE は CEC 2014 で優勝し，その後の DE 系の優勝手法の多く�
   \includegraphics[width=0.85\textwidth]{../build/figs/de_step.png}
   \caption{One DE step for one point: mutate (a scaled difference added to a third point), cross over (coordinates mixed with the current point), select (keep the better).}
   \label{fig:de}
-\end{figure*}
-
-\subsection{CMA-ES}
-\textbf{CMA-ES}~\cite{hansen2001,hansen2016} は正規分布から $\lambda$ 点を生成し，良い $\mu$ 点を使って分布を更新する（Fig.~\ref{fig:cma}）．
-\begin{align}
-  \xx_k &= \m + \sigma\, \bm{y}_k, \quad \bm{y}_k \sim \N(\bm{0}, \bm{C}), \\
-  \m &\leftarrow \textstyle\sum_{i=1}^{\mu} w_i\, \xx_{i:\lambda}, \\
-  \bm{C} &\leftarrow (1 - c_1 - c_\mu)\,\bm{C} + c_1\, \bm{p}_c \bm{p}_c^\top + c_\mu \textstyle\sum_{i=1}^{\mu} w_i\, \bm{y}_{i:\lambda} \bm{y}_{i:\lambda}^\top
-\end{align}
-$\xx_{i:\lambda}$ は $i$ 番目に良い点，$\bm{p}_c$ は世代をまたいだ進む向きの累積である．
-ステップ幅 $\sigma$ は別の累積経路の長さで調整する．
-繰り返すと分布の形が谷の形に近づき，凸 2 次関数では共分散がヘッセ行列の逆行列に近づく．
-このため変数どうしが絡んだ細長い谷に強い．
-局所探索的なので，多峰問題では集団を倍々にして再スタートする IPOP-CMA-ES~\cite{auger2005} などと組み合わせる．
-
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.85\textwidth]{../build/figs/cma_steps.png}
-  \caption{One CMA-ES update: sample from the current distribution, keep the best points, move the mean and stretch the covariance $\bm{C}$ toward their steps.}
-  \label{fig:cma}
 \end{figure*}
 
 CMA-ES と DE は得意な問題がほぼ逆であり（Fig.~\ref{fig:dependence}），以下の手法の多くはこの二つを組み合わせる．

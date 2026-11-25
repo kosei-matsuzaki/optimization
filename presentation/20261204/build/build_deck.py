@@ -47,7 +47,7 @@ CW = SW - 2 * MX
 HEAD_T = I(0.78)
 BODY_T = I(1.7)
 NAV_T = I(0.2)           # section header (table of contents) on every slide
-NAV = ["Background", "DE", "CMA-ES", "Combining", "Do components help?", "Summary"]
+NAV = ["Background", "CMA-ES", "DE", "Combining", "Do components help?", "Summary"]
 FOOT_T = I(7.0)
 SRC_T = I(6.55)
 T_TITLE, T_BIG, T_HEAD, T_BODY, T_SEC, T_SMALL = 44, 36, 30, 22, 18, 14
@@ -385,12 +385,12 @@ def s_toc():
     t = text(s, MX, HEAD_T, CW, I(0.9), "Contents", size=T_HEAD, bold=True, spacing=1.0)
     t.name = "chrome"
     s.notes_slide.notes_text_frame.text = (
-        "今日の内容です。背景のあと、部品になる DE と CMA-ES をそれぞれ説明します。"
+        "今日の内容です。背景のあと、部品になる CMA-ES と DE をそれぞれ説明します。"
         "次に二つを一つの実行の中で組み合わせる方法を見て、組み合わせた部品が本当に効いているかを確かめた研究を紹介します。"
         "最後にまとめと課題です。")
     rows = [("Background", "Why one algorithm is not enough", INK),
-            ("DE", "New points from differences in the population", VERM),
             ("CMA-ES", "Learning the covariance of a normal distribution", BLUE),
+            ("DE", "New points from differences in the population", VERM),
             ("Combining", "Assigning points to the two during the run", INK),
             ("Do components help?", "Testing each component by removing it", INK),
             ("Summary", "Main points and open problems", INK)]
@@ -780,12 +780,12 @@ def s_compare():
 def s_agenda():
     s = content("Two building blocks first, then how to combine them",
                 "今日の流れです。"
-                "まず部品になる二つの手法、DE と CMA-ES の仕組みを、更新式と実際の動きで説明します。"
+                "まず部品になる二つの手法、CMA-ES と DE の仕組みを、更新式と実際の動きで説明します。"
                 "次に、この二つを一つの実行の中で組み合わせる方法を見ます。"
                 "最後に、組み合わせた部品が本当に効いているかを調べた研究を紹介します。")
     w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(3.9)
-    cards = [("DE", "flow_de_mut.png", "Builds new points from differences in the population", VERM),
-             ("CMA-ES", "flow_cma_update.png", "Learns the covariance of a normal distribution", BLUE),
+    cards = [("CMA-ES", "flow_cma_update.png", "Learns the covariance of a normal distribution", BLUE),
+             ("DE", "flow_de_mut.png", "Builds new points from differences in the population", VERM),
              ("Combining", "sig_success.png", "Assigns points to the two by recent success", INK),
              ("Do components help?", "icon_code.png", "Tests each component by removing it", INK)]
     for k, (nm, icon, what, col) in enumerate(cards):
@@ -896,31 +896,35 @@ def s_hard():
 
 
 def s_purpose():
-    s = content("The faster algorithm changes with the problem",
-                "同じ 2 つの手法でも、問題によってどちらが速いかが入れ替わります。"
-                "COCO の公開データで、局所解がたくさんある関数では L-SHADE が 338 倍速く、斜め方向に細長い関数では IPOP-CMA-ES が 6 倍速いです。"
-                "新しい問題では、どちらの性質が強いかは事前に分かりません。"
-                "全部の手法を試せば分かりますが、1 回の評価が高いので予算を使い切ってしまいます。"
-                "そこで、手法を自動で選んだり組み合わせたりして、専門家の試行錯誤を置き換えることがこの分野の目的です。"
+    s = content("No algorithm fits every problem, so we combine them",
+                "問題と解決の流れで説明します。"
+                "問題は、どの手法が速いかが問題によって変わることです。"
+                "COCO の公開データでは、局所解がたくさんある関数では L-SHADE が 338 倍速く、斜め方向に細長い関数では IPOP-CMA-ES が 6 倍速いです。"
+                "しかも新しい問題ではどちらの性質が強いか事前に分からず、全部の手法を試すと予算を使い切ります。"
+                "そこでこの分野では、手法を自動で選んだり、一つの実行の中で組み合わせたりします。"
+                "右の図のように、実行中に各手法へ配る割合を変えていきます。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
     hp = s._headline.text_frame.paragraphs[0]
     r_ = hp.add_run(); r_.text = " " + mark(["coco"]); _run(r_, dict(base=30000), 20, False, MUTED)
-    picture(s, "best_depends.png", MX, BODY_T - I(0.1), h=I(4.3))
-    x = MX + I(7.75); w = SW - MX - x
-    blocks = [("Goal", "Choose or combine algorithms automatically for a new problem"),
-              ("Why it matters", "The faster one is unknown in advance, and trying every one uses up the budget")]
-    y = BODY_T + I(0.3)
-    for k, (hd, d) in enumerate(blocks):
-        if k:
-            ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x, y - I(0.25), x + w, y - I(0.25))
-            ln.line.color.rgb = BORDER; ln.line.width = Pt(1)
-            _flat(ln)
-        head = [B(hd, VERM if k == 0 else INK)]
-        if k == 0:
-            head.append(R(" " + mark(["rice"]), MUTED, size=18, base=30000))
-        text(s, x, y, w, I(1.6), [head, {"runs": [R(d, size=T_SEC)], "gap": 6}])
-        y += I(1.9)
-    source(s, ["coco", "rice"], "BBOB in 10 variables.", headline=False)
+    top = BODY_T - I(0.05)
+    # problem
+    pw = I(6.0)
+    text(s, MX, top, pw, I(0.45), [[B("Problem")]])
+    text(s, MX, top + I(0.45), pw + I(1.0), I(0.45), "The faster one changes and is unknown in advance",
+         size=T_SEC, color=MUTED)
+    picture(s, "best_depends.png", MX, top + I(1.0), w=pw)
+    # arrow
+    ax_ = MX + pw + I(0.2)
+    shape(s, MSO_SHAPE.RIGHT_ARROW, ax_ + I(0.35), top + I(2.4), I(0.75), I(0.75), fill=VERM)
+    # approach
+    x = ax_ + I(1.4); w = SW - MX - x
+    text(s, x, top, w, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
+    text(s, x, top + I(0.45), w, I(0.45), "Choose or combine automatically",
+         size=T_SEC, color=MUTED)
+    picture_fit(s, "sig_success.png", x, top + I(1.25), w, I(2.1))
+    text(s, x, top + I(3.5), w, I(0.8), [[R("Share of each algorithm", INK, size=T_SEC)],
+         {"runs": [R("changes during the run", INK, size=T_SEC)], "gap": 0}], align=PP_ALIGN.CENTER)
+    source(s, ["coco", "rice"], headline=False)
 
 def s_ea():
     s = content("Evolutionary algorithms improve a population of points",
@@ -928,7 +932,7 @@ def s_ea():
                 "上の段は集団が世代ごとに変わる様子で、散らばった点が★の谷に集まっていきます。"
                 "矢印 1 本が 1 世代です。"
                 "下の枠は最初の矢印の中身で、良い半分を選び、そのまわりに新しい点を試し、良い 10 点を残します。"
-                "新しい点の作り方が手法ごとに違い、次から代表的な DE と CMA-ES を見ます。")
+                "新しい点の作り方が手法ごとに違い、次から代表的な CMA-ES と DE を見ます。")
     picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), w=CW)
 
 def _early(headline, note, items):
@@ -1240,8 +1244,8 @@ def s_spacma_run():
 # ══════════════════════════════════════════════════════════════════════════
 title_slide(); s_toc()
 s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
-s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
+s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
 s_dependence(); s_loop(); s_early(); s_early2(); s_aos(); s_aos_eq(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_biedrzycki()
