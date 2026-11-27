@@ -3538,7 +3538,7 @@ def ea4_page(stage):
     else:
         Pr, resets = _ea4_sim(G=60)
         ax0.text(0.75, 4.72, "The rule run with made-up success rates", ha="left", va="top", fontsize=19, color=DARK)
-        for (nm, c), x in zip(EA4, (1.25, 2.5, 3.65, 5.2)):
+        for (nm, c), x in zip(EA4, (1.2, 2.62, 3.82, 5.25)):
             ax0.add_patch(plt.Rectangle((x, 4.07), 0.22, 0.22, color=c, lw=0))
             ax0.text(x + 0.3, 4.18, nm, ha="left", va="center", fontsize=18, color="#4A4A4A")
         a = fig.add_axes([1.25 / WFW, 0.65 / WFH, 5.6 / WFW, 2.95 / WFH])
