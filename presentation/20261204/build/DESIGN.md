@@ -173,3 +173,7 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 
 ## 2026-11-27 Summary を背景と対応（37 枚目）
 - 2 列（Asked in the background / Found in this survey）× 3 行（Problem / Approach / Do components help?）。左は 7 枚目と同じ図の小版（`summary_thumbs` の sum_problem・sum_approach）、右は答えの小図（sum_found1 は同じ地形に DE の点と CMA-ES の楕円、sum_found2 は 34 枚目と同じ再実装の FCP の推移）。
+
+## 2026-11-27 実走の様子を追加
+- 14 `cma_vs_iso_strip`: anim.cma_vs_iso と同じ 2 つの実走（seed 5、λ = 10）を世代 0・4・9・18 で 2 段に。GIF の代わりに使う（PDF でも動きが分かる）。
+- 28 HSES は 変数ごと → CMA-ES → 変数ごと の 3 段階（原論文の順）。目次と 8 枚目の Combining の説明を「固定か学習か」に合わせた。

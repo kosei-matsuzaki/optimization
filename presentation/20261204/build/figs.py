@@ -3046,11 +3046,12 @@ def fixed_shares():
                 a.text(0.5, (j + 0.5) / 3, nm, ha="center", va="center", fontsize=18,
                        color="white" if j else DARK, fontweight="bold")
         else:                                    # HSES: one stage after another
-            a.fill_between(e, 0, 1, where=e <= 0.35, color="#B8C2CC", lw=0)
-            a.fill_between(e, 0, 1, where=e >= 0.35, color=BLUE, lw=0)
-            a.text(0.175, 0.5, "Univariate\nsampling", ha="center", va="center", fontsize=18, color=DARK,
-                   linespacing=1.1)
-            a.text(0.675, 0.5, "CMA-ES", ha="center", va="center", fontsize=18, color="white", fontweight="bold")
+            a.fill_between(e, 0, 1, where=e <= 0.3, color="#B8C2CC", lw=0)
+            a.fill_between(e, 0, 1, where=(e >= 0.3) & (e <= 0.8), color=BLUE, lw=0)
+            a.fill_between(e, 0, 1, where=e >= 0.8, color="#B8C2CC", lw=0)
+            a.text(0.15, 0.5, "Each\nvariable", ha="center", va="center", fontsize=18, color=DARK, linespacing=1.1)
+            a.text(0.55, 0.5, "CMA-ES", ha="center", va="center", fontsize=18, color="white", fontweight="bold")
+            a.text(0.9, 0.5, "Each\nvar.", ha="center", va="center", fontsize=18, color=DARK, linespacing=1.1)
         a.set_xlim(0, 1); a.set_ylim(0, 1)
         a.set_xticks([]); a.set_yticks([])
         a.tick_params(labelsize=18, length=0)
@@ -3202,3 +3203,36 @@ def summary_thumbs():
     ax.fill_between(grid, 0, S, color=VERM, lw=0); ax.fill_between(grid, S, 1, color=BLUE, lw=0)
     ax.set_xlim(0, budget); ax.set_ylim(0, 1); ax.axis("off")
     fig.savefig(OUT / "sum_found2.png", transparent=True, bbox_inches=None); plt.close(fig)
+
+
+def cma_vs_iso_strip():
+    """Slide 14 as snapshots of the same two runs as the GIF: a fixed circular distribution and CMA-ES on the
+    elongated valley, at four generations (points, distribution and the path of the mean)."""
+    from anim import _run_cma
+    f, R = rotated_valley()
+    x0 = -4.0 * R[:, 0] + 0.25 * R[:, 1]
+    G = 26
+    runs = [("Fixed circle", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0), GRAY),
+            ("CMA-ES", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False), BLUE)]
+    gens = [0, 4, 9, 18]
+    FW, FH, P, Gp, L = 12.0, 4.75, 2.05, 0.3, 1.85
+    fig = plt.figure(figsize=(FW, FH))
+    x0p = L + (FW - L - 4 * P - 3 * Gp) / 2
+    for r_, (name, run, col) in enumerate(runs):
+        y = FH - 0.4 - (r_ + 1) * P - r_ * 0.25
+        fig.text(0.1 / FW, (y + P / 2) / FH, name, ha="left", va="center", fontsize=21, color=col, fontweight="bold")
+        for k, g in enumerate(gens):
+            a = fig.add_axes([(x0p + k * (P + Gp)) / FW, y / FH, P / FW, P / FH])
+            landscape(a, f, 4.8, res=250)
+            path = np.array([run[j][0] for j in range(g + 1)])
+            a.plot(*path.T, color=DARK, lw=1.4, alpha=0.6, zorder=5)
+            m, s_, C, X = run[g]
+            _ellipse(a, m, s_ * s_ * C, col, lw=2.4)
+            points(a, X, col, s=22, z=8)
+            if r_ == 0:
+                a.set_title(M(f"g = {g}"), fontsize=21, color=DARK, pad=6)
+            if k < 3:
+                fig.add_artist(plt.Line2D([(x0p + k * (P + Gp) + P + Gp / 2) / FW], [(y + P / 2) / FH], marker=">",
+                                          ms=11, color=DARK, mec="none"))
+    fig.savefig(OUT / "cma_vs_iso_strip.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

@@ -419,7 +419,7 @@ def s_toc():
     rows = [("Background", "Why one algorithm is not enough", INK),
             ("CMA-ES", "Learning the covariance of a normal distribution", BLUE),
             ("DE", "New points from differences in the population", VERM),
-            ("Combining", "Assigning points to the two during the run", INK),
+            ("Combining", "Splitting new points between methods", INK),
             ("Do components help?", "Testing each component by removing it", INK),
             ("Summary", "Main points and open problems", INK)]
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
@@ -494,11 +494,14 @@ def s_two():
 
 def s_cma_gif():
     s = content("Learning the covariance helps on elongated functions",
-                "CMA-ES は良かったステップの方向に分布を伸ばして谷の形を学びます。"
-                "左は形を学ばない ES で右が CMA-ES です。"
-                "変数どうしが絡んだ細長い谷に強いのが特徴です。")
-    picture_centered(s, "cma_vs_iso.gif", SW // 2, BODY_T, h=I(4.95))
-
+                "同じ細長い谷で、分布の形を学ばない ES と CMA-ES を同じ条件で走らせました。"
+                "上の段は分布を円のままにして、大きさだけを調整します。"
+                "円は谷の幅に合わせて小さくなるので、谷に沿った歩幅も小さくなり、ゆっくりしか進めません。"
+                "下の段の CMA-ES は、4 世代目には分布が谷の向きに伸び、9 世代目には谷と同じ細長さになります。"
+                "18 世代目には最適解に着いています。"
+                "線は分布の中心が通った道です。")
+    picture_centered(s, "cma_vs_iso_strip.png", SW // 2, BODY_T, w=CW)
+    source(s, "Our runs with pycma, 2 variables, 10 points per generation, the same seed.")
 
 def s_lpsr_gif():
     s = content("L-SHADE shrinks the population as the budget runs out",
@@ -815,7 +818,7 @@ def s_agenda():
     w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(3.9)
     cards = [("CMA-ES", "flow_cma_update.png", "Learns the covariance of a normal distribution", BLUE),
              ("DE", "flow_de_mut.png", "Builds new points from differences in the population", VERM),
-             ("Combining", "sig_success.png", "Assigns points to the two by recent success", INK),
+             ("Combining", "sig_success.png", "Splits new points between methods, fixed or learned", INK),
              ("Do components help?", "icon_code.png", "Tests each component by removing it", INK)]
     for k, (nm, icon, what, col) in enumerate(cards):
         x = MX + k * (w + I(0.3))
@@ -1041,7 +1044,7 @@ def s_fixed():
                 "PAP は手法ごとに別の集団と評価回数の予算を持たせ、ときどき良い点をやり取りします。"
                 "CoDE は 1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。"
                 "毎回 3 倍の評価回数を使います。"
-                "HSES は変数ごとに探す段階のあとに CMA-ES の段階を置き、決まった順に切り替えます。"
+                "HSES は変数ごとに探す段階、CMA-ES の段階、もう一度変数ごとに探す段階を、決まった順に行います。"
                 "どれも実行中の結果を見て割合を変えることはありません。"
                 "図の割合は考え方を示すためのもので、論文の値ではありません。")
     pic = picture_centered(s, "fixed_shares.png", SW // 2, BODY_T + I(0.45), w=CW)
