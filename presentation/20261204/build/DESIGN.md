@@ -170,3 +170,6 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 28 `fixed_shares`: 新しい点の割合の推移（模式図、論文の値ではない）。演算子の色は共通のループと同じ DE 1 / DE 2 / ES。
 - 29 `reward_kinds`: 同じ 1 世代の試行を成功率・生き残り・改善量で数えた棒。下に各測り方の手法名。
 - 30 `rule_kinds`: 報酬と 3 つの規則の出力の棒、その下に規則ごとの行（名前・式・一言）。
+
+## 2026-11-27 Summary を背景と対応（37 枚目）
+- 2 列（Asked in the background / Found in this survey）× 3 行（Problem / Approach / Do components help?）。左は 7 枚目と同じ図の小版（`summary_thumbs` の sum_problem・sum_approach）、右は答えの小図（sum_found1 は同じ地形に DE の点と CMA-ES の楕円、sum_found2 は 34 枚目と同じ再実装の FCP の推移）。

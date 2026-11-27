@@ -3156,3 +3156,49 @@ def rule_kinds():
     _check_margin(fig, "rule_kinds", right=12.0, left=0.0)
     fig.savefig(OUT / "rule_kinds.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def summary_thumbs():
+    """Small pictures for the summary, each the twin of one on slide 7 (problem / approach) and what the talk
+    found for it (who fits which landscape / a learned split from our LSHADE-SPACMA run)."""
+    rng = np.random.default_rng(3)
+    val, R = rotated_valley(theta=35, cond=40)
+    INKC, MID = "#2F3A45", "#7F8E9C"
+    W, H, P = 2.75, 1.3, 1.3
+
+    def pair(name, draw_a, draw_b):
+        fig = plt.figure(figsize=(W, H))
+        a = fig.add_axes([0, 0, P / W, 1]); b = fig.add_axes([(W - P) / W, 0, P / W, 1])
+        landscape(a, Rastrigin(), 3.2, n_levels=8, log=False, res=200); landscape(b, val, 3.0, res=200)
+        draw_a(a); draw_b(b)
+        fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None)
+        plt.close(fig)
+
+    m = -1.6 * R[:, 0]; C = R @ np.diag([1.0, 0.04]) @ R.T
+    spread = rng.uniform(-2.9, 2.9, (12, 2))
+    pair("sum_problem", lambda a: points(a, spread, INKC, s=22, z=8),
+         lambda b: (_ellipse(b, m, 0.45 * C, MID, lw=2), points(b, m + rng.standard_normal((8, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=18, z=8)))
+
+    def de_pts(a):
+        P_ = 0.9 * rng.standard_normal((12, 2)); points(a, P_, VERM, s=22, z=8)
+        _arrow(a, P_[0], P_[0] + 0.8 * (P_[1] - P_[2]), DARK, lw=1.4, ms=8)
+    pair("sum_found1", de_pts, lambda b: (_ellipse(b, 0.3 * m, 0.6 * C, BLUE, lw=2.4), b.plot(*(0.3 * m), "+", ms=9, mew=2, color=DARK)))
+    # approach: evaluations per rule at the start, middle and end (as on slide 7)
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+    for k, sh in enumerate([0.5, 0.25, 0.1]):
+        x = 0.35 + k * 0.75
+        ax.add_patch(plt.Rectangle((x, H * (1 - sh)), 0.5, H * sh, color=INKC, lw=0))
+        ax.add_patch(plt.Rectangle((x, 0), 0.5, H * (1 - sh), color=MID, lw=0))
+    fig.savefig(OUT / "sum_approach.png", transparent=True, bbox_inches=None); plt.close(fig)
+    # found: the learned split of our LSHADE-SPACMA run on the elongated landscape (slide 34)
+    from spacma import run
+    D, budget = 10, 30_000
+    Q, _ = np.linalg.qr(np.random.default_rng(0).standard_normal((D, D)))
+    sc = 1e4 ** (np.arange(D) / (D - 1))
+    f = lambda x: float(np.sum(sc * (Q @ x) ** 2))
+    grid = np.linspace(0, budget, 120)
+    S = np.mean([np.interp(grid, h[:, 0], h[:, 1]) for h in (run(f, D, budget, sd) for sd in range(1, 6))], 0)
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1])
+    ax.fill_between(grid, 0, S, color=VERM, lw=0); ax.fill_between(grid, S, 1, color=BLUE, lw=0)
+    ax.set_xlim(0, budget); ax.set_ylim(0, 1); ax.axis("off")
+    fig.savefig(OUT / "sum_found2.png", transparent=True, bbox_inches=None); plt.close(fig)

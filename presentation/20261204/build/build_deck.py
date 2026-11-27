@@ -829,24 +829,35 @@ def s_agenda():
 def s_summary():
     sec("Summary")
     s = content("Summary",
-                "まとめです。"
-                "DE と CMA-ES は得意な地形がほぼ逆です。DE は集団の差で多峰に強く、CMA-ES は分布の形を学んで細長い谷に強いです。"
-                "組合せの手法は一つの集団を共有し、直近の改善量で次の評価を配ります。LSHADE-SPACMA の FCP がその例です。"
-                "ただし部品を増やせば良くなるわけではなく、EA4eig では 4 つより 2 つの部品の方が強いことが示されました。")
-    rows = [("DE and CMA-ES are good at opposite landscapes", "flow_de_mut.png", "flow_cma_update.png"),
-            ("Combined methods share one population and assign operators by recent improvement", "sig_success.png", None),
-            ("Adding components does not guarantee better results", "icon_code.png", None)]
-    top, rh = BODY_T - I(0.05), I(1.45)
-    for r_, (t_, ic1, ic2) in enumerate(rows):
-        y = top + r_ * (rh + I(0.2))
+                "背景で立てた問いに、今日見たことで答えます。"
+                "左の列は 7 枚目と 8 枚目の問い、右の列はこの調査で分かったことです。"
+                "一つ目、地形ごとに合う探し方が違うという問題には、CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合うという答えでした。"
+                "BBOB では CMA-ES が 18 関数、L-SHADE が 5 関数で速く、どちらか一つでは足りません。"
+                "二つ目、うまくいく探し方に評価を多く配るという方針は、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
+                "学ぶ手法では、配分が地形に合わせて動きます。右の図は LSHADE-SPACMA の再実装で、細長い谷では序盤に CMA-ES が増えます。"
+                "三つ目、部品を足せば良くなるとは限りません。EA4eig では 4 つの部品より 2 つの部品の方が強い結果でした。")
+    rows = [([B("Problem")], "Each landscape needs a different search", "sum_problem.png", "sum_found1.png",
+             [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
+            ([B("Approach", VERM)], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
+             [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
+            ([B("Do components help?")], "Remove each one and compare", "icon_code.png", None,
+             [R("Not always. Two of EA4eig's four components did better than all four")])]
+    top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
+    xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.7), MX + I(6.25), MX + I(8.75)
+    text(s, xl, BODY_T - I(0.12), I(5.0), I(0.4), "Asked in the background", size=T_SEC, color=MUTED, bold=True)
+    text(s, xt2, BODY_T - I(0.12), I(5.0), I(0.4), "Found in this survey", size=T_SEC, color=MUTED, bold=True)
+    for r_, (head, ask, t1, t2, found) in enumerate(rows):
+        y = top + r_ * (rh + g)
         box(s, MX, y, CW, rh, fill=TINT)
-        text(s, MX + I(0.3), y, I(0.6), rh, str(r_ + 1), size=T_BIG, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        if ic2:
-            picture_fit(s, ic1, MX + I(1.0), y + I(0.15), I(1.8), rh - I(0.3))
-            picture_fit(s, ic2, MX + I(2.9), y + I(0.15), I(1.8), rh - I(0.3))
+        text(s, xl, y, I(3.4), rh, [head, {"runs": [R(ask, MUTED, size=T_SEC)], "gap": 4}], size=T_BODY,
+             anchor=MSO_ANCHOR.MIDDLE)
+        picture_fit(s, t1, xt1, y + I(0.15), I(1.9), rh - I(0.3))
+        arrow(s, xar, y + rh // 2, xar + I(0.4), y + rh // 2, color=MUTED, weight=2.5)
+        if t2:
+            picture_fit(s, t2, xt2, y + I(0.15), I(2.3), rh - I(0.3))
+            text(s, xr, y, SW - MX - xr - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
         else:
-            picture_fit(s, ic1, MX + I(1.0), y + I(0.15), I(3.7), rh - I(0.3))
-        text(s, MX + I(5.0), y, CW - I(5.3), rh, t_, size=T_BODY, anchor=MSO_ANCHOR.MIDDLE)
+            text(s, xt2, y, SW - MX - xt2 - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
 
 def s_open():
     s = content("Open problems",
