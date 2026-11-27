@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Ellipse, FancyArrowPatch
 
-from style import (BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, PANEL, PANEL_EDGE, VERM, VERM_SOFT, M, Quadratic, Rastrigin, math_ticks,
+from style import (LAND, BLUE, BLUE_SOFT, DARK, GRAY, LIGHT, OUT, PANEL, PANEL_EDGE, VERM, VERM_SOFT, M, Quadratic, Rastrigin, math_ticks,
                    clean, landscape, points, rotated_valley)
 
 DATA = OUT.parent.parent / "figs" / "data" / "coco_ert10d.json"
@@ -2328,7 +2328,7 @@ def _wheel_marks(ax0, n, focus, cx, cy, R, boxes, Rx=None):
         ax0.plot(x, y, marker=(3, 0, rot - 90), ms=14, color=DARK, mec="none", zorder=2)
 
 
-def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw):
+def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
     """Draw each step's panel; the focused one gets a frame and a bold title, the others fade. Returns the
     boxes of the panels and their titles, which the ring's triangles keep clear of."""
     boxes = []
@@ -2337,6 +2337,9 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw):
         a = fig.add_axes([(x - sz / 2) / WFW, (y - sz / 2) / WFH, sz / WFW, sz / WFH])
         big = k == focus
         draw(a, k, big)
+        if k in marked:                          # a step that is new or changed on this page
+            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, fill=False, ec=color, lw=3,
+                                      clip_on=False, zorder=30))
         faded = focus is not None and not big
         if faded:
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
@@ -2346,7 +2349,8 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw):
         above = big or y >= cy - 1e-6
         t = ax0.text(x, y + sz / 2 + 0.07 if above else y - sz / 2 - 0.07, names[k], ha="center",
                      va="bottom" if above else "top", fontsize=21 if big else (19 if focus is None else 17),
-                     color=color if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
+                     color=color if (big or k in marked) else ("#9A9A9A" if faded else DARK),
+                     fontweight="bold" if (big or k in marked) else "normal")
         bb = t.get_window_extent(rend).transformed(inv)
         boxes += [(bb.x0, bb.y0, bb.x1, bb.y1), (x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2)]
     return boxes
@@ -2758,4 +2762,199 @@ def de_run_strip():
             fig.add_artist(plt.Line2D([(x0 + k * (S + Gp) + S + Gp / 2) / FW], [(0.05 + S / 2) / FH], marker=">",
                                       ms=13, color=DARK, mec="none"))
     fig.savefig(OUT / "de_run_strip.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+# ── what SHADE and L-SHADE change in DE (2026-11-27) ─────────────────────────
+def _sci(v):
+    if v < 1e-3:
+        return M(f"10^{{{int(np.floor(np.log10(max(v, 1e-300))))}}}")
+    return M(f"{v:.2g}" if v < 100 else f"{v:.0f}")
+
+
+def de_tuning():
+    """DE/rand/1/bin with nine (F, CR) settings on the two landscapes of the background: the best cell differs."""
+    import algos
+    D, B, seeds = 10, 20000, range(5)
+    Fs, CRs = [0.3, 0.5, 0.9], [0.1, 0.5, 0.9]
+    cases = [("Many local minima", algos.rastrigin), ("Elongated in a diagonal direction", algos.rotated_ellipsoid(D))]
+    FW, FH = 12.0, 4.7
+    fig = plt.figure(figsize=(FW, FH))
+    C, Gx = 1.05, 2.0
+    x0 = (FW - 2 * 3 * C - Gx) / 2 + 0.35
+    out = {}
+    for j, (name, f) in enumerate(cases):
+        E = np.array([[np.median([algos.de(f, D, B, s, F=F, CR=CR) for s in seeds]) for CR in CRs] for F in Fs])
+        out[name] = E.tolist()
+        L = np.log10(np.maximum(E, 1e-12))
+        a = fig.add_axes([(x0 + j * (3 * C + Gx)) / FW, 0.95 / FH, 3 * C / FW, 3 * C / FH])
+        a.imshow(L[::-1], cmap=LAND, vmin=-12, vmax=3, extent=(0, 3, 0, 3), aspect="equal")   # low error = dark
+        bi = np.unravel_index(np.argmin(E), E.shape)
+        for (i, k), v in np.ndenumerate(E):
+            yy = i + 0.5
+            best = (i, k) == bi
+            a.text(k + 0.5, yy, _sci(v), ha="center", va="center", fontsize=20,
+                   color="white" if L[i, k] < -8 else DARK)
+            if best:
+                a.add_patch(plt.Rectangle((k + 0.04, i + 0.04), 0.92, 0.92, fill=False, ec=VERM, lw=4, zorder=5))
+        a.set_xlim(0, 3); a.set_ylim(0, 3)
+        a.set_xticks([0.5, 1.5, 2.5]); a.set_xticklabels([M(c) for c in CRs], fontsize=20)
+        a.set_yticks([0.5, 1.5, 2.5]); a.set_yticklabels([M(F) for F in Fs], fontsize=20)
+        a.tick_params(length=0)
+        for sp in a.spines.values():
+            sp.set_visible(False)
+        a.set_xlabel(M("CR"), fontsize=22, labelpad=4)
+        a.set_ylabel(M("F"), fontsize=22, rotation=0, labelpad=14, va="center")
+        a.set_title(name, fontsize=21, color=DARK, pad=10)
+    fig.text(0.5, 0.0, "Error after 20,000 evaluations, darker is better", ha="center", va="bottom", fontsize=18,
+             color="#4A4A4A")
+    fig.savefig(OUT / "de_tuning.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+    (OUT.parent.parent / "figs" / "data").mkdir(parents=True, exist_ok=True)
+    json.dump(out, open(OUT.parent.parent / "figs" / "data" / "de_tuning.json", "w"), indent=1)
+
+
+def shade_wheel():
+    """SHADE = DE's ring with a memory of F and CR: the new and changed steps are framed."""
+    S = _de_setup()
+    names = [r"1 Draw $F$, $CR$", "2 Mutation", "3 Crossover", "4 Selection", "5 Update\nmemory"]
+    fig = plt.figure(figsize=(WFW, WFH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
+    cx, cy, R, Rx = 3.68, 2.15, 1.45, 2.45
+    pos = _wheel_pos(5, None, cx, cy, R, 1.25, None, None, Rx=Rx)
+    _wheel_ring(ax0, 5, None, cx, cy, R, "Every\ngeneration", Rx=Rx)
+    xs = np.linspace(0, 1, 300)
+
+    def draw(a, k, big):
+        if k in (1, 2, 3):
+            _de_draw(a, k - 1, False, S, 0.6)
+            return
+        a.set_facecolor(PANEL); a.set_xticks([]); a.set_yticks([])
+        for sp in a.spines.values():
+            sp.set_color(PANEL_EDGE)
+        if k == 0:                               # a Cauchy curve around the chosen slot, with draws on it
+            pdf = 1 / (1 + ((xs - 0.6) / 0.1) ** 2)
+            a.fill_between(xs, pdf * 0.75 + 0.12, 0.12, color=VERM_SOFT, lw=0)
+            a.plot(xs, pdf * 0.75 + 0.12, color=VERM, lw=2)
+            for v in (0.5, 0.63, 0.9):
+                a.plot(v, 0.12, "o", ms=7, color=DARK, mec="white", mew=1, zorder=5)
+        else:                                    # values that improved (orange) and their mean
+            rng = np.random.default_rng(3)
+            for v in rng.uniform(0.1, 0.95, 7):
+                a.plot(v, 0.45, "o", ms=6, color=LIGHT, mec="white", zorder=4)
+            for v, sz in ((0.55, 8), (0.66, 11), (0.72, 9)):
+                a.plot(v, 0.45, "o", ms=sz, color=VERM, mec="white", zorder=5)
+            a.plot([0.65, 0.65], [0.2, 0.75], color=VERM, lw=2.5)
+            a.plot([0.05, 0.95], [0.45, 0.45], color=GRAY, lw=1, zorder=3)
+        a.set_xlim(0, 1); a.set_ylim(0, 1)
+
+    boxes = _wheel_panels(fig, ax0, pos, None, cy, names, VERM, draw, marked=(0, 1, 4))
+    _wheel_marks(ax0, 5, None, cx, cy, R, boxes, Rx=Rx)
+    # right: the memory, then what each framed step does
+    sx = 7.05
+    y = _put(ax0, sx, 4.6, r"A memory of $F$ and $CR$ values that worked", ha="left", fontsize=20,
+             color=DARK) - 0.2
+    MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r = 2
+    cw, ch = 0.66, 0.34
+    for row, (lab, vals) in enumerate(((r"$M_F$", MF), (r"$M_{CR}$", MCR))):
+        yy = y - ch - row * (ch + 0.08)
+        ax0.text(sx + 0.62, yy + ch / 2, lab, ha="right", va="center", fontsize=21, color=DARK)
+        for k, v in enumerate(vals):
+            hot = k == r
+            ax0.add_patch(plt.Rectangle((sx + 0.75 + k * (cw + 0.06), yy), cw, ch, fc=VERM if hot else PANEL,
+                                        ec="none" if hot else PANEL_EDGE, lw=1))
+            ax0.text(sx + 0.75 + k * (cw + 0.06) + cw / 2, yy + ch / 2, M(f"{v:.2f}"), ha="center", va="center",
+                     fontsize=18, color="white" if hot else DARK)
+    ax0.text(sx + 0.75 + 5 * (cw + 0.06) + 0.12, y - ch - 0.04, r"Slot $r$" + "\nchosen at\nrandom", ha="left",
+             va="center", fontsize=18, color=VERM, linespacing=1.1)
+    y = y - 2 * ch - 0.08 - 0.3
+    for num, txt, eq in [
+            ("1", "Each point draws its own values", r"F_i \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),\ \ CR_i \sim \mathcal{N}(M_{CR,r},\ 0.1)"),
+            ("2", "Mutation also moves toward a top point",
+             r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"),
+            ("5", "The values that improved are averaged in",
+             r"M_F \leftarrow \frac{\sum w_k F_k^2}{\sum w_k F_k},\ \ M_{CR} \leftarrow \sum w_k\, CR_k,\ \ w_k \propto \Delta f_k")]:
+        ax0.text(sx, y, num, ha="left", va="top", fontsize=19, color=VERM, fontweight="bold")
+        y = _put(ax0, sx + 0.3, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.08
+        y = _put(ax0, sx + 0.3, y, f"${eq}$", ha="left", fontsize=18, color=DARK) - 0.22
+    _check_margin(fig, "shade_wheel")
+    fig.savefig(OUT / "shade_wheel.png", transparent=True, bbox_inches=Bbox([[0, 0], [WFW, WFH]]))
+    plt.close(fig)
+
+
+def shade_memory_run():
+    """SHADE's memory during real runs on the two landscapes: the mean of M_CR heads to each one's best CR."""
+    import algos
+    D, B = 10, 100000
+    cases = [("Many local minima", algos.rastrigin, VERM, 0.1),
+             ("Elongated in a diagonal direction", algos.rotated_ellipsoid(D), "#3A3A3A", 0.9)]
+    FW, FH = 10.5, 4.6
+    fig = plt.figure(figsize=(FW, FH))
+    a = fig.add_axes([1.1 / FW, 0.85 / FH, 6.3 / FW, 3.55 / FH])
+    for name, f, col, best in cases:
+        ends = []
+        for sd in range(5):
+            h = algos.shade(f, D, B, sd, N0=100)
+            stop = np.argmax(h[:, 1] < 1e-8) if np.any(h[:, 1] < 1e-8) else len(h)
+            a.plot(h[:stop + 1, 0], h[:stop + 1, 3], color=col, lw=2, alpha=0.75)
+            a.plot(h[stop, 0], h[stop, 3], "o", ms=7, color=col, mec="white", zorder=5)
+            ends.append(h[stop, 0])
+        a.axhline(best, color=col, lw=1.6, ls=(0, (5, 4)), alpha=0.8)
+        a.text(15000 if best > 0.5 else 31000, best + (-0.04 if best > 0.5 else 0.04), r"Best fixed $CR$ " + M(best),
+               fontsize=18, color=col, va="top" if best > 0.5 else "bottom", ha="left")
+        a.text(46500, 0.96 if best > 0.5 else 0.52, name.replace(" in a ", "\nin a "), fontsize=18, color=col,
+               va="center", ha="left", linespacing=1.1, clip_on=False)
+    a.set_xlim(0, 45000); a.set_ylim(0, 1.05)
+    a.set_xticks([0, 20000, 40000]); a.set_xticklabels([M("0"), M("20,000"), M("40,000")])
+    a.set_yticks([0, 0.5, 1]); a.set_yticklabels([M("0"), M("0.5"), M("1")])
+    a.tick_params(labelsize=18)
+    for sp in ("top", "right"):
+        a.spines[sp].set_visible(False)
+    a.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A")
+    a.set_ylabel(r"Mean of $M_{CR}$", fontsize=20, color=DARK)
+    fig.savefig(OUT / "shade_memory_run.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def lshade_effect():
+    """Fixed small, fixed large and linearly shrinking populations (SHADE's rules otherwise) on a rotated
+    Rastrigin function: the population size over the run and the error (median of 7 runs)."""
+    import algos
+    D, B, seeds = 10, 100000, range(7)
+    Q, _ = np.linalg.qr(np.random.default_rng(1).standard_normal((D, D)))
+    f = lambda X: algos.rastrigin(X @ Q.T)
+    grid = np.linspace(0, B, 201)
+    runs = [("Fixed, 20 points", 20, False, LIGHT if False else "#9A9A9A", 2.2),
+            ("Fixed, 180 points", 180, False, "#3A3A3A", 2.2),
+            ("L-SHADE, 180 to 4", 180, True, VERM, 3.4)]
+    FW, FH = 11.0, 4.75
+    fig = plt.figure(figsize=(FW, FH))
+    top = fig.add_axes([1.25 / FW, 3.25 / FH, 6.6 / FW, 1.3 / FH])
+    bot = fig.add_axes([1.25 / FW, 0.75 / FH, 6.6 / FW, 2.3 / FH])
+    ends = []
+    for name, N0, l, col, lw in runs:
+        H = [algos.shade(f, D, B, sd, N0=N0, lpsr=l) for sd in seeds]
+        E = np.median([np.interp(grid, h[:, 0], h[:, 1]) for h in H], axis=0)
+        Nn = np.interp(grid, H[0][:, 0], H[0][:, 4])
+        top.plot(grid, Nn, color=col, lw=lw)
+        bot.semilogy(grid[2:], E[2:], color=col, lw=lw)
+        ends.append((E[-1], name, col))
+    ys = []                                       # labels at the line ends, pushed apart in log space
+    for e, name, col in sorted(ends):
+        ly = np.log10(e)
+        if ys and ly - ys[-1] < 0.27:
+            ly = ys[-1] + 0.27
+        ys.append(ly)
+        bot.text(B * 1.03, 10 ** ly, name + "   " + M(f"{e:.1f}"), fontsize=18, color=col, va="center", ha="left")
+    for ax_ in (top, bot):
+        for sp in ("top", "right"):
+            ax_.spines[sp].set_visible(False)
+        ax_.set_xlim(0, B); ax_.tick_params(labelsize=18)
+    top.set_xticks([]); top.set_yticks([4, 180]); top.set_yticklabels([M(4), M(180)])
+    top.set_ylabel("Points", fontsize=18, color="#4A4A4A")
+    bot.set_xticks([0, 50000, 100000]); bot.set_xticklabels([M("0"), M("50,000"), M("100,000")])
+    bot.set_yticks([3, 10, 100]); bot.set_yticklabels([M(3), M(10), M(100)]); bot.minorticks_off()
+    bot.set_ylim(2.5, 300)
+    bot.set_ylabel("Error", fontsize=18, color="#4A4A4A"); bot.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A")
+    fig.savefig(OUT / "lshade_effect.png", transparent=True, bbox_inches=None)
     plt.close(fig)

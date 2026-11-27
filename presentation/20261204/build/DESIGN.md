@@ -148,3 +148,10 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 平均の更新の拡大図: 古い m（灰の十字）と新しい m（白丸）、良い点から新しい m への線（太さ = 重み）。
 - DE の例: x_r1 = (−1.6, −2.7)、x_r2 = (3.0, 1.3)、x_r3 = (1.7, −0.9)、F = 0.8 で v、f(x_i) = 8.5、f(u) = 4.0。
 - 19 枚目は `de_run_strip`（世代 0・3・10・30、anim.de_run と同じ実走）。
+
+## 2026-11-27 DE の改良（20〜24 枚目）
+- `algos.py`: 図のための小さな実装（DE/rand/1/bin、SHADE、L-SHADE の集団縮小）。プロジェクトの最適化器ではない。
+- 20 `de_tuning`: 10 変数、50 点、2 万評価、5 回の中央値。地形は背景と同じ 2 種類（ラストリギン、回転した楕円体 cond 1e4）。値は figs/data/de_tuning.json。
+- 21 `shade_wheel`: DE と同じ輪に「1 Draw F, CR」「5 Update memory」を足し、変わった 1・2・5 を朱の枠（`_wheel_panels(marked=...)`）。
+- 22 `shade_memory_run`: SHADE 100 点、10 変数、10 万評価を 5 回。誤差 1e-8 で線を止める。点線は 20 枚目の最良の CR。
+- 24 `lshade_effect`: 回転ラストリギン 10 変数、10 万評価、固定 20・固定 180・180→4 を 7 回の中央値。

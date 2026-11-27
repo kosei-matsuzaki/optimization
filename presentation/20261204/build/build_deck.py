@@ -1116,15 +1116,15 @@ def s_de_eq():
 
 
 def s_shade_draw():
-    s = content("SHADE draws F and CR for each point from a memory",
-                "DE の性能は F と CR の値で大きく変わります。"
-                "SHADE は値を固定せず、過去にうまくいった値を H 個の記憶として持ちます。"
-                "点ごとに記憶の 1 つの席 r をランダムに選び、その値のまわりから F と CR を引きます。"
-                "F はコーシー分布から引くので、ときどき大きな値が出ます。"
-                "CR は正規分布から引きます。"
-                "こうして点ごとに違う設定を試せます。")
-    method_intro(s, "SHADE", "Tanabe & Fukunaga, 2013",
-                                  "shade_draw.png", ["tanabe2013"], col=VERM)
+    s = content("SHADE",
+                "SHADE は、F と CR を問題ごとに手で決めなくてよいようにした DE です。"
+                "輪は DE と同じで、枠で囲んだ 3 つの手順が DE から変わったところです。"
+                "1 では、うまくいった値を H 個ためた記憶から席 r をランダムに選び、その値のまわりから点ごとに F と CR を引きます。"
+                "F はコーシー分布なのでときどき大きな値が出て、CR は正規分布です。"
+                "2 の変異は、上位の点の一つに向かう current-to-pbest という形に変わっています。"
+                "5 では、改善した試行で使った値だけを改善量で重みづけして平均し、記憶の次の席に書き込みます。"
+                "F の平均は二乗を使うので、大きめの値に寄ります。")
+    method_strip(s, "SHADE", "Tanabe & Fukunaga, 2013", "shade_wheel.png", ["tanabe2013"], VERM)
 
 def cma_page(s, stage):
     method_strip(s, "CMA-ES", "Hansen & Ostermeier, 2001", f"cma_wheel_{stage}.png", ["hansen2001", "hansen2016"],
@@ -1168,7 +1168,7 @@ def s_cma_sigma():
     cma_page(s, "sigma")
 
 def s_de_run():
-    s = content("Over the generations the population gathers near the optimum",
+    s = content("The population gathers near the optimum",
                 "4 枚目で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
                 "点は他の点との差を使って動くので、離れた谷の情報も新しい点に入ります。"
                 "左から世代 0、3、10、30 の集団です。"
@@ -1178,20 +1178,41 @@ def s_de_run():
     source(s, "Our run of DE with 30 points, F = 0.5, CR = 0.9.")
 
 def s_shade():
-    s = content("Values that improved update the memory",
-                "世代の終わりに記憶を更新します。"
-                "改善した試行で使った F だけを集め、改善量の大きさで重みをつけて平均します。"
-                "図の灰色は改善しなかった値、朱色は改善した値で、大きいほど改善量が大きい値です。"
-                "F には二乗を使う Lehmer 平均を使うので、大きめの値に寄ります。"
-                "CR は同じ重みの普通の平均です。"
-                "新しい値は記憶の次の席に書き込みます。")
-    picture_centered(s, "shade_memory.png", SW // 2, BODY_T - I(0.05), h=I(2.6))
-    y = BODY_T + I(3.35)
-    math(s, r"M_F \leftarrow \dfrac{\sum_k w_k F_k^2}{\sum_k w_k F_k}", SW // 2 - I(3.0), y,
-         size=T_BODY + 4, anchor="center", cy=True)
-    math(s, r"M_{CR} \leftarrow \sum_k w_k\, CR_k", SW // 2 + I(1.1), y, size=T_BODY + 4, anchor="center", cy=True)
-    math(s, r"w_k \propto \Delta f_k", SW // 2 + I(4.3), y, size=T_BODY + 2, color=MUTED, anchor="center", cy=True)
-    source(s, ["tanabe2013"])
+    s = content("SHADE learns a different CR for each problem",
+                "前の前のスライドと同じ 2 つの地形で、SHADE を 5 回ずつ走らせ、記憶にある CR の平均を描きました。"
+                "点線は、F と CR を固定した DE で一番良かった CR です。"
+                "小さな谷がたくさんある地形では、解いている途中の CR が 0.1 近くまで下がります。"
+                "谷の位置が決まったあとは上がっていきます。"
+                "斜めに細長い谷では、すぐに 0.9 を超えます。"
+                "手で選んだ値に近い値を、走らせながら自分で見つけています。"
+                "線の終わりの点は、誤差が 10 のマイナス 8 乗を下回ったところです。")
+    picture_centered(s, "shade_memory_run.png", SW // 2, BODY_T + I(0.05), h=I(4.6))
+    source(s, "Our re-implementation of SHADE with 100 points and 10 variables, 5 runs on each landscape.")
+
+
+def s_de_tuning():
+    s = content("DE's best F and CR depend on the problem",
+                "DE には F と CR の 2 つの設定があります。"
+                "背景で見た 2 種類の地形で、9 通りの組み合わせを試しました。"
+                "数字は 2 万回評価したあとの誤差で、濃いほど良い結果です。"
+                "小さな谷がたくさんある地形では CR が 0.1 のときが良く、斜めに細長い谷では CR が 0.9 のときが良くなりました。"
+                "変数どうしが独立なら座標を少しずつ変えるのが良く、絡んでいるならまとめて変える必要があるためです。"
+                "良い設定は問題によって逆になるので、問題ごとに調整が必要になります。")
+    picture_centered(s, "de_tuning.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
+    source(s, "Our runs of DE/rand/1/bin with 50 points and 10 variables, median of 5 runs.")
+
+
+def s_lshade_effect():
+    s = content("Shrinking the population ended better than a fixed size",
+                "集団の大きさを固定すると、どちらにしても弱点があります。"
+                "20 点と小さいと最初は速く進みますが、早く一か所に集まって止まります。"
+                "180 点と大きいと広く探せますが、評価回数を使い切るまで詰め切れません。"
+                "L-SHADE は 180 点から始めて 4 点まで減らすので、前半は広く、後半は細かく探せます。"
+                "回転したラストリギン関数、10 変数で 7 回ずつ走らせ、誤差の中央値を描きました。"
+                "最後の誤差は L-SHADE が一番小さくなりました。")
+    picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
+    source(s, "Our re-implementation, rotated Rastrigin function with 10 variables, median of 7 runs.")
+
 
 def s_cma_flow():
     sec("CMA-ES")
@@ -1271,7 +1292,7 @@ def s_spacma_run():
 title_slide(); s_toc()
 s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
-s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_shade_draw(); s_shade(); s_lpsr_gif()
+s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_early(); s_early2(); s_aos(); s_aos_eq(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_biedrzycki()
