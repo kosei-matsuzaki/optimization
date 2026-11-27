@@ -2269,7 +2269,7 @@ def de_strip(stage):
 # ── a method's steps on a ring (2026-11-27) ─────────────────────────────────
 # The steps sit on a ring on the left. On a step page the ring is turned so that step is on the right,
 # where it is drawn large; the space to its right holds the formula, the symbols and one extra figure.
-WFW, WFH = 13.333, 4.7
+WFW, WFH = 13.333, 5.0
 
 
 def _check_margin(fig, name, right=12.68, left=0.65):
@@ -2937,38 +2937,52 @@ def _cycle(fig, ax0, focus, geom, names, color, draw, label, marked=()):
                      mec="none", zorder=2)
 
 
+TINTS = {BLUE: "#E6F1F8", VERM: "#FBEEE5"}
+
+
 def _card(ax0, color, heading):
-    """The card behind the explanation: a tinted box with the heading in the method's colour."""
+    """The card behind the explanation: a tinted box whose header band carries the heading in the
+    method's colour."""
     from matplotlib.patches import FancyBboxPatch
-    ax0.add_patch(FancyBboxPatch((CX0, 0.04), CX1 - CX0, 4.62, boxstyle="round,pad=0,rounding_size=0.12",
-                                 fc=PANEL, ec=PANEL_EDGE, lw=1.2, zorder=0))
-    ax0.text(CX0 + 0.3, 4.47, heading, ha="left", va="top", fontsize=19, color=color, fontweight="bold")
+    y0, y1, hb = 0.04, WFH - 0.04, 0.56
+    ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
+                                 fc=PANEL, ec="none", zorder=0))
+    ax0.add_patch(FancyBboxPatch((CX0, y1 - hb), CX1 - CX0, hb, boxstyle="round,pad=0,rounding_size=0.12",
+                                 fc=TINTS[color], ec="none", zorder=0))
+    ax0.add_patch(plt.Rectangle((CX0, y1 - hb), CX1 - CX0, 0.15, fc=TINTS[color], ec="none", zorder=0))
+    ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
+                                 fc="none", ec=PANEL_EDGE, lw=1.2, zorder=1))
+    ax0.plot([CX0, CX1], [y1 - hb, y1 - hb], color=color, lw=1.6, alpha=0.5, zorder=1)
+    ax0.text(CX0 + 0.3, y1 - hb / 2, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
 
-def _formula_box(ax0, eq, y0=3.33, h=0.86, fs=22):
+def _formula_box(ax0, eq, y0=3.5, h=0.8, fs=22):
     from matplotlib.patches import FancyBboxPatch
     ax0.add_patch(FancyBboxPatch((CX0 + 0.25, y0), CX1 - CX0 - 0.5, h, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec=PANEL_EDGE, lw=1.0, zorder=1))
     ax0.text((CX0 + CX1) / 2, y0 + h / 2, f"${eq}$", ha="center", va="center", fontsize=fs, color=DARK, zorder=2)
 
 
-def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20):
-    """Symbol and meaning, one per row, the meanings starting on one line."""
+def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
+    """Symbol and meaning, one per row, the meanings starting on one line; thin rules between the rows."""
     for i, (sym, txt) in enumerate(rows):
         yy = y - i * dy
         ax0.text(x, yy, f"${sym}$", ha="left", va="center", fontsize=fs, color=DARK)
         ax0.text(x + col, yy, txt, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        if rule_to and i < len(rows) - 1:
+            ax0.plot([x - 0.05, rule_to], [yy - dy / 2] * 2, color=PANEL_EDGE, lw=1.0, zorder=1)
 
 
 def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
     """The card of a step page: heading, formula, up to three symbols, a rule, and a captioned example below.
-    Returns the area (x0, y0, x1, y1) for the example."""
+    Every part keeps its place on every page. Returns the area (x0, y0, x1, y1) for the example."""
     _card(ax0, color, heading)
     _formula_box(ax0, eq, fs=eq_fs)
-    _sym_rows(ax0, rows, CX0 + 0.32, 3.07, 1.5, dy=0.31)
-    ax0.plot([CX0 + 0.25, CX1 - 0.25], [2.27, 2.27], color=PANEL_EDGE, lw=1.4, zorder=1)
-    ax0.text(CX0 + 0.3, 2.15, sub, ha="left", va="top", fontsize=18, color=GRAY, fontweight="bold")
-    return (CARD_IN[0], 0.16, CARD_IN[1], 1.82)
+    _sym_rows(ax0, rows, CX0 + 0.32, 3.24, 1.5, dy=0.31, rule_to=CX1 - 0.3)
+    ax0.plot([CX0 + 0.25, CX1 - 0.25], [2.4, 2.4], color=PANEL_EDGE, lw=1.6, zorder=1)
+    ax0.add_patch(plt.Rectangle((CX0 + 0.3, 2.06), 0.06, 0.16, color=color, lw=0))
+    ax0.text(CX0 + 0.45, 2.14, sub, ha="left", va="center", fontsize=18, color=GRAY, fontweight="bold")
+    return (CARD_IN[0], 0.16, CARD_IN[1], 1.86)
 
 
 def _minis_in(fig, area, n, titles, gap=0.4):
@@ -2984,10 +2998,10 @@ def _minis_in(fig, area, n, titles, gap=0.4):
     return axes
 
 
-GEOM_CMA_INTRO = (3.7, 2.21, 2.45, 1.43, [90, 15, -64, -116, 165], 1.2, (3.7, 2.1))
-GEOM_CMA_STEP = (3.36, 2.33, 2.35, 1.45, [0, -95, -146, 146, 95], (2.6, 1.0), (3.13, 2.33))
-GEOM_DE_INTRO = (3.5, 1.99, 2.0, 1.45, [90, -30, -150], 1.7, (3.5, 1.45))
-GEOM_DE_STEP = (3.0, 2.35, 2.3, 1.45, [0, -125, 125], (2.8, 1.4), (3.14, 2.35))
+GEOM_CMA_INTRO = (3.7, 2.36, 2.45, 1.43, [90, 15, -64, -116, 165], 1.2, (3.7, 2.25))
+GEOM_CMA_STEP = (3.36, 2.48, 2.35, 1.45, [0, -95, -146, 146, 95], (2.6, 1.0), (3.13, 2.48))
+GEOM_DE_INTRO = (3.5, 2.14, 2.0, 1.45, [90, -30, -150], 1.7, (3.5, 1.6))
+GEOM_DE_STEP = (3.0, 2.50, 2.3, 1.45, [0, -125, 125], (2.8, 1.4), (3.14, 2.5))
 
 
 def cma_wheel(stage):
@@ -3004,8 +3018,8 @@ def cma_wheel(stage):
     if focus is None:
         _card(ax0, BLUE, "Points come from one distribution")
         _formula_box(ax0, r"x_k \sim \mathcal{N}(m,\ \sigma^2 C)")
-        P = 3.0
-        a = fig.add_axes([(CX0 + 0.3) / WFW, 0.2 / WFH, P / WFW, P / WFH])
+        P = 3.1
+        a = fig.add_axes([(CX0 + 0.3) / WFW, 0.22 / WFH, P / WFW, P / WFH])
         _cland(a, f, m)
         S = sig ** 2 * np.array([[1.0, 0.55], [0.55, 0.75]])
         _ellipse(a, m, S, BLUE, lw=3.2)
@@ -3020,7 +3034,7 @@ def cma_wheel(stage):
                path_effects=_halo(), zorder=11)
         a.text(0.06, 0.06, r"Shape $C$", transform=a.transAxes, fontsize=18, color=BLUE, ha="left", va="bottom",
                path_effects=_halo(), zorder=11)
-        _sym_rows(ax0, [("m", "Mean"), (r"\sigma", "Step size"), ("C", "Covariance")], CX0 + 3.55, 2.25, 0.45,
+        _sym_rows(ax0, [("m", "Mean"), (r"\sigma", "Step size"), ("C", "Covariance")], CX0 + 3.6, 2.3, 0.45,
                   dy=0.5)
     else:
         card = {
@@ -3035,7 +3049,7 @@ def cma_wheel(stage):
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to the $i$-th best, over $\sigma$"), (r"w_i", "Weights of step 3"),
                  (r"c_\mu", "Learning rate")],
-                "In a real run, zoomed in on the distribution"),
+                "In a real run, zoomed in on it"),
             4: (r"Grow $\sigma$ when steps keep one direction",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}"
                 r"{E\|\mathcal{N}(0,I)\|} - 1\right)\right)",
@@ -3117,13 +3131,13 @@ def de_wheel(stage):
     if focus is None:
         _card(ax0, VERM, r"A population of $N$ points")
         _formula_box(ax0, r"x_1,\ x_2,\ \dots,\ x_N")
-        P = 3.0
-        a = fig.add_axes([(CX0 + 0.3) / WFW, 0.2 / WFH, P / WFW, P / WFH])
+        P = 3.1
+        a = fig.add_axes([(CX0 + 0.3) / WFW, 0.22 / WFH, P / WFW, P / WFH])
         landscape(a, f, 4.0, n_levels=10, log=False)
         points(a, pop, VERM_SOFT, s=60, z=6, alpha=0.9)
         a.plot(*xi, "o", ms=15, color="#3A3A3A", mec="white", mew=2, zorder=9)
         a.text(xi[0] - 0.1, xi[1] + 0.5, r"$x_i$", fontsize=22, color=DARK, ha="center", path_effects=_halo(), zorder=11)
-        _sym_rows(ax0, [("x_i", "Current"), ("v", "Mutant"), ("u", "Trial")], CX0 + 3.55, 2.25, 0.5, dy=0.5)
+        _sym_rows(ax0, [("x_i", "Current"), ("v", "Mutant"), ("u", "Trial")], CX0 + 3.6, 2.3, 0.5, dy=0.5)
     else:
         card = {
             0: ("Add a scaled difference to a point",
@@ -3235,12 +3249,12 @@ def shade_wheel():
     _cycle(fig, ax0, None, GEOM_CMA_INTRO, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of $F$ and $CR$ that worked")
     from matplotlib.patches import FancyBboxPatch
-    ax0.add_patch(FancyBboxPatch((CX0 + 0.25, 3.12), CX1 - CX0 - 0.5, 1.1, boxstyle="round,pad=0,rounding_size=0.08",
+    ax0.add_patch(FancyBboxPatch((CX0 + 0.25, 3.27), CX1 - CX0 - 0.5, 1.08, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec=PANEL_EDGE, lw=1.0, zorder=1))
     MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r = 2
     cw, ch, gx0 = 0.62, 0.34, CX0 + 1.45
     for row, (lab, vals) in enumerate(((r"$M_F$", MF), (r"$M_{CR}$", MCR))):
-        yy = 3.55 - row * (ch + 0.07)
+        yy = 3.72 - row * (ch + 0.07)
         ax0.text(gx0 - 0.15, yy + ch / 2, lab, ha="right", va="center", fontsize=20, color=DARK, zorder=3)
         for k, v in enumerate(vals):
             hot = k == r
@@ -3248,9 +3262,9 @@ def shade_wheel():
                                         ec="none" if hot else PANEL_EDGE, lw=1, zorder=2))
             ax0.text(gx0 + k * (cw + 0.05) + cw / 2, yy + ch / 2, M(f"{v:.2f}"), ha="center", va="center",
                      fontsize=18, color="white" if hot else DARK, zorder=3)
-    ax0.text(gx0 + 2 * (cw + 0.05) + cw / 2, 3.55 + ch + 0.01, r"Slot $r$", ha="center", va="bottom",
+    ax0.text(gx0 + 2 * (cw + 0.05) + cw / 2, 3.72 + ch + 0.0, r"Slot $r$", ha="center", va="bottom",
              fontsize=18, color=VERM, zorder=3)
-    y = 2.92
+    y = 3.1
     for num, txt, eqs in [
             ("1", r"Each point draws from a random slot $r$",
              [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),", r"CR_i \sim \mathcal{N}(M_{CR,r},\ 0.1)"]),

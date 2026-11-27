@@ -51,6 +51,7 @@ NAV = ["Background", "CMA-ES", "DE", "Combining", "Do components help?", "Summar
 FOOT_T = I(7.0)
 SRC_T = I(6.55)
 T_TITLE, T_BIG, T_HEAD, T_BODY, T_SEC, T_SMALL = 44, 36, 30, 22, 18, 14
+T_FOOT = 11                # references at the foot of a slide (the full list is at the end)
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = SW, SH
@@ -373,10 +374,15 @@ def source(s, keys=None, note=None, headline=True):
         _run(r, dict(base=30000), 20, False, MUTED)
     if not parts:
         return
-    lh = I(0.215)                                            # one reference per line, one column
-    top = SRC_T if len(parts) == 1 else I(6.92) - len(parts) * lh
-    tb = text(s, MX, top, CW, len(parts) * lh, parts, size=T_SMALL, color=MUTED, gap=0)
-    tb.name = "source"
+    # small, at the bottom beside the page number; more than four go into two columns
+    lh, bottom, width = I(0.18), I(7.27), CW - I(1.0)
+    cols = [parts] if len(parts) <= 4 else [parts[:(len(parts) + 1) // 2], parts[(len(parts) + 1) // 2:]]
+    rows = max(len(c) for c in cols)
+    cw = width if len(cols) == 1 else (width - I(0.3)) // 2
+    for k, col in enumerate(cols):
+        tb = text(s, MX + k * (cw + I(0.3)), bottom - rows * lh, cw, rows * lh, col, size=T_FOOT, color=MUTED,
+                  gap=0, spacing=1.0)
+        tb.name = "source"
 
 
 def _old_source(s, runs):
