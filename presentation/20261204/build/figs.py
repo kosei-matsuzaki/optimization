@@ -1720,8 +1720,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
     ax.add_patch(FancyArrowPatch((xa, y0 + P_ + 0.62), (xa, y0 + P_ + 0.5), **kw))
     ax.plot([xb, xb], [y0 + P_ + 0.55, by + bh / 2], color=DARK, lw=2.6)
     ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **kw))
-    ax.text(xb + 0.12, (y0 + P_ + 0.55 + by + bh / 2) / 2 + 0.2, credit, ha="left", va="center", fontsize=20,
-            color=GRAY, linespacing=1.15)
+    ax.text(xb - 0.15, by - 0.3, credit.replace("\n", " "), ha="right", va="center", fontsize=19, color=GRAY)
     fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -1760,8 +1759,8 @@ def lpsr_strip():
     picks = [frames[int(np.searchsorted(nfes, t))] for t in (0, 0.45 * budget, 0.9 * budget)]
     FW, FH = 11.0, 5.2
     fig = plt.figure(figsize=(FW, FH))
-    P_, G = 2.55, 0.9
-    x0 = (FW - 3 * P_ - 2 * G) / 2; y0 = 2.25
+    P_, G = 2.55, 0.8
+    x0 = (FW - 3 * P_ - 2 * G) / 2 + 0.25; y0 = 2.25
     chart = fig.add_axes([x0 / FW, 0.55 / FH, (3 * P_ + 2 * G) / FW, 1.0 / FH])
     e = np.linspace(0, budget, 100)
     chart.plot(e, n0 + (nmin - n0) * e / budget, color=VERM, lw=3)
@@ -1896,12 +1895,13 @@ def p7_body():
     _ellipse(b, m, 0.45 * C, MID, lw=2.6)
     points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=40, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
-    for k, (title, need, c) in enumerate([("Many local\nminima", "Spread points widely", INKC),
-                                          ("Elongated in a\ndiagonal direction", "Step along the diagonal", MID)]):
+    for k, (title, need, c) in enumerate([("Many local\nminima", "Spread widely", INKC),
+                                          ("Elongated in a\ndiagonal direction", "Step diagonally", MID)]):
         ax0.text(xs[k] + P / 2, y0 + P + 0.12, title, ha="center", va="bottom", fontsize=20, color=DARK,
                  linespacing=1.1)
-        ax0.add_patch(plt.Rectangle((xs[k] + 0.25, y0 - 0.37), 0.22, 0.22, color=c, lw=0))
-        ax0.text(xs[k] + 0.55, y0 - 0.26, need, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+        t = ax0.text(xs[k] + P / 2 + 0.16, y0 - 0.26, need, ha="center", va="center", fontsize=18, color=DARK)
+        bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
+        ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, y0 - 0.37), 0.22, 0.22, color=c, lw=0))
     # arrow
     xa = 2 * P + G + 0.55
     ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 1.0, y0 + P / 2), arrowstyle="simple,head_width=1.2,head_length=0.9,tail_width=0.5",
@@ -2622,7 +2622,7 @@ def cma_de_table():
             ("Learns", r"Covariance $C$, the shape of the valley", r"$F$ and $CR$, in SHADE"),
             ("Strong on", "Elongated, rotated valleys", "Many minima, independent variables"),
             ("Faster on BBOB", None, None)]
-    top, rh = 3.95, 0.6
+    top, rh = 3.95, 0.57
     # column heads with small icons
     for cx_, name, col in ((c1, "CMA-ES", BLUE), (c2, "DE", VERM)):
         ax.text(cx_ + 0.55, top + 0.36, name, ha="left", va="center", fontsize=24, color=col, fontweight="bold")
@@ -2658,7 +2658,8 @@ def cma_de_table():
                 ax.text(cx_ + 24 * 0.135 + 0.12, y, f"{n} of 24", ha="left", va="center", fontsize=18,
                         color=col, fontweight="bold")
         ax.plot([x0, c2 + w], [top - (i + 1) * rh] * 2, color="#D5DBE1", lw=1)
-    ax.text(c1, top - len(rows) * rh - 0.28, r"Squares are BBOB $f_1$ to $f_{24}$ in 10 variables, IPOP-CMA-ES and L-SHADE",
+    ax.text(x0, top - len(rows) * rh - 0.28,
+            r"Squares are BBOB $f_1$ to $f_{24}$ in 10 variables, IPOP-CMA-ES against L-SHADE",
             ha="left", va="center", fontsize=18, color="#4A4A4A")
     fig.savefig(OUT / "cma_de_table.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2670,9 +2671,9 @@ OPS3 = [("DE 1", "#EDB48A"), ("DE 2", VERM), ("ES", BLUE)]
 
 def fixed_shares():
     """Three ways to fix the split before the run, as the share of new points over the run (schematic)."""
-    FW, FH, P, Gp, H = 12.0, 3.9, 3.35, 0.95, 2.45
+    FW, FH, P, Gp, H = 12.0, 3.9, 3.2, 0.8, 2.45
     fig = plt.figure(figsize=(FW, FH))
-    x0 = (FW - 3 * P - 2 * Gp) / 2 + 0.25
+    x0 = 0.6
     e = np.linspace(0, 1, 200)
     titles = ["Separate populations and budgets", "Every operator on each point", "Stages in a fixed order"]
     for k in range(3):
@@ -2832,7 +2833,7 @@ def summary_thumbs():
     # approach: evaluations per rule at the start, middle and end (as on slide 7)
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
     for k, sh in enumerate([0.5, 0.25, 0.1]):
-        x = 0.35 + k * 0.75
+        x = 0.02 + k * 0.8                        # from the left edge, so the picture lines up in its column
         ax.add_patch(plt.Rectangle((x, H * (1 - sh)), 0.5, H * sh, color=INKC, lw=0))
         ax.add_patch(plt.Rectangle((x, 0), 0.5, H * (1 - sh), color=MID, lw=0))
     fig.savefig(OUT / "sum_approach.png", transparent=True, bbox_inches=None); plt.close(fig)
@@ -2958,17 +2959,23 @@ def _card(ax0, color, heading):
     ax0.text(CX0 + 0.3, y1 - hb / 2, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
 
-def _formula_box(ax0, eq, y0=3.5, h=0.8, fs=22):
+def _formula_box(ax0, eq, y0=3.4, h=0.92, fs=22):
     """The white box with the step's formula. eq may be a list (one line each); a line starting with "~" is
     set as plain text (which may hold $...$ pieces)."""
     from matplotlib.patches import FancyBboxPatch
     ax0.add_patch(FancyBboxPatch((CX0 + 0.25, y0), CX1 - CX0 - 0.5, h, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec=PANEL_EDGE, lw=1.0, zorder=1))
     lines = eq if isinstance(eq, list) else [eq]
+    r = ax0.figure.canvas.get_renderer(); inv = ax0.transData.inverted()
     for i, e in enumerate(lines):
         yy = y0 + h / 2 + (len(lines) - 1 - 2 * i) * h / (2 * len(lines)) * 0.95
-        ax0.text((CX0 + CX1) / 2, yy, e[1:] if e.startswith("~") else f"${e}$", ha="center", va="center",
-                 fontsize=fs, color=DARK, zorder=2)
+        t = ax0.text((CX0 + CX1) / 2, yy, e[1:] if e.startswith("~") else f"${e}$", ha="center", va="center",
+                     fontsize=fs, color=DARK, zorder=2)
+        for size in range(fs, 13, -1):           # keep the formula inside the box, sums and fractions too
+            t.set_fontsize(size)
+            bb = t.get_window_extent(r).transformed(inv)
+            if bb.height <= h / len(lines) - 0.1 and bb.width <= CX1 - CX0 - 0.7:
+                break
 
 
 def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
@@ -2988,10 +2995,10 @@ def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
     _card(ax0, color, heading)
     _formula_box(ax0, eq, fs=eq_fs)
     assert len(rows) <= 2, "two symbols at most: the rest goes to the notes"
-    _sym_rows(ax0, rows, CX0 + 0.32, 3.24, 1.5, dy=0.33)
-    ax0.plot([CX0 + 0.25, CX1 - 0.25], [2.66, 2.66], color=PANEL_EDGE, lw=1.6, zorder=1)
-    ax0.text(CX0 + 0.3, 2.42, sub, ha="left", va="center", fontsize=18, color=GRAY)
-    return (CARD_IN[0], 0.16, CARD_IN[1], 2.14)
+    _sym_rows(ax0, rows, CX0 + 0.32, 3.13, 1.5, dy=0.33)
+    ax0.plot([CX0 + 0.25, CX1 - 0.25], [2.56, 2.56], color=PANEL_EDGE, lw=1.6, zorder=1)
+    ax0.text(CX0 + 0.3, 2.33, sub, ha="left", va="center", fontsize=18, color=GRAY)
+    return (CARD_IN[0], 0.16, CARD_IN[1], 2.06)
 
 
 def _minis_in(fig, area, n, titles, gap=0.4):
@@ -3255,12 +3262,12 @@ def shade_wheel():
     _cycle(fig, ax0, None, GEOM_CMA_INTRO, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of $F$ and $CR$ that worked")
     from matplotlib.patches import FancyBboxPatch
-    ax0.add_patch(FancyBboxPatch((CX0 + 0.25, 3.27), CX1 - CX0 - 0.5, 1.08, boxstyle="round,pad=0,rounding_size=0.08",
+    ax0.add_patch(FancyBboxPatch((CX0 + 0.25, 3.12), CX1 - CX0 - 0.5, 1.25, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec=PANEL_EDGE, lw=1.0, zorder=1))
     MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r = 2
     cw, ch, gx0 = 0.62, 0.34, CX0 + 1.45
     for row, (lab, vals) in enumerate(((r"$M_F$", MF), (r"$M_{CR}$", MCR))):
-        yy = 3.72 - row * (ch + 0.07)
+        yy = 3.64 - row * (ch + 0.07)
         ax0.text(gx0 - 0.15, yy + ch / 2, lab, ha="right", va="center", fontsize=20, color=DARK, zorder=3)
         for k, v in enumerate(vals):
             hot = k == r
@@ -3268,9 +3275,9 @@ def shade_wheel():
                                         ec="none" if hot else PANEL_EDGE, lw=1, zorder=2))
             ax0.text(gx0 + k * (cw + 0.05) + cw / 2, yy + ch / 2, M(f"{v:.2f}"), ha="center", va="center",
                      fontsize=18, color="white" if hot else DARK, zorder=3)
-    ax0.text(gx0 + 2 * (cw + 0.05) + cw / 2, 3.72 + ch + 0.0, r"Slot $r$", ha="center", va="bottom",
+    ax0.text(gx0 + 2 * (cw + 0.05) + cw / 2, 3.64 + ch + 0.0, r"Slot $r$", ha="center", va="bottom",
              fontsize=18, color=VERM, zorder=3)
-    y = 3.1
+    y = 2.97
     for num, txt, eqs in [
             ("1", r"Each point draws from a random slot $r$",
              [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),", r"CR_i \sim \mathcal{N}(M_{CR,r},\ 0.1)"]),
@@ -3473,7 +3480,7 @@ def spacma_page(stage):
                  color=DARK)
         ax0.text(0.75 + P / 2, 0.45, "Size = how much", ha="center", va="top", fontsize=18, color="#4A4A4A")
         ax0.add_patch(FancyArrowPatch((4.2, 2.25), (4.75, 2.25), arrowstyle="-|>", mutation_scale=20, color=DARK, lw=2.2))
-        b = fig.add_axes([5.0 / WFW, 0.9 / WFH, 1.7 / WFW, 2.7 / WFH])
+        b = fig.add_axes([5.0 / WFW, 0.6 / WFH, 1.7 / WFW, (P - 0.45) / WFH])
         b.bar([0, 1], [3, 1], color=[VERM, BLUE], width=0.6)
         b.set_xticks([0, 1]); b.set_xticklabels([r"$\Delta_1$", r"$\Delta_2$"], fontsize=22)
         b.set_yticks([]); b.set_ylim(0, 3.6); b.set_xlim(-0.6, 1.6); b.tick_params(length=0)

@@ -234,7 +234,11 @@ def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
     box(s, x, top, w, h, fill=TINT)
     picture_fit(s, icon, x + I(0.3), top + I(0.25), w - I(0.6), I(1.15))
     ty = top + I(0.25) + I(1.15) + I(0.2)
-    text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
+    if len(paras) == 2 and isinstance(paras[1], dict):      # title, then body: the body starts on one line
+        text(s, x + I(0.3), ty, w - I(0.6), I(0.8), [paras[0]], anchor=MSO_ANCHOR.BOTTOM)
+        text(s, x + I(0.3), ty + I(0.9), w - I(0.6), top + h - ty - I(1.1), [paras[1]])
+    else:
+        text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
 
 
 # ── chrome ─────────────────────────────────────────────────────────────────
@@ -357,7 +361,7 @@ def cite(key):
 
 
 def mark(keys):
-    return "[" + ", ".join(str(cite(k)) for k in keys) + "]"
+    return "[" + ", ".join(str(n) for n in sorted(cite(k) for k in keys)) + "]"
 
 
 def source(s, keys=None, note=None, headline=True):
@@ -582,7 +586,7 @@ def s_rules():
             ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "by improvement"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "roulette by successes")]
-    cw = [I(2.9), I(1.4), I(4.55), CW - I(8.85)]
+    cw = [I(3.1), I(1.4), I(4.4), CW - I(8.9)]
     top = BODY_T - I(0.1); h = I(0.6)
     for k, (nm, res, parts, how) in enumerate([("Algorithm", "Result", None, "How probabilities are set")] + rows):
         y = top + k * h; hdr = k == 0
@@ -639,7 +643,7 @@ def s_biedrzycki():
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
-    picture_centered(s, "biedrzycki.png", (MX + I(7.9)) // 2, BODY_T + I(0.35), w=I(7.4))
+    picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.3), w=I(7.4))
     x = I(8.3); w = SW - MX - x; h = I(0.82)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
                                     ("Key settings were never tuned", INK), ("The 2024 winner is a single DE", INK)]):
@@ -860,10 +864,10 @@ def s_summary():
         box(s, MX, y, CW, rh, fill=TINT)
         text(s, xl, y, I(3.4), rh, [head, {"runs": [R(ask, MUTED, size=T_SEC)], "gap": 4}], size=T_BODY,
              anchor=MSO_ANCHOR.MIDDLE)
-        picture_fit(s, t1, xt1, y + I(0.15), I(1.9), rh - I(0.3))
+        pic = picture_fit(s, t1, xt1, y + I(0.15), I(1.9), rh - I(0.3)); pic.left = xt1
         arrow(s, xar, y + rh // 2, xar + I(0.4), y + rh // 2, color=MUTED, weight=2.5)
         if t2:
-            picture_fit(s, t2, xt2, y + I(0.15), I(2.3), rh - I(0.3))
+            pic = picture_fit(s, t2, xt2, y + I(0.15), I(2.3), rh - I(0.3)); pic.left = xt2
             text(s, xr, y, SW - MX - xr - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
         else:
             text(s, xt2, y, SW - MX - xt2 - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
@@ -1076,14 +1080,14 @@ def s_reward():
     picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=CW)
     y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) + I(0.05)
     xs = [5.35, 7.65, 9.95]
-    who = [(["SaDE, EA4eig"], ["qin2009", "bujok"]), (["AMALGAM-SO"], ["vrugt2009"]),
-           (["MOS, IMODE,", "LSHADE-SPACMA"], ["latorre2010", "sallam", "mohamed"])]
+    who = [([("SaDE, EA4eig", ["qin2009", "bujok"])], None), ([("AMALGAM-SO", ["vrugt2009"])], None),
+           ([("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])], None)]
     sc = CW / I(12.0)
-    for x, (lines, keys) in zip(xs, who):
+    for x, (lines, _) in zip(xs, who):
         cx = MX + int(I(x + 0.875) * sc)
-        paras = [{"runs": [R(ln, MUTED, size=T_SEC)], "gap": 0} for ln in lines]
-        paras[-1]["runs"].append(R(" " + mark(keys), MUTED, size=14, base=30000))
-        text(s, cx - I(1.15), y, I(2.3), I(0.7), paras, align=PP_ALIGN.CENTER)
+        paras = [{"runs": [R(ln, MUTED, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
+                 for ln, keys in lines]
+        text(s, cx - I(1.3), y, I(2.6), I(0.75), paras, align=PP_ALIGN.CENTER)
     source(s, ["qin2009", "bujok", "vrugt2009", "latorre2010", "mohamed", "sallam"], headline=False)
 
 
