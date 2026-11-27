@@ -1131,32 +1131,39 @@ def s_imode():
     picture_centered(s, "imode_step.png", SW // 2, BODY_T - I(0.05), h=I(3.8))
 
 
+def ea4_page(s, stage):
+    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_wheel_{stage}.png", ["bujok"], HYB)
+
 def s_ea4eig():
     sec("Do components help?")
     s = content("EA4eig",
-                "CEC 2022 の優勝手法 EA4eig の仕組みです。"
-                "4 つの手法がそれぞれ成功回数を持ち、その割合でルーレットを回します。"
-                "当たった手法が共有の集団で 1 世代を進めます。"
-                "新しい点が親に勝つたびにその手法の成功回数が 1 増えます。"
-                "どれかの割合が 20 分の 1 を下回ったら、全員の回数を 2 に戻します。"
-                "次のスライドで、この 4 つの部品が本当に必要だったかを見ます。")
-    picture_centered(s, "ea4eig_wheel.png", (MX + I(6.3)) // 2, BODY_T - I(0.1), h=I(4.2))
-    x = I(6.6)
-    steps = [("1", "Roulette weighted by successes", ""),
-             ("2", "The chosen one runs a generation", ""),
-             ("3", "Each success adds 1 to its count", ""),
-             ("4", "Below 1/20, all counts are reset", "")]
-    for k, (n, hd, d) in enumerate(steps):
-        y = BODY_T + k * I(1.02)
-        text(s, x, y, I(0.5), I(0.9), n, size=T_BIG, bold=True, color=MUTED)
-        text(s, x + I(0.6), y + I(0.02), SW - MX - x - I(0.6), I(0.95),
-             [[B(hd)]], anchor=MSO_ANCHOR.MIDDLE)
-    p = s._headline.text_frame.paragraphs[0]
-    r = p.add_run(); r.text = "  (Bujok & Kolenovský, 2022)"; _run(r, {}, T_BODY, False, MUTED)
-    source(s, ["bujok"], headline=False)
+                "CEC 2022 の優勝手法 EA4eig です。"
+                "CoBiDE、IDEbd、CMA-ES、jSO の 4 つの手法が、一つの集団を交代で進めます。"
+                "毎世代、成功回数 s_h に比例した確率でルーレットを回し、当たった手法が 1 世代を進めます。"
+                "成功を数え、どれかの確率が小さくなりすぎたら回数を戻します。"
+                "次の 2 枚で、成功の数え方と戻し方を見ます。"
+                "その後で、この 4 つの部品が本当に必要だったかを調べた研究を紹介します。")
+    ea4_page(s, "intro")
 
 
-# ── method slides (narrowed talk, 2026-11-17) ───────────────────────────────
+def s_ea4_count():
+    s = content("EA4eig",
+                "3 番目の手順、成功の数え方です。"
+                "DE 系の 3 つの手法では、試行点が親に勝つたびに 1 回と数えます。"
+                "CMA-ES では、生成した点が集団の最悪の点に勝つたびに数えます。"
+                "例えば IDEbd が当たって 4 回成功すると、IDEbd の回数が 9 から 13 に増え、次に当たる確率が上がります。")
+    ea4_page(s, "count")
+
+
+def s_ea4_reset():
+    s = content("EA4eig",
+                "4 番目の手順、回数の戻し方です。"
+                "どれかの手法の確率が 20 分の 1 を下回ると、全員の成功回数を初期値の 2 に戻します。"
+                "一度うまくいかなかった手法にも、また試す機会が回ってきます。"
+                "下の図は、この規則を作り話の成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
+                "成功率の高い手法の割合が育ち、成功率の低い手法が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。")
+    ea4_page(s, "reset")
+
 def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
     """Boxes left to right joined by arrows, with an arrow looping back from the last to the first."""
     n = len(steps); gap = I(0.55)
@@ -1212,7 +1219,7 @@ def s_de_cx():
     s = content("Differential evolution (DE)",
                 "交叉では、変異点 v と今の点 x_i の座標を混ぜて試行点 u を作ります。"
                 "座標ごとに 0 から 1 の乱数 r_j を引き、CR より小さければ v から、そうでなければ x_i から取ります。"
-                "ランダムに選んだ 1 座標は必ず v から取ります。"
+                "式には書いていませんが、ランダムに選んだ 1 座標は必ず v から取ります。"
                 "右下は 6 座標、CR が 0.6 の例で、乱数が 0.6 より小さい 1、3、5 番目を v から取りました。"
                 "2 次元で見ると、u は x_i と v が作る長方形の角になります。"
                 "CR が小さいと座標を少しずつしか変えないので、座標軸に沿った探索になります。")
@@ -1371,40 +1378,39 @@ def s_cma_eq():
         math(s, e, pic.left + k * pw + pw // 2, y + I(0.35), size=T_SEC + 2, anchor="center", cy=True)
 
 
+def spacma_page(s, stage):
+    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_wheel_{stage}.png", ["mohamed"], HYB)
+
 def s_spacma_flow():
-    s = content("LSHADE-SPACMA runs two methods on one population",
-                "LSHADE-SPACMA も同じループです。"
-                "演算子は L-SHADE と CMA-ES の二つで、選択確率は L-SHADE に回す割合 FCP 一つで表せます。"
-                "各点は確率 FCP で L-SHADE に、残りは CMA-ES に回ります。"
-                "CMA-ES の分布は、共有の集団の良い点から学びます。"
-                "新しい点を評価して良ければ置き換え、二つの方法それぞれの改善量の合計 Δ1 と Δ2 から FCP を更新します。"
-                "集団は L-SHADE と同じく予算に比例して小さくします。")
-    method_intro(s, "LSHADE-SPACMA", "Mohamed et al., 2017",
-                                  "spacma_flow.png", ["mohamed"])
+    s = content("LSHADE-SPACMA",
+                "競技会の上位手法から、L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
+                "左の輪が 1 世代の 5 つの手順です。"
+                "二つの手法は一つの集団を共有します。"
+                "各点は確率 FCP で L-SHADE に、残りは CMA-ES に回ります。右の図の色が担当です。"
+                "新しい点を作り、良ければ置き換え、二つの手法の改善量から FCP を更新します。"
+                "最後に、L-SHADE と同じく集団を小さくします。"
+                "次の 2 枚で、点の作り方と FCP の更新を拡大して見ます。")
+    spacma_page(s, "intro")
+
+def s_spacma_gen():
+    s = content("LSHADE-SPACMA",
+                "2 番目の手順、点の作り方です。"
+                "L-SHADE に回った点は、上位の点の一つ x_pbest に向かう変異と交叉で試行点を作ります。"
+                "CMA-ES に回った点は、正規分布から新しい点を引きます。"
+                "CMA-ES の平均 m と共分散 C は、L-SHADE が作った点も含めた集団全体の上位から学びます。"
+                "二つの手法が同じ集団から学ぶので、一方の進歩がもう一方にも伝わります。")
+    spacma_page(s, "gen")
+
 
 def s_spacma_eq():
-    s = content("FCP moves toward the method that improved more",
-                "FCP の更新式です。"
+    s = content("LSHADE-SPACMA",
+                "4 番目の手順、FCP の更新です。"
                 "1 世代のあいだに L-SHADE の点がもたらした改善量の合計を Δ1、CMA-ES の点の合計を Δ2 とします。"
                 "その比に向けて、FCP を 2 割ずつ動かします。"
+                "例えば Δ1 が 3、Δ2 が 1 なら、比は 0.75 で、FCP が 0.5 なら次は 0.55 になります。"
                 "どちらかに偏りすぎないよう、0.2 から 0.8 の範囲に収めます。"
-                "例えば Δ1 が 3、Δ2 が 1 なら、比は 0.75 で、FCP が 0.5 なら次は 0.55 になります。")
-    y = BODY_T + I(0.35)
-    math(s, r"\mathrm{FCP} \leftarrow 0.8\ \mathrm{FCP} + 0.2\ \frac{\Delta_1}{\Delta_1 + \Delta_2}",
-         SW // 2, y + I(0.55), size=T_HEAD + 4, anchor="center", cy=True)
-    math(s, r"\mathrm{then\ keep\ FCP\ in}\ [0.2,\ 0.8]", SW // 2, y + I(1.45), size=T_SEC + 2,
-         color=MUTED, anchor="center", cy=True)
-    yb = y + I(2.1); hb = I(0.55); unit = I(0.75)
-    for k, (lab, val, fill, who) in enumerate([(r"\Delta_1 = 3", 3, VERM, "L-SHADE trials"),
-                                              (r"\Delta_2 = 1", 1, BLUE, "CMA-ES samples")]):
-        yy = yb + k * I(0.8)
-        math(s, lab, I(5.0), yy + hb // 2, size=T_BODY + 2, anchor="right", cy=True)
-        box(s, I(5.2), yy, unit * val, hb, fill=fill)
-        text(s, I(5.3) + unit * val, yy, I(2.4), hb, who, size=T_SEC, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-    math(s, r"\mathrm{FCP}:\ 0.5 \ \rightarrow\ 0.8 \times 0.5 + 0.2 \times \dfrac{3}{3+1} = 0.55",
-         SW // 2, yb + I(2.05), size=T_BODY, anchor="center", cy=True)
-    source(s, ["mohamed"], "The rule is read from the authors' code.")
-
+                "この規則は著者の公開コードから読み取りました。")
+    spacma_page(s, "fcp")
 
 def s_spacma_run():
     s = content("The probability adapts to the problem during the run",
@@ -1424,8 +1430,8 @@ s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
-s_spacma_flow(); s_spacma_eq(); s_spacma_run()
-s_ea4eig(); s_biedrzycki()
+s_spacma_flow(); s_spacma_gen(); s_spacma_eq(); s_spacma_run()
+s_ea4eig(); s_ea4_count(); s_ea4_reset(); s_biedrzycki()
 s_summary(); s_open(); s_refs()
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.

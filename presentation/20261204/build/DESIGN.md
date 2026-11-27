@@ -185,3 +185,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 ## 2026-11-27 脚注を小さく下に、カードの見出しの帯
 - `source()`: 11 pt（T_FOOT）、行 0.18 in、下端 7.27 in（ページ番号と同じ高さ）、幅は CW − 1.0 in。5 件以上は 2 列。中央揃えの下限はこの上端から決まるので、本文の領域が広がった。
 - 手順の図のキャンバスを 4.7 → 5.0 in に。カードは見出しの帯（TINTS、手法の色の細線）、式の枠 y 3.5〜4.3、記号の表（行 0.31 in、行間の細線）、区切り線 y 2.4、手法の色の小さな印つきの小見出し、例の図 y 0.16〜1.86。
+
+## 2026-11-27 カードを減らす、LSHADE-SPACMA と EA4eig を同じ型に
+- `_card_step` は記号 2 行まで（assert）。行間の線と小見出しの色の印は外した。例の図の領域は y 0.16〜2.14 に広がった。交叉の式から j_rand を外し、ノートに残した。
+- 組み合わせた手法は HYB（#4A4A4A、帯 #ECEFF2）。
+- 32〜34 `spacma_wheel(intro / gen / fcp)`: 5 手順（Assign, Generate, Keep better, Update FCP, Shrink）。図は 1 世代の模式（_spacma_setup、FCP = 0.6）。35 は再実装の FCP 推移のまま。
+- 36〜38 `ea4_wheel(intro / count / reset)`: 4 手順の輪（GEOM_4_INTRO / GEOM_4_STEP）。成功回数の例（9 → 13）、戻しの規則は作り話の成功率でのシミュレーション（`_ea4_sim`、60 世代）でノートにそう書いた。
