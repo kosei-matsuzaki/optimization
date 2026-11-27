@@ -191,3 +191,10 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 組み合わせた手法は HYB（#4A4A4A、帯 #ECEFF2）。
 - 32〜34 `spacma_wheel(intro / gen / fcp)`: 5 手順（Assign, Generate, Keep better, Update FCP, Shrink）。図は 1 世代の模式（_spacma_setup、FCP = 0.6）。35 は再実装の FCP 推移のまま。
 - 36〜38 `ea4_wheel(intro / count / reset)`: 4 手順の輪（GEOM_4_INTRO / GEOM_4_STEP）。成功回数の例（9 → 13）、戻しの規則は作り話の成功率でのシミュレーション（`_ea4_sim`、60 世代）でノートにそう書いた。
+
+## 2026-11-27 組み合わせた手法は輪を使わない
+- 32 `spacma_page(intro)`: 左に 1 世代の集団（担当で色分け、CMA-ES の分布を点線）、右にカード（FCP と m, C、例は L-SHADE の試行と CMA-ES の標本）。
+- 33 `spacma_page(fcp)`: 左に改善した新しい点（色 = 手法、大きさ = 改善量）と合計の棒 Δ1 = 3、Δ2 = 1、右に更新式と前後の FCP。
+- 35 `ea4_page(intro)`: 左にルーレット（確率の値と名前）、右にカード（成功回数、IDEbd が 4 回成功した例）。
+- 36 `ea4_page(reset)`: 左に作り話の成功率での規則の模擬（60 世代、▼ が戻し）、右にカード（前後の確率の棒）。
+- spacma_wheel / ea4_wheel と GEOM_4_* は削除。

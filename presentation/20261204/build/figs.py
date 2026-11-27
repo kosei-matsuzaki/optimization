@@ -3288,8 +3288,6 @@ def shade_wheel():
 
 
 # ── LSHADE-SPACMA and EA4eig on the same template (2026-11-27) ───────────────
-GEOM_4_INTRO = (3.75, 2.5, 2.25, 1.42, [90, 0, -90, 180], 1.3, (3.75, 2.5))
-GEOM_4_STEP = (3.75, 2.48, 2.1, 1.45, [0, -110, 180, 110], (2.5, 1.05), (3.6, 2.48))
 
 
 def _spacma_setup():
@@ -3347,69 +3345,6 @@ def _spacma_draw(a, k, big, S):
         points(a, pop[o[:11]], DARK, s=50 * sc, z=8)
         for p in pop[o[11:]]:
             a.plot(*p, "x", ms=10 * sc + 3, mew=2 * sc + 0.5, color=GRAY, zorder=8)
-
-
-def spacma_wheel(stage):
-    """LSHADE-SPACMA: five steps on a loop, and the card beside them."""
-    S = _spacma_setup()
-    f, pop, to_de, fit, best, m, C, trials, samples = S
-    focus = {"intro": None, "gen": 1, "fcp": 3}[stage]
-    names = ["1 Assign", "2 Generate", "3 Keep better", "4 Update FCP", "5 Shrink"]
-    fig = plt.figure(figsize=(WFW, WFH))
-    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
-    _cycle(fig, ax0, focus, GEOM_CMA_INTRO if focus is None else GEOM_CMA_STEP, names, HYB,
-           lambda a, k, big: _spacma_draw(a, k, big, S), "Every\ngeneration")
-    if focus is None:
-        _card(ax0, HYB, "One population, two methods")
-        _formula_box(ax0, r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES", fs=19)
-        P = 3.1
-        a = fig.add_axes([(CX0 + 0.3) / WFW, 0.22 / WFH, P / WFW, P / WFH])
-        _spacma_draw(a, 0, True, S)
-        for i, (c, t) in enumerate([(VERM, "L-SHADE"), (BLUE, "CMA-ES")]):
-            y = 2.3 - i * 0.5
-            ax0.plot(CX0 + 3.68, y, "o", ms=13, color=c, mec="white", mew=1.5)
-            ax0.text(CX0 + 3.9, y, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
-        ax0.text(CX0 + 3.6, 1.15, r"$\mathrm{FCP} = 0.6$", ha="left", va="center", fontsize=20, color=DARK)
-    elif focus == 1:
-        area = _card_step(ax0, HYB, "Each method makes its own points",
-                          [r"u = x_i + F(x_{\mathrm{pbest}} - x_i) + F(x_{r1} - x_{r2})", r"x = m + \sigma\, y"],
-                          [(r"x_{\mathrm{pbest}}", "One of the top points"),
-                           (r"m,\ C", "From the best of all points")],
-                          "Both learn from the one shared population", eq_fs=19)
-        x0, y0, x1, y1 = area
-        axes = _minis_in(fig, area, 2, ["L-SHADE", "CMA-ES"], gap=0.8)
-        for a, de in zip(axes, (True, False)):
-            landscape(a, f, 4.0, n_levels=10, log=False)
-            points(a, pop, LIGHT, s=18, z=6)
-            if de:
-                for p0, p1 in trials[:5]:
-                    _arrow(a, p0, p1, VERM, lw=1.6, ms=10)
-            else:
-                points(a, best, DARK, s=18, z=7)
-                _ellipse(a, m, C, BLUE, lw=2); points(a, samples, BLUE, s=26, z=8)
-    else:
-        area = _card_step(ax0, HYB, "FCP moves toward the larger gain",
-                          r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \frac{\Delta_1}{\Delta_1 + \Delta_2}",
-                          [(r"\Delta_1", "Gain made by L-SHADE"),
-                           (r"\Delta_2", "Gain made by CMA-ES")],
-                          r"Example with $\Delta_1 = 3$ and $\Delta_2 = 1$")
-        x0, y0, x1, y1 = area
-        bx0, bw = x0 + 1.0, x1 - x0 - 1.15
-        for r_, (lab, v) in enumerate([("Before", 0.5), ("After", 0.55)]):
-            y = y1 - 0.55 - r_ * 0.62
-            ax0.text(bx0 - 0.15, y + 0.17, lab, ha="right", va="center", fontsize=18, color=DARK)
-            ax0.add_patch(plt.Rectangle((bx0, y), bw * v, 0.34, color=VERM, lw=0))
-            ax0.add_patch(plt.Rectangle((bx0 + bw * v, y), bw * (1 - v), 0.34, color=BLUE, lw=0))
-            ax0.text(bx0 + bw * v - 0.08, y + 0.17, M(f"{v:.2f}"), ha="right", va="center", fontsize=18, color="white")
-        for lim in (0.2, 0.8):
-            xx = bx0 + bw * lim
-            ax0.plot([xx, xx], [y1 - 1.35, y1 - 0.1], color=DARK, lw=1.4, ls=(0, (3, 3)))
-            ax0.text(xx, y1 - 1.4, M(lim), ha="center", va="top", fontsize=18, color=DARK)
-        ax0.text((bx0 + bx0 + bw) / 2, y0 + 0.02, "FCP stays between the dashed lines", ha="center", va="bottom",
-                 fontsize=18, color="#4A4A4A")
-    _check_margin(fig, f"spacma_wheel_{stage}", right=CX1 - 0.12)
-    fig.savefig(OUT / f"spacma_wheel_{stage}.png", transparent=True, bbox_inches=Bbox([[0, 0], [WFW, WFH]]))
-    plt.close(fig)
 
 
 EA4 = [("CoBiDE", VERM_SOFT), ("IDEbd", VERM), ("CMA-ES", BLUE), ("jSO", "#B85A1C")]
@@ -3475,54 +3410,165 @@ def _ea4_sim(G=160, seed=2):
     return np.array(P), resets
 
 
-def ea4_wheel(stage):
-    """EA4eig: four steps on a loop, and the card beside them."""
-    focus = {"intro": None, "count": 2, "reset": 3}[stage]
-    names = ["1 Pick by roulette", "2 Run a generation", "3 Count successes", "4 Reset if rare"]
+def _canvas():
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
-    _cycle(fig, ax0, focus, GEOM_4_INTRO if focus is None else GEOM_4_STEP, names, HYB,
-           lambda a, k, big: _ea4_draw(a, k, big), "Every\ngeneration")
-    if focus is None:
-        _card(ax0, HYB, "Four algorithms take turns")
-        _formula_box(ax0, r"p_h = s_h \,/\, \Sigma_j\, s_j")
-        P = 2.9
-        a = fig.add_axes([(CX0 + 0.3) / WFW, 0.3 / WFH, P / WFW, P / WFH])
-        _ea4_draw(a, 0, True)
-        for i, (nm, c) in enumerate(EA4):
-            y = 2.75 - i * 0.48
-            ax0.add_patch(plt.Rectangle((CX0 + 3.5, y - 0.11), 0.22, 0.22, color=c, lw=0))
-            ax0.text(CX0 + 3.85, y, nm, ha="left", va="center", fontsize=18, color="#4A4A4A")
-        ax0.text(CX0 + 3.5, 0.75, r"$s_h$" + "  successes\nof algorithm " + r"$h$", ha="left", va="center",
-                 fontsize=18, color="#4A4A4A", linespacing=1.15)
-    elif focus == 2:
-        area = _card_step(ax0, HYB, "Each success adds 1 to the count",
-                          r"s_h \leftarrow s_h + (\mathrm{number\ of\ successes})",
-                          [("~DE parts", "Trial beats its parent"),
-                           ("~CMA-ES", "Sample beats the worst point")],
-                          "Example, IDEbd ran and made 4 successes", eq_fs=20)
+    return fig, ax0
+
+
+def _save_page(fig, name):
+    _check_margin(fig, name, right=CX1 - 0.12)
+    fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=Bbox([[0, 0], [WFW, WFH]]))
+    plt.close(fig)
+
+
+def spacma_page(stage):
+    """LSHADE-SPACMA. 'intro': the population coloured by the method each point goes to; 'fcp': the points
+    that improved and each method's total gain, beside the FCP rule."""
+    S = _spacma_setup()
+    f, pop, to_de, fit, best, m, C, trials, samples = S
+    fig, ax0 = _canvas()
+    if stage == "intro":
+        P = 4.1
+        a = fig.add_axes([0.9 / WFW, 0.25 / WFH, P / WFW, P / WFH])
+        _spacma_draw(a, 0, True, S)
+        _ellipse(a, m, C, BLUE, lw=2.4, ls=(0, (5, 4)))
+        ax0.text(0.9 + P / 2, 0.25 + P + 0.1, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
+                 va="bottom", fontsize=19, color=DARK)
+        for i, (c, t) in enumerate([(VERM, "To L-SHADE"), (BLUE, "To CMA-ES")]):
+            y = 3.1 - i * 0.5
+            ax0.plot(5.35, y, "o", ms=13, color=c, mec="white", mew=1.5)
+            ax0.text(5.55, y, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        ax0.plot([5.2, 5.5], [2.1, 2.1], color=BLUE, lw=2.4, ls=(0, (5, 4)))
+        ax0.text(5.55, 2.1, "CMA-ES\ndistribution", ha="left", va="center", fontsize=18, color="#4A4A4A",
+                 linespacing=1.05)
+        area = _card_step(ax0, HYB, "One population, two methods",
+                          r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
+                          [(r"\mathrm{FCP}", "Share of points for L-SHADE"),
+                           (r"m,\ C", "From the best of all points")],
+                          "Each method makes its own points", eq_fs=18)
+        axes = _minis_in(fig, area, 2, ["L-SHADE trials", "CMA-ES samples"], gap=0.8)
+        for a, de in zip(axes, (True, False)):
+            landscape(a, f, 4.0, n_levels=10, log=False)
+            points(a, pop, LIGHT, s=18, z=6)
+            if de:
+                for p0, p1 in trials[:5]:
+                    _arrow(a, p0, p1, VERM, lw=1.6, ms=10)
+            else:
+                _ellipse(a, m, C, BLUE, lw=2); points(a, samples, BLUE, s=26, z=8)
+    else:
+        new = [(t[1], True) for t in trials] + [(p, False) for p in samples]
+        gain = []
+        for p, de in new:                            # gain over the parent's value, illustrative
+            gain.append(max(0.0, np.median(fit) - f(p)))
+        P = 3.3
+        a = fig.add_axes([0.75 / WFW, 0.6 / WFH, P / WFW, P / WFH])
+        landscape(a, f, 4.0, n_levels=10, log=False)
+        points(a, pop, LIGHT, s=40, z=6)
+        for (p, de), g in zip(new, gain):
+            if g > 0:
+                a.plot(*p, "s", ms=8 + 10 * np.sqrt(g / max(gain)), color=VERM if de else BLUE, mec="white", mew=1,
+                       zorder=8)
+        ax0.text(0.75 + P / 2, 0.6 + P + 0.1, "New points that improved", ha="center", va="bottom", fontsize=19,
+                 color=DARK)
+        ax0.text(0.75 + P / 2, 0.45, "Size = how much", ha="center", va="top", fontsize=18, color="#4A4A4A")
+        ax0.add_patch(FancyArrowPatch((4.2, 2.25), (4.75, 2.25), arrowstyle="-|>", mutation_scale=20, color=DARK, lw=2.2))
+        b = fig.add_axes([5.0 / WFW, 0.9 / WFH, 1.7 / WFW, 2.7 / WFH])
+        b.bar([0, 1], [3, 1], color=[VERM, BLUE], width=0.6)
+        b.set_xticks([0, 1]); b.set_xticklabels([r"$\Delta_1$", r"$\Delta_2$"], fontsize=22)
+        b.set_yticks([]); b.set_ylim(0, 3.6); b.set_xlim(-0.6, 1.6); b.tick_params(length=0)
+        for sp in ("top", "right", "left"):
+            b.spines[sp].set_visible(False)
+        for i, v in enumerate([3, 1]):
+            b.text(i, v + 0.08, M(v), ha="center", va="bottom", fontsize=20, color=DARK)
+        ax0.text(5.85, 0.6 + P + 0.1, "Total gain", ha="center", va="bottom", fontsize=19, color=DARK)
+        area = _card_step(ax0, HYB, "FCP moves toward the larger gain",
+                          r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \frac{\Delta_1}{\Delta_1 + \Delta_2}",
+                          [(r"\Delta_1", "Gain made by L-SHADE"), (r"\Delta_2", "Gain made by CMA-ES")],
+                          r"Example with $\Delta_1 = 3$ and $\Delta_2 = 1$")
+        x0, y0, x1, y1 = area
+        bx0, bw = x0 + 1.0, x1 - x0 - 1.15
+        for r_, (lab, v) in enumerate([("Before", 0.5), ("After", 0.55)]):
+            y = y1 - 0.55 - r_ * 0.62
+            ax0.text(bx0 - 0.15, y + 0.17, lab, ha="right", va="center", fontsize=18, color=DARK)
+            ax0.add_patch(plt.Rectangle((bx0, y), bw * v, 0.34, color=VERM, lw=0))
+            ax0.add_patch(plt.Rectangle((bx0 + bw * v, y), bw * (1 - v), 0.34, color=BLUE, lw=0))
+            ax0.text(bx0 + bw * v - 0.08, y + 0.17, M(f"{v:.2f}"), ha="right", va="center", fontsize=18, color="white")
+        for lim in (0.2, 0.8):
+            xx = bx0 + bw * lim
+            ax0.plot([xx, xx], [y1 - 1.35, y1 - 0.1], color=DARK, lw=1.4, ls=(0, (3, 3)))
+            ax0.text(xx, y1 - 1.4, M(lim), ha="center", va="top", fontsize=18, color=DARK)
+        ax0.text((bx0 + bx0 + bw) / 2, y0 + 0.02, "FCP stays between the dashed lines", ha="center", va="bottom",
+                 fontsize=18, color="#4A4A4A")
+    _save_page(fig, f"spacma_page_{stage}")
+
+
+def ea4_page(stage):
+    """EA4eig. 'intro': the roulette and how a success is counted; 'reset': the reset rule run with made-up
+    success rates, beside the rule."""
+    from matplotlib.patches import Wedge
+    fig, ax0 = _canvas()
+    counts = (3, 9, 4, 6)
+    if stage == "intro":
+        a = fig.add_axes([1.2 / WFW, 0.2 / WFH, 4.3 / WFW, 4.3 / WFH])
+        tot = sum(counts); a0 = 90 + 180 * counts[1] / tot
+        for j in [1, 3, 2, 0]:
+            a1 = a0 - 360 * counts[j] / tot
+            a.add_patch(Wedge((0, 0), 1.0, a1, a0, fc=EA4[j][1], ec="white", lw=3))
+            mid = np.radians((a0 + a1) / 2)
+            a.text(0.62 * np.cos(mid), 0.62 * np.sin(mid), M(f"{counts[j] / tot:.2f}"), ha="center", va="center",
+                   fontsize=20, color="white" if j != 0 else DARK)
+            x, y = 1.16 * np.cos(mid), 1.16 * np.sin(mid)
+            if abs(x) < 0.3 and y > 0:               # the slice under the pointer: name beside the pointer
+                x, y = 0.22, 1.36
+            a.text(x, y, EA4[j][0], ha="left" if x > 0.2 else "right" if x < -0.2 else "center",
+                   va="center", fontsize=20, color=DARK, fontweight="bold")
+            a0 = a1
+        a.add_patch(plt.Polygon([[0, 1.03], [-0.1, 1.24], [0.1, 1.24]], color=DARK))
+        a.set_xlim(-1.75, 1.75); a.set_ylim(-1.45, 1.55); a.set_aspect("equal"); a.axis("off")
+        ax0.text(3.35, 4.72, r"Chance $p_h$ to run the next generation", ha="center", va="top", fontsize=19, color=DARK)
+        area = _card_step(ax0, HYB, "Four algorithms take turns",
+                          r"p_h = s_h \,/\, \Sigma_j\, s_j",
+                          [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of algorithm $h$")],
+                          "IDEbd ran and made 4 successes")
         a = fig.add_axes([(area[0] + 0.15) / WFW, (area[1] + 0.35) / WFH, (area[2] - area[0] - 0.3) / WFW,
                           (area[3] - area[1] - 0.45) / WFH])
         _ea4_draw(a, 2, True)
         a.set_xticks(range(4)); a.set_xticklabels([e[0] for e in EA4], fontsize=18); a.tick_params(length=0)
     else:
-        area = _card_step(ax0, HYB, "A share below 1/20 resets every count",
-                          r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
-                          [(r"s_h", "Success count, starting at 2"), (r"p_h", "Chance to be picked")],
-                          "The rule with made-up success rates")
-        x0, y0, x1, y1 = area
         Pr, resets = _ea4_sim(G=60)
-        a = fig.add_axes([(x0 + 0.5) / WFW, (y0 + 0.3) / WFH, (x1 - x0 - 0.55) / WFW, (y1 - y0 - 0.55) / WFH])
+        ax0.text(0.75, 4.72, "The rule run with made-up success rates", ha="left", va="top", fontsize=19, color=DARK)
+        for (nm, c), x in zip(EA4, (1.25, 2.5, 3.65, 5.2)):
+            ax0.add_patch(plt.Rectangle((x, 4.07), 0.22, 0.22, color=c, lw=0))
+            ax0.text(x + 0.3, 4.18, nm, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        a = fig.add_axes([1.25 / WFW, 0.65 / WFH, 5.6 / WFW, 2.95 / WFH])
         a.stackplot(np.arange(len(Pr)), Pr.T, colors=[e[1] for e in EA4], lw=0)
         for g in resets:
-            a.plot(g, 1.08, marker="v", ms=9, color=DARK, clip_on=False)
+            a.plot(g, 1.05, marker="v", ms=11, color=DARK, clip_on=False)
         a.set_xlim(0, len(Pr) - 1); a.set_ylim(0, 1)
-        a.set_yticks([0, 1]); a.set_yticklabels([M("0"), M("1")]); a.set_xticks([])
+        a.set_yticks([0, 1]); a.set_yticklabels([M("0"), M("1")])
+        a.set_xticks([20, 40, 59]); a.set_xticklabels([M(20), M(40), M(60)])
         a.tick_params(labelsize=18, length=0)
-        a.set_ylabel(r"$p_h$", fontsize=20, rotation=0, labelpad=12, va="center")
-        a.text(1.0, -0.04, "Generation", transform=a.transAxes, ha="right", va="top", fontsize=18, color="#4A4A4A")
-        a.plot(0.02, -0.12, marker="v", ms=9, color=DARK, transform=a.transAxes, clip_on=False)
-        a.text(0.06, -0.04, "Reset", transform=a.transAxes, ha="left", va="top", fontsize=18, color="#4A4A4A")
-    _check_margin(fig, f"ea4_wheel_{stage}", right=CX1 - 0.12)
-    fig.savefig(OUT / f"ea4_wheel_{stage}.png", transparent=True, bbox_inches=Bbox([[0, 0], [WFW, WFH]]))
-    plt.close(fig)
+        a.set_ylabel(r"$p_h$", fontsize=22, rotation=0, labelpad=14, va="center")
+        a.set_xlabel("Generation", fontsize=18, color="#4A4A4A", labelpad=4)
+        ax0.plot(6.15, 4.18, marker="v", ms=11, color=DARK)
+        ax0.text(6.3, 4.18, "Reset", ha="left", va="center", fontsize=18, color="#4A4A4A")
+        area = _card_step(ax0, HYB, "A share below 1/20 resets every count",
+                          r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
+                          [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of algorithm $h$")],
+                          "Before and after a reset")
+        x0, y0, x1, y1 = area
+        w = (x1 - x0 - 0.6) / 2
+        for k, (title, c) in enumerate([("Before", np.array([3, 30, 1, 14], float)), ("After", np.full(4, 2.0))]):
+            b = fig.add_axes([(x0 + 0.1 + k * (w + 0.4)) / WFW, (y0 + 0.05) / WFH, w / WFW, (y1 - y0 - 0.4) / WFH])
+            b.bar(range(4), c / c.sum(), color=[e[1] for e in EA4], width=0.62)
+            b.axhline(1 / 20, color=DARK, lw=1.4, ls=(0, (3, 3)))
+            b.set_ylim(0, 0.7); b.set_xlim(-0.6, 3.6); b.set_xticks([]); b.set_yticks([])
+            for sp in ("top", "right", "left"):
+                b.spines[sp].set_visible(False)
+            b.set_title(title, fontsize=18, color=DARK, pad=4)
+            if k == 0:
+                b.text(2, 1 / 20 + 0.03, "Too\nrare", ha="center", va="bottom", fontsize=18, color=BLUE, linespacing=1.0)
+        ax0.add_patch(FancyArrowPatch((x0 + 0.1 + w + 0.07, y0 + 0.7), (x0 + 0.1 + w + 0.33, y0 + 0.7),
+                                      arrowstyle="-|>", mutation_scale=16, color=DARK, lw=2))
+    _save_page(fig, f"ea4_page_{stage}")

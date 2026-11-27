@@ -1132,7 +1132,8 @@ def s_imode():
 
 
 def ea4_page(s, stage):
-    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_wheel_{stage}.png", ["bujok"], HYB)
+    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_page_{stage}.png", ["bujok"], HYB)
+
 
 def s_ea4eig():
     sec("Do components help?")
@@ -1140,29 +1141,22 @@ def s_ea4eig():
                 "CEC 2022 の優勝手法 EA4eig です。"
                 "CoBiDE、IDEbd、CMA-ES、jSO の 4 つの手法が、一つの集団を交代で進めます。"
                 "毎世代、成功回数 s_h に比例した確率でルーレットを回し、当たった手法が 1 世代を進めます。"
-                "成功を数え、どれかの確率が小さくなりすぎたら回数を戻します。"
-                "次の 2 枚で、成功の数え方と戻し方を見ます。"
-                "その後で、この 4 つの部品が本当に必要だったかを調べた研究を紹介します。")
+                "成功は、DE 系の 3 つでは試行点が親に勝つたび、CMA-ES では生成した点が集団の最悪の点に勝つたびに 1 と数えます。"
+                "右下は IDEbd が当たって 4 回成功した例で、回数が 9 から 13 に増え、次に当たる確率が上がります。"
+                "図の回数は説明のための例です。")
     ea4_page(s, "intro")
-
-
-def s_ea4_count():
-    s = content("EA4eig",
-                "3 番目の手順、成功の数え方です。"
-                "DE 系の 3 つの手法では、試行点が親に勝つたびに 1 回と数えます。"
-                "CMA-ES では、生成した点が集団の最悪の点に勝つたびに数えます。"
-                "例えば IDEbd が当たって 4 回成功すると、IDEbd の回数が 9 から 13 に増え、次に当たる確率が上がります。")
-    ea4_page(s, "count")
 
 
 def s_ea4_reset():
     s = content("EA4eig",
-                "4 番目の手順、回数の戻し方です。"
+                "成功回数の戻し方です。"
                 "どれかの手法の確率が 20 分の 1 を下回ると、全員の成功回数を初期値の 2 に戻します。"
                 "一度うまくいかなかった手法にも、また試す機会が回ってきます。"
-                "下の図は、この規則を作り話の成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
-                "成功率の高い手法の割合が育ち、成功率の低い手法が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。")
+                "左は、この規則を作り話の成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
+                "成功率の高い手法の確率が育ち、低い手法が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。"
+                "次のスライドで、この 4 つの部品が本当に必要だったかを調べた研究を紹介します。")
     ea4_page(s, "reset")
+
 
 def flow(s, steps, y, h=I(1.1), loop_label=None, fills=None, icons=None):
     """Boxes left to right joined by arrows, with an arrow looping back from the last to the first."""
@@ -1379,38 +1373,32 @@ def s_cma_eq():
 
 
 def spacma_page(s, stage):
-    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_wheel_{stage}.png", ["mohamed"], HYB)
+    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_page_{stage}.png", ["mohamed"], HYB)
+
 
 def s_spacma_flow():
     s = content("LSHADE-SPACMA",
                 "競技会の上位手法から、L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
-                "左の輪が 1 世代の 5 つの手順です。"
-                "二つの手法は一つの集団を共有します。"
-                "各点は確率 FCP で L-SHADE に、残りは CMA-ES に回ります。右の図の色が担当です。"
-                "新しい点を作り、良ければ置き換え、二つの手法の改善量から FCP を更新します。"
-                "最後に、L-SHADE と同じく集団を小さくします。"
-                "次の 2 枚で、点の作り方と FCP の更新を拡大して見ます。")
-    spacma_page(s, "intro")
-
-def s_spacma_gen():
-    s = content("LSHADE-SPACMA",
-                "2 番目の手順、点の作り方です。"
-                "L-SHADE に回った点は、上位の点の一つ x_pbest に向かう変異と交叉で試行点を作ります。"
+                "26 枚目と同じループで、演算子が L-SHADE と CMA-ES の二つ、選択確率が L-SHADE に回す割合 FCP です。"
+                "左は 1 世代の集団で、色がそれぞれの点の担当です。"
+                "L-SHADE に回った点は、上位の点に向かう変異と交叉で試行点を作ります。"
                 "CMA-ES に回った点は、正規分布から新しい点を引きます。"
                 "CMA-ES の平均 m と共分散 C は、L-SHADE が作った点も含めた集団全体の上位から学びます。"
-                "二つの手法が同じ集団から学ぶので、一方の進歩がもう一方にも伝わります。")
-    spacma_page(s, "gen")
+                "集団は L-SHADE と同じく予算に比例して小さくします。")
+    spacma_page(s, "intro")
 
 
 def s_spacma_eq():
     s = content("LSHADE-SPACMA",
-                "4 番目の手順、FCP の更新です。"
-                "1 世代のあいだに L-SHADE の点がもたらした改善量の合計を Δ1、CMA-ES の点の合計を Δ2 とします。"
+                "FCP の更新です。"
+                "左は 1 世代のうち親より良くなった新しい点で、色が作った手法、大きさが改善量です。"
+                "L-SHADE の点の改善量の合計を Δ1、CMA-ES の点の合計を Δ2 とします。"
                 "その比に向けて、FCP を 2 割ずつ動かします。"
                 "例えば Δ1 が 3、Δ2 が 1 なら、比は 0.75 で、FCP が 0.5 なら次は 0.55 になります。"
                 "どちらかに偏りすぎないよう、0.2 から 0.8 の範囲に収めます。"
-                "この規則は著者の公開コードから読み取りました。")
+                "この規則は著者の公開コードから読み取りました。図の点と数値は説明のための例です。")
     spacma_page(s, "fcp")
+
 
 def s_spacma_run():
     s = content("The probability adapts to the problem during the run",
@@ -1430,8 +1418,8 @@ s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
-s_spacma_flow(); s_spacma_gen(); s_spacma_eq(); s_spacma_run()
-s_ea4eig(); s_ea4_count(); s_ea4_reset(); s_biedrzycki()
+s_spacma_flow(); s_spacma_eq(); s_spacma_run()
+s_ea4eig(); s_ea4_reset(); s_biedrzycki()
 s_summary(); s_open(); s_refs()
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.
