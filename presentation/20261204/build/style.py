@@ -38,7 +38,20 @@ def landscape(ax, f, lim, n_levels=14, center=(0.0, 0.0), log=True, star=True, r
     Z = np.log10(F - F.min() + 1e-2) if log else F
     levels = np.linspace(Z.min(), Z.max(), n_levels)
     ax.contourf(X, Y, Z, levels=levels, cmap=LAND)
-    ax.contour(X, Y, Z, levels=levels, colors="white", linewidths=0.9, linestyles="solid")
+    # white contour lines, leaving out the tiny closed rings around local peaks and dips: at slide size
+    # they look like hollow points, which the figures use as markers
+    cs = ax.contour(X, Y, Z, levels=levels, colors="none")
+    small = 0.09 * 2 * lim
+    for path in cs.get_paths():
+        for poly in path.to_polygons(closed_only=False):
+            if len(poly) < 2:
+                continue
+            ext = np.ptp(poly, axis=0).max()
+            closed = np.allclose(poly[0], poly[-1])
+            if closed and ext < small:
+                continue
+            ax.plot(poly[:, 0], poly[:, 1], color="white", lw=0.9, zorder=1.5, solid_capstyle="round")
+    cs.remove()
     if star:
         i = np.unravel_index(np.argmin(F), F.shape)
         ax.plot(X[i], Y[i], marker="*", ms=20, color=DARK, mec="white", mew=1.0, zorder=4)

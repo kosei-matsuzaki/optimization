@@ -447,19 +447,18 @@ def alloc_shares():
 
 def biedrzycki_bars():
     """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
-    rows = [("IDEbd + jSO only", 221_912, VERM), ("All 4 components of EA4eig", 159_090, GRAY),
-            ("CoBiDE alone", 97_200, LIGHT)]
-    fig, ax = plt.subplots(figsize=(7.0, 3.0))
+    rows = [("IDEbd + jSO only", 221_912, VERM), ("All 4 components", 159_090, GRAY), ("CoBiDE alone", 97_200, LIGHT)]
+    fig, ax = plt.subplots(figsize=(7.4, 3.9))
+    fig.subplots_adjust(0.36, 0.04, 0.83, 0.86)
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
-        ax.text(v + 3_000, i, M(f"{v:,}"), va="center", fontsize=24, color=DARK)
-        ax.text(-4_000, i, lab, va="center", ha="right", fontsize=22,
+        ax.text(v + 4_000, i, M(f"{v:,}"), va="center", fontsize=22, color=DARK)
+        ax.text(-6_000, i, lab, va="center", ha="right", fontsize=22,
                 color=VERM if i == 0 else DARK, fontweight="bold" if i < 2 else "normal")
-    ax.invert_yaxis(); ax.set_xlim(0, 260_000); ax.axis("off")
-    ax.text(0, -0.75, "CEC 2022 score, higher is better", fontsize=20, color=GRAY, ha="left", va="bottom")
-    fig.savefig(OUT / "biedrzycki.png")
+    ax.invert_yaxis(); ax.set_xlim(0, 225_000); ax.axis("off")
+    ax.text(0, -0.62, "CEC 2022 score, higher is better", fontsize=20, color=GRAY, ha="left", va="bottom")
+    fig.savefig(OUT / "biedrzycki.png", bbox_inches=None, transparent=True)
     plt.close(fig)
-
 
 def selection_bars():
     """Kerschke & Trautmann 2019: mean relative ERT (lower is better)."""
@@ -2150,7 +2149,7 @@ def cma_strip(stage):
                 a.text(ms_[3][0] + 0.3, ms_[3][1] + 1.05, r"so $\sigma$ grows", color=BLUE, ha="center", **lab)
         faded = focus is not None and not big
         if faded:
-            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
+            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.38, zorder=20))
         if big:                                  # the step's name, and one line on what it does
             ax0.text(x + sz / 2, y + sz + 0.08, descs[k], ha="center", va="bottom", fontsize=18, color="#5A5A5A")
             ax0.text(x + sz / 2, y + sz + 0.42, names[k], ha="center", va="bottom", fontsize=21, color=BLUE,
@@ -2242,7 +2241,7 @@ def de_strip(stage):
                 a.text(xi[0], xi[1] + 0.45, r"$x_i$", **lab); a.text(u[0] + 0.5, u[1] - 0.2, r"$u$", **lab)
         faded = focus is not None and not big
         if faded:
-            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
+            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.38, zorder=20))
         if big:                                  # the step's name, and one line on what it does
             ax0.text(x + sz / 2, y + sz + 0.08, descs[k], ha="center", va="bottom", fontsize=18, color="#5A5A5A")
             ax0.text(x + sz / 2, y + sz + 0.42, names[k], ha="center", va="bottom", fontsize=21, color=VERM,
@@ -2305,7 +2304,7 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
                                       clip_on=False, zorder=30))
         faded = focus is not None and not big
         if faded:
-            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.5, zorder=20))
+            a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.38, zorder=20))
         if big:
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, fill=False, ec=color, lw=3.5,
                                       clip_on=False, zorder=30))
@@ -2356,7 +2355,7 @@ def _cma_draw(a, k, big, G):
         a.plot(*m2, "o", ms=12 if big else 6, mfc="white", mec=DARK, mew=2.6 if big else 1.4, zorder=10)
         if big:
             a.plot(*m, "+", ms=18, mew=3, color=GRAY, zorder=9)
-            a.text(m[0] - 0.25, m[1] + 0.3, r"Old $m$", color="#5A5A5A", ha="right", **lab)
+            a.text(m[0] - 0.1, m[1] + 0.45, r"Old $m$", color="#5A5A5A", ha="center", **lab)
             a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
             a.text(0.5, 0.95, "Bigger = more weight", transform=a.transAxes, color=BLUE, ha="center", va="top",
                    fontsize=18, path_effects=halo, zorder=11)
@@ -2439,7 +2438,7 @@ def _de_draw(a, k, big, S, sc):
         a.plot(*u, "s", ms=14 * sc, color=VERM, mec="white", mew=2, zorder=9)
         _arrow(a, xi, u, DARK, lw=2.4 * sc, ms=18 * sc)
         if big:
-            a.text(xi[0] + 0.5, xi[1] + 0.45, M(f"f(x_i) = {f(xi):.1f}"), **lab)
+            a.text(xi[0] + 0.6, xi[1] + 0.6, M(f"f(x_i) = {f(xi):.1f}"), **lab)
             a.text(u[0] + 0.15, u[1] - 0.85, M(f"f(u) = {f(u):.1f}"), **dict(lab, color=VERM, ha="left"))
 
 
@@ -2594,7 +2593,8 @@ def lshade_effect():
         for sp in ("top", "right"):
             ax_.spines[sp].set_visible(False)
         ax_.set_xlim(0, B); ax_.tick_params(labelsize=18)
-    top.set_xticks([]); top.set_yticks([4, 180]); top.set_yticklabels([M(4), M(180)])
+    top.set_ylim(0, 195)                          # linear, so L-SHADE's schedule reads as the straight line it is
+    top.set_xticks([]); top.set_yticks([20, 180]); top.set_yticklabels([M(20), M(180)])
     top.set_ylabel("Points", fontsize=18, color="#4A4A4A")
     bot.set_xticks([0, 50000, 100000]); bot.set_xticklabels([M("0"), M("50,000"), M("100,000")])
     bot.set_yticks([3, 10, 100]); bot.set_yticklabels([M(3), M(10), M(100)]); bot.minorticks_off()
@@ -2691,11 +2691,12 @@ def fixed_shares():
                        color="white" if j else DARK, fontweight="bold")
         else:                                    # HSES: one stage after another
             a.fill_between(e, 0, 1, where=e <= 0.3, color="#B8C2CC", lw=0)
-            a.fill_between(e, 0, 1, where=(e >= 0.3) & (e <= 0.8), color=BLUE, lw=0)
-            a.fill_between(e, 0, 1, where=e >= 0.8, color="#B8C2CC", lw=0)
-            a.text(0.15, 0.5, "Each\nvariable", ha="center", va="center", fontsize=18, color=DARK, linespacing=1.1)
-            a.text(0.55, 0.5, "CMA-ES", ha="center", va="center", fontsize=18, color="white", fontweight="bold")
-            a.text(0.9, 0.5, "Each\nvar.", ha="center", va="center", fontsize=18, color=DARK, linespacing=1.1)
+            a.fill_between(e, 0, 1, where=(e >= 0.3) & (e <= 0.7), color=BLUE, lw=0)
+            a.fill_between(e, 0, 1, where=e >= 0.7, color="#B8C2CC", lw=0)
+            a.plot([0.3, 0.3], [0, 1], color="white", lw=2); a.plot([0.7, 0.7], [0, 1], color="white", lw=2)
+            for xm in (0.15, 0.85):
+                a.text(xm, 0.5, "Each\nvariable", ha="center", va="center", fontsize=18, color=DARK, linespacing=1.1)
+            a.text(0.5, 0.5, "CMA-ES", ha="center", va="center", fontsize=18, color="white", fontweight="bold")
         a.set_xlim(0, 1); a.set_ylim(0, 1)
         a.set_xticks([]); a.set_yticks([])
         a.tick_params(labelsize=18, length=0)
@@ -2869,10 +2870,10 @@ def cma_vs_iso_strip():
             a = fig.add_axes([(x0p + k * (P + Gp)) / FW, y / FH, P / FW, P / FH])
             landscape(a, f, 4.8, res=250)
             path = np.array([run[j][0] for j in range(g + 1)])
-            a.plot(*path.T, color=DARK, lw=1.4, alpha=0.6, zorder=5)
+            a.plot(*path.T, color=DARK, lw=2.0, alpha=0.7, zorder=5)
             m, s_, C, X = run[g]
-            _ellipse(a, m, s_ * s_ * C, col, lw=2.4)
-            points(a, X, col, s=22, z=8)
+            _ellipse(a, m, s_ * s_ * C, col, lw=3.0)
+            points(a, X, col, s=40, z=8)
             if r_ == 0:
                 a.set_title(M(f"g = {g}"), fontsize=21, color=DARK, pad=6)
             if k < 3:
@@ -3098,7 +3099,7 @@ def _cma_extra(fig, ax0, focus, area, G):
         axes = _minis_in(fig, area, 3, [M(f"g = {k}") for k in gens])
         for a, k in zip(axes, gens):
             mk, sk, Ck = hist[k]
-            lim = 2.6 * sk * np.sqrt(np.linalg.eigvalsh(Ck).max())
+            lim = 3.2 * sk * np.sqrt(np.linalg.eigvalsh(Ck).max())
             sq = type("Sq", (), {"grid": staticmethod(lambda X, Y: np.sqrt(fr.grid(X, Y)))})()
             landscape(a, sq, lim, center=tuple(mk), n_levels=12, log=False)   # sqrt keeps the shading even
             _ellipse(a, mk, sk ** 2 * Ck, BLUE, lw=2.4)
@@ -3242,14 +3243,13 @@ def shade_wheel():
             a.plot(xs, pdf * 0.75 + 0.12, color=VERM, lw=2)
             for v in (0.5, 0.63, 0.9):
                 a.plot(v, 0.12, "o", ms=7, color=DARK, mec="white", mew=1, zorder=5)
-        else:                                    # values that improved (orange) and their mean
-            rng = np.random.default_rng(3)
-            for v in rng.uniform(0.1, 0.95, 7):
-                a.plot(v, 0.45, "o", ms=6, color=LIGHT, mec="white", zorder=4)
-            for v, sz in ((0.55, 8), (0.66, 11), (0.72, 9)):
-                a.plot(v, 0.45, "o", ms=sz, color=VERM, mec="white", zorder=5)
-            a.plot([0.65, 0.65], [0.2, 0.75], color=VERM, lw=2.5)
-            a.plot([0.05, 0.95], [0.45, 0.45], color=GRAY, lw=1, zorder=3)
+        else:                                    # the memory slots, the next one written with the new mean
+            vals = [0.50, 0.62, 0.71, 0.55, 0.66]
+            for j, v in enumerate(vals):
+                x = 0.1 + j * 0.17
+                a.add_patch(plt.Rectangle((x, 0.1), 0.13, 0.62 * v, color=VERM if j == 3 else LIGHT, lw=0))
+            a.annotate("", xy=(0.1 + 3 * 0.17 + 0.065, 0.1 + 0.62 * 0.55 + 0.04), xytext=(0.1 + 3 * 0.17 + 0.065, 0.92),
+                       arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.8, mutation_scale=12))
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
     _cycle(fig, ax0, None, GEOM_CMA_INTRO, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
@@ -3347,7 +3347,7 @@ def _spacma_draw(a, k, big, S):
             a.plot(*p, "x", ms=10 * sc + 3, mew=2 * sc + 0.5, color=GRAY, zorder=8)
 
 
-EA4 = [("CoBiDE", VERM_SOFT), ("IDEbd", VERM), ("CMA-ES", BLUE), ("jSO", "#B85A1C")]
+EA4 = [("CoBiDE", VERM_SOFT), ("IDEbd", VERM), ("CMA-ES", BLUE), ("jSO", "#6E3510")]
 
 
 def _ea4_draw(a, k, big, counts=(3, 9, 4, 6)):
@@ -3439,7 +3439,7 @@ def spacma_page(stage):
             y = 3.1 - i * 0.5
             ax0.plot(5.35, y, "o", ms=13, color=c, mec="white", mew=1.5)
             ax0.text(5.55, y, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
-        ax0.plot([5.2, 5.5], [2.1, 2.1], color=BLUE, lw=2.4, ls=(0, (5, 4)))
+        ax0.plot([5.13, 5.47], [2.1, 2.1], color=BLUE, lw=2.4, ls=(0, (4, 3)))
         ax0.text(5.55, 2.1, "CMA-ES\ndistribution", ha="left", va="center", fontsize=18, color="#4A4A4A",
                  linespacing=1.05)
         area = _card_step(ax0, HYB, "One population, two methods",
@@ -3542,7 +3542,7 @@ def ea4_page(stage):
             ax0.add_patch(plt.Rectangle((x, 4.07), 0.22, 0.22, color=c, lw=0))
             ax0.text(x + 0.3, 4.18, nm, ha="left", va="center", fontsize=18, color="#4A4A4A")
         a = fig.add_axes([1.25 / WFW, 0.65 / WFH, 5.6 / WFW, 2.95 / WFH])
-        a.stackplot(np.arange(len(Pr)), Pr.T, colors=[e[1] for e in EA4], lw=0)
+        a.stackplot(np.arange(len(Pr)), Pr.T, colors=[e[1] for e in EA4], edgecolor="white", lw=0.8)
         for g in resets:
             a.plot(g, 1.05, marker="v", ms=11, color=DARK, clip_on=False)
         a.set_xlim(0, len(Pr) - 1); a.set_ylim(0, 1)

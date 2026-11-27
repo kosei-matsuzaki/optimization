@@ -639,7 +639,7 @@ def s_biedrzycki():
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
-    picture_centered(s, "biedrzycki.png", (MX + I(7.8)) // 2, BODY_T + I(0.6), w=I(7.0))
+    picture_centered(s, "biedrzycki.png", (MX + I(7.9)) // 2, BODY_T + I(0.35), w=I(7.4))
     x = I(8.3); w = SW - MX - x; h = I(0.82)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
                                     ("Key settings were never tuned", INK), ("The 2024 winner is a single DE", INK)]):
