@@ -158,3 +158,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 
 ## 2026-11-27 CMA-ES と DE の表（25 枚目）
 - `cma_de_table`: 列は CMA-ES（青）と DE（朱）、行見出しは左に一度。Strong on の行は背景と同じ地形の小図（回転した谷、ラストリギン）。Faster on BBOB は f1〜f24 の四角を速い方の色で塗る（coco_ert10d.json、IPOP-CMA-ES 2010 と RL-SHADE 2015）。
+
+## 2026-11-27 組み合わせの章を考え方で分類（26〜31 枚目）
+- 27 `s_map`（ネイティブ図形）: 帯 Fixed（灰、TINT）と Learned（朱、TINT_DE）、行が考え方、横軸が発表年（2008.6〜2022.8）、丸の塗りは CEC 優勝。引用はこのスライドで初出の 10 件。
+- 28 `fixed_shares`: 新しい点の割合の推移（模式図、論文の値ではない）。演算子の色は共通のループと同じ DE 1 / DE 2 / ES。
+- 29 `reward_kinds`: 同じ 1 世代の試行を成功率・生き残り・改善量で数えた棒（一番の演算子が変わる）。下に各測り方の手法名。
+- 30 `rule_kinds`: 報酬と 3 つの規則の出力の棒、その下に規則ごとの行（名前・式・一言）。旧 aos_rules と式のスライドを統合。

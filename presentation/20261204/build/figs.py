@@ -3018,3 +3018,141 @@ def cma_de_table():
             ha="left", va="center", fontsize=18, color="#4A4A4A")
     fig.savefig(OUT / "cma_de_table.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+# ── how combining methods split the new points (2026-11-27) ─────────────────
+OPS3 = [("DE 1", "#EDB48A"), ("DE 2", VERM), ("ES", BLUE)]
+
+
+def fixed_shares():
+    """Three ways to fix the split before the run, as the share of new points over the run (schematic)."""
+    FW, FH, P, Gp, H = 12.0, 3.9, 3.35, 0.95, 2.45
+    fig = plt.figure(figsize=(FW, FH))
+    x0 = (FW - 3 * P - 2 * Gp) / 2 + 0.25
+    e = np.linspace(0, 1, 200)
+    titles = ["Separate populations and budgets", "Every operator on each point", "Stages in a fixed order"]
+    for k in range(3):
+        a = fig.add_axes([(x0 + k * (P + Gp)) / FW, 0.62 / FH, P / FW, H / FH])
+        if k == 0:                               # PAP: each algorithm keeps its own share all run
+            shares = [0.4, 0.35, 0.25]
+            lows = np.cumsum([0] + shares[:-1])
+            for (nm, col), lo, sh in zip(OPS3, lows, shares):
+                a.fill_between(e, lo, lo + sh, color=col, lw=0)
+                a.text(0.5, lo + sh / 2, nm, ha="center", va="center", fontsize=18,
+                       color="white" if col != OPS3[0][1] else DARK, fontweight="bold")
+        elif k == 1:                             # CoDE: three trials for every point, the best one is kept
+            for j, (nm, col) in enumerate(OPS3):
+                a.fill_between(e, j / 3, (j + 1) / 3, color=col, lw=0)
+                a.text(0.5, (j + 0.5) / 3, nm, ha="center", va="center", fontsize=18,
+                       color="white" if j else DARK, fontweight="bold")
+        else:                                    # HSES: one stage after another
+            a.fill_between(e, 0, 1, where=e <= 0.35, color="#B8C2CC", lw=0)
+            a.fill_between(e, 0, 1, where=e >= 0.35, color=BLUE, lw=0)
+            a.text(0.175, 0.5, "Univariate\nsampling", ha="center", va="center", fontsize=18, color=DARK,
+                   linespacing=1.1)
+            a.text(0.675, 0.5, "CMA-ES", ha="center", va="center", fontsize=18, color="white", fontweight="bold")
+        a.set_xlim(0, 1); a.set_ylim(0, 1)
+        a.set_xticks([]); a.set_yticks([])
+        a.tick_params(labelsize=18, length=0)
+        for sp in ("top", "right"):
+            a.spines[sp].set_visible(False)
+        a.set_xlabel("Evaluations, 3 trials per point" if k == 1 else "Evaluations", fontsize=18, color="#4A4A4A",
+                     labelpad=4)
+        a.set_title(titles[k], fontsize=19, color=DARK, pad=8)
+        if k == 0:
+            a.set_ylabel("Share of\nnew points", fontsize=18, color="#4A4A4A", labelpad=2)
+    fig.savefig(OUT / "fixed_shares.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def reward_kinds():
+    """One generation's trials scored three ways: the ranking of the operators depends on what counts."""
+    trials = {"DE 1": [0.12, 0.1, 0.18, 0.15, 0.15] + [0] * 5,    # improvement of each trial (0 = no gain)
+              "DE 2": [0.35, 0.45, 0.4] + [0] * 7,
+              "ES": [2.0] + [0] * 3}
+    FW, FH = 12.0, 4.0
+    fig = plt.figure(figsize=(FW, FH))
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+    ax.text(0.15, 3.75, "Trials of one generation", ha="left", va="center", fontsize=19, color=DARK)
+    for r_, (nm, col) in enumerate(OPS3):
+        y = 3.05 - r_ * 0.78
+        ax.text(0.15, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+        for j, g in enumerate(trials[nm]):
+            x = 1.15 + j * 0.36
+            if g > 0:
+                ax.add_patch(Circle((x, y), 0.07 + 0.07 * np.sqrt(g / 0.4), color=col, zorder=3))
+            else:
+                ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
+    ax.text(0.15, 0.55, "Filled = improved, size = how much", ha="left", va="center", fontsize=18, color="#4A4A4A")
+    defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
+            ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
+            ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
+    for k, (name, fn, fmt) in enumerate(defs):
+        q = [fn(trials[nm]) for nm, _ in OPS3]
+        a = fig.add_axes([(5.35 + k * 2.3) / FW, 0.75 / FH, 1.75 / FW, 2.5 / FH])
+        a.bar(range(3), q, color=[c for _, c in OPS3], width=0.7)
+        for i, v in enumerate(q):
+            a.text(i, v + max(q) * 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
+        a.set_ylim(0, max(q) * 1.3); a.set_yticks([])
+        a.set_xticks(range(3)); a.set_xticklabels([nm for nm, _ in OPS3], fontsize=16)
+        for sp in ("top", "right", "left"):
+            a.spines[sp].set_visible(False)
+        a.tick_params(length=0)
+        a.set_title(name, fontsize=19, color=DARK, pad=8)
+        best = int(np.argmax(q))
+        a.get_xticklabels()[best].set_fontweight("bold")
+    fig.add_artist(FancyArrowPatch((4.85 / FW, 2.1 / FH), (5.25 / FW, 2.1 / FH), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.4))
+    fig.savefig(OUT / "reward_kinds.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def rule_kinds():
+    """The same rewards through three rules, each with its formula underneath (illustrative values)."""
+    q = np.array([0.5, 0.3, 0.2]); K, pmin = 3, 0.1
+    pm = pmin + (1 - K * pmin) * q / q.sum()
+    pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
+    n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
+    cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
+    FW, FH = 12.0, 4.75
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    specs = [("Reward " + r"$q_k$", q, None, None, 0.2, 1.75),
+             ("Probability matching", pm, r"p_k = p_{\min} + (1 - K p_{\min})\,\frac{q_k}{\Sigma_j\, q_j}",
+              "Proportional to reward", 2.75, 2.55),
+             ("Adaptive pursuit", ap, r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
+              "Most to the current best", 5.95, 2.55),
+             ("UCB bandit", None, r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\frac{2 \ln \Sigma_j\, n_j}{n_k}}",
+              "Bonus for rarely used", 9.0, 2.55)]
+    for t, d, eq, what, x, w in specs:
+        a = fig.add_axes([x / FW, 2.35 / FH, w / FW, 1.75 / FH])
+        if d is not None:
+            a.bar(range(3), d, color=cols, width=0.65)
+            for i, v in enumerate(d):
+                a.text(i, v + 0.02, M(f"{v:.2f}"), ha="center", va="bottom", fontsize=18, color=DARK)
+            a.set_ylim(0, 1.0)
+        else:
+            a.bar(range(3), q, color=cols, width=0.65)
+            a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.65, lw=1.5)
+            best = int(np.argmax(q + bonus))
+            a.text(-0.35, 0.9, "Hatched = bonus", ha="left", va="center", fontsize=18, color=GRAY)
+            a.set_ylim(0, 1.0)
+        a.set_xticks(range(3)); a.set_xticklabels(names, fontsize=16)
+        if d is None:                            # the operator with the largest reward plus bonus is picked
+            k = int(np.argmax(q + bonus))
+            a.set_xticklabels([nm + (", picked" if i == k else "") for i, nm in enumerate(names)], fontsize=16)
+            a.get_xticklabels()[k].set_fontweight("bold")
+        a.set_yticks([]); a.tick_params(length=0)
+        for sp in ("top", "right", "left"):
+            a.spines[sp].set_visible(False)
+        a.set_title(t, fontsize=19, color=DARK, pad=8)
+        if eq:                                   # one row per rule under the charts: name, formula, what it does
+            ry = 1.62 - 0.6 * (specs.index((t, d, eq, what, x, w)) - 1)
+            ax0.text(0.2, ry, t, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+            ax0.text(3.05, ry, f"${eq}$", ha="left", va="center", fontsize=18, color=DARK)
+            ax0.text(8.3, ry, what, ha="left", va="center", fontsize=18, color="#4A4A4A")
+    ax0.plot([0.15, 11.85], [2.0, 2.0], color=LIGHT, lw=1)
+    ax0.add_artist(FancyArrowPatch((2.05, 3.1), (2.6, 3.1), arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.4))
+    _check_margin(fig, "rule_kinds", right=12.0, left=0.0)
+    fig.savefig(OUT / "rule_kinds.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

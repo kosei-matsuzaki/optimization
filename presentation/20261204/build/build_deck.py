@@ -971,6 +971,114 @@ def _early(headline, note, items):
     source(s, used, headline=False)
 
 
+
+def s_map():
+    s = content("Combining methods differ in how the split is decided",
+                "組み合わせる手法を、各演算子に配る新しい点の割合をどう決めるかで分けます。"
+                "上の段 Fixed は実行の前に決めておく手法、下の段 Learned は実行中の結果から学ぶ手法です。"
+                "下の段はさらに、何を成功とみなすかで分かれます。"
+                "横の位置は発表の年で、塗りつぶした丸は競技会 CEC で優勝した手法です。"
+                "どちらの考え方も 2009 年ごろからあり、優勝した手法は両方の段にあります。"
+                "次の 3 枚で、上の段、下の段の成功の測り方、確率への変え方の順に見ます。")
+    groups = [("Fixed", MUTED, TINT, [
+                  ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
+                  ("Every operator, each point", [("CoDE", 2011, "wang2011", False, "r")]),
+                  ("Fixed order of stages", [("HSES", 2018, "zhang2018", True, "r")])]),
+              ("Learned", VERM, TINT_DE, [
+                  ("Success rate or count", [("SaDE", 2009, "qin2009", False, "r"), ("EA4eig", 2022, "bujok", True, "l")]),
+                  ("Survivors", [("AMALGAM-SO", 2009, "vrugt2009", False, "r")]),
+                  ("Improvement", [("MOS", 2010, "latorre2010", False, "r"),
+                                   ("LSHADE-SPACMA", 2017, "mohamed", False, "l"), ("IMODE", 2020, "sallam", True, "r")]),
+                  ("Quality and spread", [("EBOwithCMAR", 2017, "kumar", True, "r")])])]
+    y0r, y1r = 2008.6, 2022.8
+    xa, xb = MX + I(4.75), SW - MX - I(0.1)
+    X = lambda yr: int(xa + (xb - xa) * (yr - y0r) / (y1r - y0r))
+    rh, gap, y = I(0.36), I(0.12), BODY_T - I(0.05)
+    used = []
+    for gname, gcol, tint, rows in groups:
+        gh = len(rows) * rh
+        box(s, MX, y, CW, gh, fill=tint, line=None)
+        text(s, MX + I(0.15), y, I(1.1), gh, [[B(gname, gcol)]], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+        for r_, (idea, items) in enumerate(rows):
+            ry = y + r_ * rh
+            text(s, MX + I(1.3), ry, I(3.3), rh, idea, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+            for nm, yr, key, win, side in items:
+                cx, d = X(yr), I(0.18)
+                shape(s, MSO_SHAPE.OVAL, cx - d // 2, ry + (rh - d) // 2, d, d, fill=gcol if win else WHITE,
+                      line=gcol, lw=2.0)
+                runs = [[B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]]
+                if side == "r":
+                    text(s, cx + I(0.14), ry, I(2.7), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+                else:
+                    text(s, cx - I(2.84), ry, I(2.7), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE,
+                         align=PP_ALIGN.RIGHT)
+                used.append(key)
+        y += gh + gap
+    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, xa, y, xb, y)
+    ln.line.color.rgb = LINE; ln.line.width = Pt(1.2)
+    for yr in (2010, 2014, 2018, 2022):
+        text(s, X(yr) - I(0.5), y + I(0.04), I(1.0), I(0.3), str(yr), size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
+    d = I(0.18)
+    shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.1), d, d, fill=MUTED, line=MUTED, lw=2.0)
+    text(s, MX + I(1.58), y + I(0.02), I(2.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
+    source(s, sorted(set(used), key=used.index), headline=False)
+
+
+def s_fixed():
+    s = content("Fixed: the split is set before the run",
+                "実行前に配分を決める手法の 3 つの考え方を、新しい点のうち各演算子が作る割合の推移で描きました。"
+                "PAP は手法ごとに別の集団と評価回数の予算を持たせ、ときどき良い点をやり取りします。"
+                "CoDE は 1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。"
+                "毎回 3 倍の評価回数を使います。"
+                "HSES は変数ごとに探す段階のあとに CMA-ES の段階を置き、決まった順に切り替えます。"
+                "どれも実行中の結果を見て割合を変えることはありません。"
+                "図の割合は考え方を示すためのもので、論文の値ではありません。")
+    pic = picture_centered(s, "fixed_shares.png", SW // 2, BODY_T + I(0.45), w=CW)
+    names = [("PAP", "2010", "peng2010"), ("CoDE", "2011", "wang2011"), ("HSES", "2018", "zhang2018")]
+    P, G, FW = 3.35, 0.95, 12.0                       # the figure's panel geometry, in its own inches
+    sc = pic.width / I(FW); x0 = (FW - 3 * P - 2 * G) / 2 + 0.25
+    for k, (nm, yr, key) in enumerate(names):
+        cx = pic.left + int(I(x0 + k * (P + G) + P / 2) * sc)
+        text(s, cx - I(1.6), pic.top - I(0.45), I(3.2), I(0.4),
+             [[B(nm, size=T_BODY), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]],
+             align=PP_ALIGN.CENTER)
+    source(s, [k for _, _, k in names], headline=False)
+
+
+def s_reward():
+    s = content("Learned: what counts as success changes the winner",
+                "実行中に学ぶ手法は、演算子ごとの成功を報酬として測り、それで次の割合を決めます。"
+                "左は 1 世代の試行の例で、塗りつぶした丸が改善した試行、大きさが改善量です。"
+                "成功率で測ると DE 1 が一番で、SaDE がこの測り方です。EA4eig は成功の回数を数えます。"
+                "次の集団に生き残った点の数で測っても DE 1 で、AMALGAM-SO がこの測り方です。"
+                "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
+                "同じ試行でも、何を成功とみなすかで多く配る演算子が変わります。")
+    picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=CW)
+    y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) + I(0.05)
+    xs = [5.35, 7.65, 9.95]
+    who = [(["SaDE, EA4eig"], ["qin2009", "bujok"]), (["AMALGAM-SO"], ["vrugt2009"]),
+           (["MOS, IMODE,", "LSHADE-SPACMA"], ["latorre2010", "sallam", "mohamed"])]
+    sc = CW / I(12.0)
+    for x, (lines, keys) in zip(xs, who):
+        cx = MX + int(I(x + 0.875) * sc)
+        paras = [{"runs": [R(ln, MUTED, size=T_SEC)], "gap": 0} for ln in lines]
+        paras[-1]["runs"].append(R(" " + mark(keys), MUTED, size=14, base=30000))
+        text(s, cx - I(1.15), y, I(2.3), I(0.7), paras, align=PP_ALIGN.CENTER)
+    source(s, ["qin2009", "bujok", "vrugt2009", "latorre2010", "mohamed", "sallam"], headline=False)
+
+
+def s_rule():
+    s = content("Learned: a rule turns the rewards into probabilities",
+                "報酬が決まったら、それを選択確率に変える規則が要ります。"
+                "同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
+                "確率一致は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
+                "adaptive pursuit は、いま最良の演算子の確率を上限に向けて β ずつ近づけ、他は下限に近づけます。"
+                "UCB は、平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。"
+                "ここでは使った回数の少ない ES が選ばれました。"
+                "q_k は演算子 k の報酬、K は演算子の数、p_min と p_max は確率の下限と上限です。")
+    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=CW)
+    source(s, ["thierens", "fialho"])
+
 def s_early():
     _early("The first methods fixed the allocation in advance",
            "初期の手法の一つ目の系統は、配分を実行前に決めておく手法です。"
@@ -1295,7 +1403,7 @@ title_slide(); s_toc()
 s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
-s_dependence(); s_loop(); s_early(); s_early2(); s_aos(); s_aos_eq(); s_rules()
+s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_biedrzycki()
 s_summary(); s_open(); s_refs()
