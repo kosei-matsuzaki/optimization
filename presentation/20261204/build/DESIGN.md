@@ -177,3 +177,7 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 ## 2026-11-27 実走の様子を追加
 - 14 `cma_vs_iso_strip`: anim.cma_vs_iso と同じ 2 つの実走（seed 5、λ = 10）を世代 0・4・9・18 で 2 段に。GIF の代わりに使う（PDF でも動きが分かる）。
 - 28 HSES は 変数ごと → CMA-ES → 変数ごと の 3 段階（原論文の順）。目次と 8 枚目の Combining の説明を「固定か学習か」に合わせた。
+
+## 2026-11-27 輪の矢印と説明のカード
+- `_cycle(geom)`: パネルを楕円の上に置き、楕円のうちパネル・題・中央のラベルの外にある区間だけを曲がった矢印（FancyArrowPatch の path）で描く。0.35 in 未満は三角形。GEOM_CMA_INTRO / GEOM_CMA_STEP / GEOM_DE_INTRO / GEOM_DE_STEP は隙間の長さがそろうよう測って決めた（`ARCS` に長さが残る）。
+- 説明は `_card`（x 7.2〜12.68、PANEL の角丸、見出し 19 pt 太字・手法の色）、`_formula_box`（y 3.33〜4.19 の白枠）、`_sym_rows`（記号 x+0.32、意味 x+1.82、行 0.31 in、最大 3 行）、区切り線 y 2.27、小見出し、例の図の領域 y 0.16〜1.82。最初のページは式の下に図と記号、SHADE は式の代わりに記憶の表と番号つきの 3 項目。
