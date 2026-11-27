@@ -2958,3 +2958,63 @@ def lshade_effect():
     bot.set_ylabel("Error", fontsize=18, color="#4A4A4A"); bot.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A")
     fig.savefig(OUT / "lshade_effect.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def cma_de_table():
+    """CMA-ES and DE side by side: what each keeps and learns, and where it is faster (COCO, 10 variables)."""
+    d = json.loads(DATA.read_text())
+    ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
+    win = {}
+    for fn in range(1, 25):
+        a, b = ip[str(fn)]["ert"], ls[str(fn)]["ert"]
+        win[fn] = None if not (np.isfinite(a) or np.isfinite(b)) else ("cma" if a < b else "de")
+    FW, FH = 12.0, 4.75
+    fig = plt.figure(figsize=(FW, FH))
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+    x0, c1, c2, w = 0.1, 2.35, 7.15, 4.65         # row headers, then the two columns
+    rows = [("Keeps", "One normal distribution", "A population of points"),
+            ("New points", "Drawn from the distribution", "Built from differences of points"),
+            ("Step size", r"$\sigma$, set by the path of the mean", "Follows the spread of the points"),
+            ("Learns", r"Covariance $C$, the shape of the valley", r"$F$ and $CR$, in SHADE"),
+            ("Strong on", "Elongated, rotated valleys", "Many minima, independent variables"),
+            ("Faster on BBOB", None, None)]
+    top, rh = 3.95, 0.6
+    # column heads with small icons
+    for cx_, name, col in ((c1, "CMA-ES", BLUE), (c2, "DE", VERM)):
+        ax.text(cx_ + 0.55, top + 0.36, name, ha="left", va="center", fontsize=24, color=col, fontweight="bold")
+        ic = fig.add_axes([cx_ / FW, (top + 0.08) / FH, 0.45 / FW, 0.55 / FH]); ic.axis("off")
+        ic.set_xlim(-1, 1); ic.set_ylim(-1.2, 1.2); ic.set_aspect("equal")
+        if col == BLUE:
+            ic.add_patch(Ellipse((0, 0), 1.9, 0.9, angle=35, fill=False, ec=BLUE, lw=2.5))
+            ic.plot(0, 0, "+", ms=10, mew=2.2, color=DARK)
+        else:
+            for p_ in ((-0.7, -0.6), (0.6, 0.7), (0.2, -0.2), (-0.5, 0.5), (0.7, -0.7)):
+                ic.plot(*p_, "o", ms=6, color=VERM, mec="white", mew=0.8)
+            ic.annotate("", xy=(0.6, 0.7), xytext=(-0.7, -0.6), arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.6))
+    ax.plot([x0, c2 + w], [top, top], color=DARK, lw=1.4)
+    for i, (head, a, b) in enumerate(rows):
+        y = top - (i + 0.5) * rh
+        ax.text(x0, y, head, ha="left", va="center", fontsize=19, color=DARK, fontweight="bold")
+        if head == "Strong on":                  # a thumbnail of the landscape, as in the background
+            for cx_, (ff, lim, lg) in ((c1, (rotated_valley(theta=35, cond=30)[0], 2.7, True)),
+                                       (c2, (Rastrigin(), 1.6, False))):
+                th = fig.add_axes([cx_ / FW, (y - 0.25) / FH, 0.5 / FW, 0.5 / FH])
+                landscape(th, ff, lim, n_levels=6 if not lg else 12, log=lg, star=False, res=160)
+        dx = 0.65 if head == "Strong on" else 0.0
+        if a is not None:
+            ax.text(c1 + dx, y, a, ha="left", va="center", fontsize=18, color=DARK)
+            ax.text(c2 + dx, y, b, ha="left", va="center", fontsize=18, color=DARK)
+        else:                                    # one square per BBOB function, filled where this one is faster
+            for cx_, key, col in ((c1, "cma", BLUE), (c2, "de", VERM)):
+                n = 0
+                for fn in range(1, 25):
+                    hit = win[fn] == key; n += hit
+                    ax.add_patch(plt.Rectangle((cx_ + (fn - 1) * 0.135, y - 0.13), 0.11, 0.26,
+                                               fc=col if hit else "#E6EAEE", ec="none"))
+                ax.text(cx_ + 24 * 0.135 + 0.12, y, f"{n} of 24", ha="left", va="center", fontsize=18,
+                        color=col, fontweight="bold")
+        ax.plot([x0, c2 + w], [top - (i + 1) * rh] * 2, color="#D5DBE1", lw=1)
+    ax.text(c1, top - len(rows) * rh - 0.28, r"Squares are BBOB $f_1$ to $f_{24}$ in 10 variables, IPOP-CMA-ES and L-SHADE",
+            ha="left", va="center", fontsize=18, color="#4A4A4A")
+    fig.savefig(OUT / "cma_de_table.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

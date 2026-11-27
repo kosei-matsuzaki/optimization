@@ -447,14 +447,16 @@ def s_problem():
 
 def s_dependence():
     sec("Combining")
-    s = content("Neither algorithm wins on every function",
-                "BBOB の 24 関数で IPOP-CMA-ES と L-SHADE の公開データを比べました。"
-                "上向きの棒は IPOP が速い関数で、下向きは L-SHADE が速い関数です。"
-                "細長い谷では CMA-ES が勝ち、変数が独立な多峰関数では DE が勝ちます。"
-                "どちらか一つでは足りないというのが出発点です。")
-    picture_centered(s, "problem_dependence.png", SW // 2, BODY_T, w=CW)
-    source(s, ["coco"], "BBOB in 10 variables.")
-
+    s = content("CMA-ES and DE are strong on different landscapes",
+                "ここまでの 2 つの手法を並べます。"
+                "CMA-ES は分布を一つ持ち、その形 C を谷に合わせて学びます。"
+                "DE は点の集団を持ち、点どうしの差で新しい点を作ります。"
+                "得意な地形も違い、CMA-ES は斜めに細長い谷、DE は変数が独立で小さな谷がたくさんある地形に強くなります。"
+                "最後の行は BBOB の 24 関数で、IPOP-CMA-ES と L-SHADE の公開データのどちらが速いかを比べたものです。"
+                "CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも解けていません。"
+                "どちらか一つでは足りないので、1 回の実行の中で両方を使う方法が出てきました。")
+    picture_centered(s, "cma_de_table.png", SW // 2, BODY_T + I(0.05), w=CW)
+    source(s, ["coco"])
 
 def s_question():
     s = content("So who gets the next evaluation, and based on what?",

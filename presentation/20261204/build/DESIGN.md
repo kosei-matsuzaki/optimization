@@ -155,3 +155,6 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 21 `shade_wheel`: DE と同じ輪に「1 Draw F, CR」「5 Update memory」を足し、変わった 1・2・5 を朱の枠（`_wheel_panels(marked=...)`）。
 - 22 `shade_memory_run`: SHADE 100 点、10 変数、10 万評価を 5 回。誤差 1e-8 で線を止める。点線は 20 枚目の最良の CR。
 - 24 `lshade_effect`: 回転ラストリギン 10 変数、10 万評価、固定 20・固定 180・180→4 を 7 回の中央値。
+
+## 2026-11-27 CMA-ES と DE の表（25 枚目）
+- `cma_de_table`: 列は CMA-ES（青）と DE（朱）、行見出しは左に一度。Strong on の行は背景と同じ地形の小図（回転した谷、ラストリギン）。Faster on BBOB は f1〜f24 の四角を速い方の色で塗る（coco_ert10d.json、IPOP-CMA-ES 2010 と RL-SHADE 2015）。
