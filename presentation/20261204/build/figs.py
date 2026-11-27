@@ -1873,6 +1873,9 @@ def needs_two():
     plt.close(fig)
 
 
+APPROACH_X = 7.4                                  # shared with build_deck.s_purpose
+
+
 def p7_body():
     """Slide 7 body as one figure: problem (two landscapes and what each needs), arrow, approach
     (evaluations given to each search rule at the start, middle and end of a run)."""
@@ -1902,20 +1905,20 @@ def p7_body():
         bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
         ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, y0 - 0.37), 0.22, 0.22, color=c, lw=0))
     # arrow
-    xa = 2 * P + G + 0.55
-    ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 1.0, y0 + P / 2), arrowstyle="simple,head_width=1.2,head_length=0.9,tail_width=0.5",
+    xa = 2 * P + G + 0.6
+    ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 0.95, y0 + P / 2), arrowstyle="simple,head_width=1.2,head_length=0.9,tail_width=0.5",
                       mutation_scale=40, color=VERM, lw=0))
     # approach: evaluations per rule over the run
-    xb = xa + 1.75
+    xb = APPROACH_X - 0.2                          # the bars start under the Approach header
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
-    bw, gap = 0.7, 0.45
+    bw, gap = 1.1, (FW - APPROACH_X - 3 * 1.1) / 2
     ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per rule\non the elongated one", ha="center", va="bottom",
              fontsize=20, color=DARK, linespacing=1.1)
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
         x = xb + 0.2 + k * (bw + gap)
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
         ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
-        ax0.text(x + bw / 2, y0 - 0.12, lab, ha="center", va="top", fontsize=18, color=DARK)
+        ax0.text(x + bw / 2, y0 - 0.26, lab, ha="center", va="center", fontsize=18, color=DARK)
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -2719,7 +2722,7 @@ def reward_kinds():
     FW, FH = 12.0, 4.0
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    ax.text(0.15, 3.75, "Trials of one generation", ha="left", va="center", fontsize=19, color=DARK)
+    ax.text(0.15, 3.47, "Trials of one generation", ha="left", va="center", fontsize=19, color=DARK)
     for r_, (nm, col) in enumerate(OPS3):
         y = 3.05 - r_ * 0.78
         ax.text(0.15, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
@@ -2729,7 +2732,7 @@ def reward_kinds():
                 ax.add_patch(Circle((x, y), 0.07 + 0.07 * np.sqrt(g / 0.4), color=col, zorder=3))
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
-    ax.text(0.15, 0.55, "Filled = improved, size = how much", ha="left", va="center", fontsize=18, color="#4A4A4A")
+    ax.text(0.15, 0.6, "Filled = improved, size = how much", ha="left", va="center", fontsize=18, color="#4A4A4A")
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
             ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
@@ -3016,7 +3019,7 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 
 GEOM_CMA_INTRO = (3.7, 2.36, 2.45, 1.43, [90, 15, -64, -116, 165], 1.2, (3.7, 2.25))
 GEOM_CMA_STEP = (3.36, 2.48, 2.35, 1.45, [0, -95, -146, 146, 95], (2.6, 1.0), (3.13, 2.48))
-GEOM_DE_INTRO = (3.5, 2.14, 2.0, 1.45, [90, -30, -150], 1.7, (3.5, 1.6))
+GEOM_DE_INTRO = (3.5, 2.27, 2.0, 1.45, [90, -30, -150], 1.7, (3.5, 1.73))
 GEOM_DE_STEP = (3.0, 2.50, 2.3, 1.45, [0, -125, 125], (2.8, 1.4), (2.95, 2.5))
 
 
@@ -3436,18 +3439,18 @@ def spacma_page(stage):
     f, pop, to_de, fit, best, m, C, trials, samples = S
     fig, ax0 = _canvas()
     if stage == "intro":
-        P = 4.1
-        a = fig.add_axes([0.9 / WFW, 0.25 / WFH, P / WFW, P / WFH])
+        P = 4.35
+        a = fig.add_axes([0.75 / WFW, 0.04 / WFH, P / WFW, P / WFH])
         _spacma_draw(a, 0, True, S)
         _ellipse(a, m, C, BLUE, lw=2.4, ls=(0, (5, 4)))
-        ax0.text(0.9 + P / 2, 0.25 + P + 0.1, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
-                 va="bottom", fontsize=19, color=DARK)
+        ax0.text(0.75 + P / 2, WFH - 0.04, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
+                 va="top", fontsize=19, color=DARK)
         for i, (c, t) in enumerate([(VERM, "To L-SHADE"), (BLUE, "To CMA-ES")]):
             y = 3.1 - i * 0.5
-            ax0.plot(5.35, y, "o", ms=13, color=c, mec="white", mew=1.5)
-            ax0.text(5.55, y, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
-        ax0.plot([5.13, 5.47], [2.1, 2.1], color=BLUE, lw=2.4, ls=(0, (4, 3)))
-        ax0.text(5.55, 2.1, "CMA-ES\ndistribution", ha="left", va="center", fontsize=18, color="#4A4A4A",
+            ax0.plot(5.45, y, "o", ms=13, color=c, mec="white", mew=1.5)
+            ax0.text(5.65, y, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        ax0.plot([5.28, 5.62], [2.1, 2.1], color=BLUE, lw=2.4, ls=(0, (4, 3)))
+        ax0.text(5.7, 2.1, "CMA-ES\ndistribution", ha="left", va="center", fontsize=18, color="#4A4A4A",
                  linespacing=1.05)
         area = _card_step(ax0, HYB, "One population, two methods",
                           r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
@@ -3468,19 +3471,20 @@ def spacma_page(stage):
         gain = []
         for p, de in new:                            # gain over the parent's value, illustrative
             gain.append(max(0.0, np.median(fit) - f(p)))
-        P = 3.3
-        a = fig.add_axes([0.75 / WFW, 0.6 / WFH, P / WFW, P / WFH])
+        P = 3.95; ym = 0.5
+        a = fig.add_axes([0.75 / WFW, ym / WFH, P / WFW, P / WFH])
         landscape(a, f, 4.0, n_levels=10, log=False)
         points(a, pop, LIGHT, s=40, z=6)
         for (p, de), g in zip(new, gain):
             if g > 0:
                 a.plot(*p, "s", ms=8 + 10 * np.sqrt(g / max(gain)), color=VERM if de else BLUE, mec="white", mew=1,
                        zorder=8)
-        ax0.text(0.75 + P / 2, 0.6 + P + 0.1, "New points that improved", ha="center", va="bottom", fontsize=19,
+        ax0.text(0.75 + P / 2, WFH - 0.04, "New points that improved", ha="center", va="top", fontsize=19,
                  color=DARK)
-        ax0.text(0.75 + P / 2, 0.45, "Size = how much", ha="center", va="top", fontsize=18, color="#4A4A4A")
-        ax0.add_patch(FancyArrowPatch((4.2, 2.25), (4.75, 2.25), arrowstyle="-|>", mutation_scale=20, color=DARK, lw=2.2))
-        b = fig.add_axes([5.0 / WFW, 0.6 / WFH, 1.7 / WFW, (P - 0.45) / WFH])
+        ax0.text(0.75 + P / 2, ym - 0.12, "Size = how much", ha="center", va="top", fontsize=18, color="#4A4A4A")
+        ax0.add_patch(FancyArrowPatch((4.85, ym + P / 2), (5.3, ym + P / 2), arrowstyle="-|>", mutation_scale=20,
+                                      color=DARK, lw=2.2))
+        b = fig.add_axes([5.45 / WFW, ym / WFH, 1.45 / WFW, (P - 0.5) / WFH])
         b.bar([0, 1], [3, 1], color=[VERM, BLUE], width=0.6)
         b.set_xticks([0, 1]); b.set_xticklabels([r"$\Delta_1$", r"$\Delta_2$"], fontsize=22)
         b.set_yticks([]); b.set_ylim(0, 3.6); b.set_xlim(-0.6, 1.6); b.tick_params(length=0)
@@ -3488,7 +3492,7 @@ def spacma_page(stage):
             b.spines[sp].set_visible(False)
         for i, v in enumerate([3, 1]):
             b.text(i, v + 0.08, M(v), ha="center", va="bottom", fontsize=20, color=DARK)
-        ax0.text(5.85, 0.6 + P + 0.1, "Total gain", ha="center", va="bottom", fontsize=19, color=DARK)
+        ax0.text(6.17, WFH - 0.04, "Total gain", ha="center", va="top", fontsize=19, color=DARK)
         area = _card_step(ax0, HYB, "FCP moves toward the larger gain",
                           r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \frac{\Delta_1}{\Delta_1 + \Delta_2}",
                           [(r"\Delta_1", "Gain made by L-SHADE"), (r"\Delta_2", "Gain made by CMA-ES")],
@@ -3516,7 +3520,7 @@ def ea4_page(stage):
     fig, ax0 = _canvas()
     counts = (3, 9, 4, 6)
     if stage == "intro":
-        a = fig.add_axes([1.2 / WFW, 0.2 / WFH, 4.3 / WFW, 4.3 / WFH])
+        a = fig.add_axes([1.2 / WFW, 0.04 / WFH, 4.4 / WFW, 4.4 / WFH])
         tot = sum(counts); a0 = 90 + 180 * counts[1] / tot
         for j in [1, 3, 2, 0]:
             a1 = a0 - 360 * counts[j] / tot
@@ -3532,7 +3536,7 @@ def ea4_page(stage):
             a0 = a1
         a.add_patch(plt.Polygon([[0, 1.03], [-0.1, 1.24], [0.1, 1.24]], color=DARK))
         a.set_xlim(-1.75, 1.75); a.set_ylim(-1.45, 1.55); a.set_aspect("equal"); a.axis("off")
-        ax0.text(3.35, 4.72, r"Chance $p_h$ to run the next generation", ha="center", va="top", fontsize=19, color=DARK)
+        ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ to run the next generation", ha="center", va="top", fontsize=19, color=DARK)
         area = _card_step(ax0, HYB, "Four algorithms take turns",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
                           [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of algorithm $h$")],
@@ -3547,7 +3551,7 @@ def ea4_page(stage):
         a.set_xticks(range(4)); a.set_xticklabels([e[0] for e in EA4], fontsize=18); a.tick_params(length=0)
     else:
         Pr, resets = _ea4_sim(G=60)
-        ax0.text(0.75, 4.72, "The rule run with made-up success rates", ha="left", va="top", fontsize=19, color=DARK)
+        ax0.text(0.75, WFH - 0.04, "The rule run with made-up success rates", ha="left", va="top", fontsize=19, color=DARK)
         x = 0.8; rr = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
         for nm, c in EA4:
             ax0.add_patch(plt.Rectangle((x, 4.07), 0.22, 0.22, color=c, lw=0))

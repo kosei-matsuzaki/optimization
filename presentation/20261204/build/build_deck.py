@@ -618,9 +618,9 @@ def s_rules():
         text(s, x + I(0.1), y, cw[3] - I(0.1), h, how, size=T_SEC, bold=hdr, color=MUTED if hdr else INK,
              anchor=MSO_ANCHOR.MIDDLE)
     y = top + 5 * h + I(0.25)
-    text(s, MX, y, I(2.2), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, MX + I(0.25), y, I(2.6), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     pic = math(s, r"p_k = \min\left(0.9,\ \max\left(0.1,\ q_k \,/\, \Sigma_j\, q_j\right)\right)",
-               MX + I(2.3), y + I(0.3), size=T_BODY + 2, cy=True)
+               MX + cw[0] + I(0.1), y + I(0.3), size=T_BODY + 2, cy=True)
     math(s, r"q_k\ \ \mathrm{mean\ improvement\ of}\ k", pic.left + pic.width + I(0.45), y + I(0.3),
          size=T_SEC, color=MUTED, cy=True)
     source(s, ["mohamed", "kumar", "sallam", "bujok"], f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
@@ -645,11 +645,11 @@ def s_biedrzycki():
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
-    picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.3), w=I(7.4))
-    x = I(8.3); w = SW - MX - x; h = I(0.82)
+    picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
+    x = I(8.3); w = SW - MX - x; h = I(0.78)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
                                     ("Key settings were never tuned", INK), ("The 2024 winner is a single DE", INK)]):
-        y = BODY_T - I(0.05) + k * (h + I(0.18))
+        y = BODY_T - I(0.05) + k * (h + I(0.16))
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
@@ -836,7 +836,7 @@ def s_agenda():
         x = MX + k * (w + I(0.3))
         box(s, x, top, w, h, fill=TINT)
         picture_fit(s, icon, x + I(0.3), top + I(0.3), w - I(0.6), I(1.2))
-        text(s, x + I(0.2), top + I(1.65), w - I(0.4), I(0.8), [[B(nm, col)]], anchor=MSO_ANCHOR.MIDDLE,
+        text(s, x + I(0.2), top + I(1.55), w - I(0.4), I(0.85), [[B(nm, col)]], anchor=MSO_ANCHOR.BOTTOM,
              align=PP_ALIGN.CENTER)
         text(s, x + I(0.3), top + I(2.6), w - I(0.6), I(1.2), what, size=T_SEC, align=PP_ALIGN.CENTER)
 
@@ -966,7 +966,8 @@ def s_purpose():
     text(s, MX, top, I(6.0), I(0.45), [[B("Problem")]])
     text(s, MX, top + I(0.45), I(6.5), I(0.45), "Each needs a different search, unknown in advance",
          size=T_SEC, color=MUTED)
-    xr = pic.left + int(I(6.4) * sc)
+    from figs import APPROACH_X
+    xr = pic.left + int(I(APPROACH_X) * sc)
     text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
     text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the rule that works",
          size=T_SEC, color=MUTED)
