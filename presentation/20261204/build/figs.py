@@ -18,8 +18,17 @@ EQ_FS, EQ_DPI = 28, 220
 
 
 def _arrow(ax, a, b, color, lw=3, ms=22, ls="-"):
+    """An arrow whose head never outgrows its shaft: on a short arrow the head shrinks with it, and a very
+    short one is drawn as a plain line (so no arrow looks crushed)."""
+    fig = ax.figure
+    p0, p1 = ax.transData.transform(a), ax.transData.transform(b)
+    L = np.hypot(*(p1 - p0)) * 72 / fig.dpi             # length in points
+    ms = min(ms, L / 2.4)
+    if ms < 5:
+        ax.plot(*np.c_[a, b], color=color, lw=lw, ls=ls, zorder=7, solid_capstyle="round")
+        return
     ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=ms, color=color, lw=lw,
-                                 linestyle=ls, zorder=7, shrinkA=0, shrinkB=4))
+                                 linestyle=ls, zorder=7, shrinkA=0, shrinkB=min(4, L * 0.08)))
 
 
 # ── equations (Computer Modern, native size, same as the 2026-07-14 deck) ─────
@@ -2299,17 +2308,31 @@ def _wheel_ring(ax0, n, focus, cx, cy, R, label, label_dy=0.0, Rx=None, label_dx
     Rx = Rx or R
     t = np.linspace(0, 2 * np.pi, 400)
     ax0.plot(cx + Rx * np.cos(t), cy + R * np.sin(t), color=GRAY, lw=1.8, zorder=1)
-    D = 360 / n
-    for k in range(n):
-        tm = np.radians(((90 - k * D) if focus is None else -(k - focus) * D) - D / 2)
-        rot = np.degrees(np.arctan2(-R * np.cos(tm), Rx * np.sin(tm)))   # clockwise tangent of the ellipse
-        ax0.plot(cx + Rx * np.cos(tm), cy + R * np.sin(tm), marker=(3, 0, rot - 90), ms=14,
-                 color=DARK, mec="none", zorder=2)
     ax0.text(cx + label_dx, cy + label_dy, label, ha="center", va="center", fontsize=18, color=GRAY, linespacing=1.15)
 
 
+def _wheel_marks(ax0, n, focus, cx, cy, R, boxes, Rx=None):
+    """A triangle between each pair of steps, pointing clockwise along the ring. A triangle that would touch
+    a panel or a step name slides along the ring to the nearest free spot."""
+    Rx = Rx or R; D = 360 / n
+    def free(x, y, pad=0.14):
+        return all(not (b[0] - pad < x < b[2] + pad and b[1] - pad < y < b[3] + pad) for b in boxes)
+    for k in range(n):
+        t0 = ((90 - k * D) if focus is None else -(k - focus) * D) - D / 2
+        for d in [0] + [s_ * j for j in range(1, 30) for s_ in (1, -1)]:
+            tm = np.radians(t0 + d)
+            x, y = cx + Rx * np.cos(tm), cy + R * np.sin(tm)
+            if free(x, y) or abs(d) >= D * 0.4:
+                break
+        rot = np.degrees(np.arctan2(-R * np.cos(tm), Rx * np.sin(tm)))   # clockwise tangent of the ellipse
+        ax0.plot(x, y, marker=(3, 0, rot - 90), ms=14, color=DARK, mec="none", zorder=2)
+
+
 def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw):
-    """Draw each step's panel; the focused one gets a frame and a bold title, the others fade."""
+    """Draw each step's panel; the focused one gets a frame and a bold title, the others fade. Returns the
+    boxes of the panels and their titles, which the ring's triangles keep clear of."""
+    boxes = []
+    rend = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
     for k, (x, y, sz) in enumerate(pos):
         a = fig.add_axes([(x - sz / 2) / WFW, (y - sz / 2) / WFH, sz / WFW, sz / WFH])
         big = k == focus
@@ -2321,9 +2344,12 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw):
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, fill=False, ec=color, lw=3.5,
                                       clip_on=False, zorder=30))
         above = big or y >= cy - 1e-6
-        ax0.text(x, y + sz / 2 + 0.07 if above else y - sz / 2 - 0.07, names[k], ha="center",
-                 va="bottom" if above else "top", fontsize=21 if big else (19 if focus is None else 17),
-                 color=color if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
+        t = ax0.text(x, y + sz / 2 + 0.07 if above else y - sz / 2 - 0.07, names[k], ha="center",
+                     va="bottom" if above else "top", fontsize=21 if big else (19 if focus is None else 17),
+                     color=color if big else ("#9A9A9A" if faded else DARK), fontweight="bold" if big else "normal")
+        bb = t.get_window_extent(rend).transformed(inv)
+        boxes += [(bb.x0, bb.y0, bb.x1, bb.y1), (x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2)]
+    return boxes
 
 
 def _side(ax0, x, y, desc, eq, rows, eq_fs=24):
@@ -2370,22 +2396,27 @@ def _cma_draw(a, k, big, G):
         points(a, best, BLUE, s=60 if big else 16, z=8)
     elif k == 2:
         for p_, wk in zip(best, w):
+            if big:                              # each good point pulls the new mean by its weight
+                a.plot(*np.c_[p_, m2], color=BLUE, lw=1 + 9 * wk, alpha=0.45, zorder=7, solid_capstyle="round")
             points(a, p_, BLUE, s=(50 + 800 * wk) if big else (10 + 120 * wk), z=8)
-        _arrow(a, m, m2, DARK, lw=3 if big else 1.6, ms=20 if big else 10)
         a.plot(*m2, "o", ms=12 if big else 6, mfc="white", mec=DARK, mew=2.6 if big else 1.4, zorder=10)
         if big:
-            a.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
-            a.text(m2[0] + 0.25, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
+            a.plot(*m, "+", ms=18, mew=3, color=GRAY, zorder=9)
+            a.text(m[0] - 0.25, m[1] + 0.3, r"Old $m$", color="#5A5A5A", ha="right", **lab)
+            a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
             a.text(0.5, 0.95, "Bigger = more weight", transform=a.transAxes, color=BLUE, ha="center", va="top",
                    fontsize=18, path_effects=halo, zorder=11)
     elif k == 3:
         a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2 if big else 1.2, ls=(0, (5, 4)), zorder=6))
         for p_ in best:
-            _arrow(a, m, p_, BLUE, lw=2 if big else 1, ms=13 if big else 6)
+            _arrow(a, m, p_, BLUE, lw=1.6 if big else 1, ms=11 if big else 6)
+        if big:
+            points(a, best, BLUE, s=30, z=8)
+            a.plot(*m, "+", ms=16, mew=2.6, color=DARK, zorder=9)
         _ellipse(a, m, S2, BLUE, lw=3.2 if big else 1.8)
         if big:
             a.text(0.06, 0.93, r"Steps $y_i$", transform=a.transAxes, color=BLUE, ha="left", va="top", **lab)
-            a.text(m[0] + 0.2, m[1] - 1.25, r"New $C$", color=BLUE, ha="left", **lab)
+            a.text(0.94, 0.06, r"New $C$", transform=a.transAxes, color=BLUE, ha="right", va="bottom", **lab)
     else:
         d = -m / np.linalg.norm(m) * 0.5
         ms_ = [m + j * d for j in range(4)]
@@ -2398,7 +2429,7 @@ def _cma_draw(a, k, big, G):
         if big:
             a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps keep the\nsame direction", color=VERM, ha="center",
                    va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
-            a.text(ms_[3][0] + 0.35, ms_[3][1] + 1.05, r"so $\sigma$ grows", color=BLUE, ha="center", **lab)
+            a.text(0.95, 0.95, r"So $\sigma$ grows", transform=a.transAxes, color=BLUE, ha="right", va="top", **lab)
 
 
 def _cma_real_run(gens=60):
@@ -2428,7 +2459,8 @@ def cma_wheel(stage):
         cx, cy, R, Rx = 2.7, 2.35, 1.45, None
         pos = _wheel_pos(5, focus, cx, cy, R, 1.1, 2.9, 2.84)
     _wheel_ring(ax0, 5, focus, cx, cy, R, "Every\ngeneration", Rx=Rx)
-    _wheel_panels(fig, ax0, pos, focus, cy, names, BLUE, lambda a, k, big: _cma_draw(a, k, big, G))
+    boxes = _wheel_panels(fig, ax0, pos, focus, cy, names, BLUE, lambda a, k, big: _cma_draw(a, k, big, G))
+    _wheel_marks(ax0, 5, focus, cx, cy, R, boxes, Rx=Rx)
     if focus is None:
         # what the distribution is: a large panel with m, sigma and C marked, and the key beside it
         P = 3.3; px = 7.0
@@ -2440,8 +2472,10 @@ def cma_wheel(stage):
         a.plot(*m, "+", ms=24, mew=3.5, color=DARK, zorder=9)
         w_, V_ = np.linalg.eigh(S); ax_ = V_[:, 1] * 2 * np.sqrt(w_[1]); ax_ = ax_ if ax_[0] > 0 else -ax_
         _arrow(a, m, m + ax_, BLUE, lw=2.6, ms=18)
-        a.text(m[0] - 0.25, m[1] - 0.5, r"$m$", fontsize=24, color=DARK, ha="center", path_effects=_halo(), zorder=11)
-        a.text(*(m + 0.55 * ax_ + np.array([0.3, -0.4])), r"$\sigma$", fontsize=24, color=BLUE, ha="center",
+        nrm = np.array([-ax_[1], ax_[0]]) / np.linalg.norm(ax_)          # left of the arrow
+        a.text(*(m - 0.5 * nrm + np.array([0.1, -0.1])), r"$m$", fontsize=24, color=DARK, ha="center", va="center",
+               path_effects=_halo(), zorder=11)
+        a.text(*(m + 0.55 * ax_ + 0.45 * nrm), r"$\sigma$", fontsize=24, color=BLUE, ha="center", va="center",
                path_effects=_halo(), zorder=11)
         a.text(0.06, 0.06, r"Shape $C$", transform=a.transAxes, fontsize=20, color=BLUE, ha="left", va="bottom",
                path_effects=_halo(), zorder=11)
@@ -2540,7 +2574,7 @@ def _de_setup():
     f = _Trend()
     rng = np.random.default_rng(4)
     pop = rng.uniform(-3.4, 3.4, (14, 2))
-    xi = np.array([-2.2, 1.6]); r1, r2, r3 = np.array([-1.0, -2.6]), np.array([3.2, 0.4]), np.array([2.4, -0.4])
+    xi = np.array([-2.2, 1.6]); r1, r2, r3 = np.array([-1.6, -2.7]), np.array([3.0, 1.3]), np.array([1.7, -0.9])
     v = r1 + 0.8 * (r2 - r3)
     u = min([np.array([v[0], xi[1]]), np.array([xi[0], v[1]])], key=f)
     return f, pop, xi, r1, r2, r3, v, u
@@ -2554,12 +2588,14 @@ def _de_draw(a, k, big, S, sc):
     if k == 0:
         points(a, pop, VERM_SOFT, s=50 * sc, z=6, alpha=0.8)
         _arrow(a, r3, r2, DARK, lw=2.4 * sc, ms=18 * sc)
+        if big:                                  # the same difference, copied to x_r1
+            a.plot(*np.c_[r1, r1 + (r2 - r3)], color=DARK, lw=1.8, ls=(0, (4, 3)), alpha=0.6, zorder=6)
         _arrow(a, r1, v, VERM, lw=3.2 * sc, ms=20 * sc)
         points(a, np.vstack([r1, r2, r3]), VERM, s=110 * sc, z=8)
         a.plot(*v, "o", ms=13 * sc, mfc="white", mec=VERM, mew=2.8 * sc, zorder=9)
         if big:
-            for p_, t, dx, dy in [(r1, r"$x_{r1}$", 0.0, -0.8), (r2, r"$x_{r2}$", -0.2, 0.55),
-                                  (r3, r"$x_{r3}$", 0.6, -0.6), (v, r"$v$", -0.5, 0.2)]:
+            for p_, t, dx, dy in [(r1, r"$x_{r1}$", 0.0, -0.85), (r2, r"$x_{r2}$", 0.0, 0.5),
+                                  (r3, r"$x_{r3}$", 0.65, -0.6), (v, r"$v$", 0.55, -0.1)]:
                 a.text(p_[0] + dx, p_[1] + dy, t, **lab)
     elif k == 1:
         a.plot([xi[0], v[0], v[0], xi[0], xi[0]], [xi[1], xi[1], v[1], v[1], xi[1]], color="white",
@@ -2576,7 +2612,7 @@ def _de_draw(a, k, big, S, sc):
         _arrow(a, xi, u, DARK, lw=2.4 * sc, ms=18 * sc)
         if big:
             a.text(xi[0] + 0.5, xi[1] + 0.45, M(f"f(x_i) = {f(xi):.1f}"), **lab)
-            a.text(u[0] + 2.1, u[1] - 0.15, M(f"f(u) = {f(u):.1f}"), **dict(lab, color=VERM))
+            a.text(u[0] + 0.15, u[1] - 0.85, M(f"f(u) = {f(u):.1f}"), **dict(lab, color=VERM, ha="left"))
 
 
 def de_wheel(stage):
@@ -2595,8 +2631,9 @@ def de_wheel(stage):
         cx, cy, R = 2.4, 2.35, 1.4
         pos = _wheel_pos(3, focus, cx, cy, R, 1.45, 3.0, 2.65)
         _wheel_ring(ax0, 3, focus, cx, cy, R, "For every point,\nevery generation", label_dx=-0.2)
-    _wheel_panels(fig, ax0, pos, focus, cy, names, VERM,
-                  lambda a, k, big: _de_draw(a, k, big, S, 1.0 if big else (0.6 if focus is None else 0.45)))
+    boxes = _wheel_panels(fig, ax0, pos, focus, cy, names, VERM,
+                          lambda a, k, big: _de_draw(a, k, big, S, 1.0 if big else (0.6 if focus is None else 0.45)))
+    _wheel_marks(ax0, 3, focus, cx, cy, R, boxes)
     if focus is None:
         P = 3.3; px = 6.2
         a = fig.add_axes([px / WFW, (2.3 - P / 2 - 0.1) / WFH, P / WFW, P / WFH])
@@ -2688,3 +2725,37 @@ def _de_extra(fig, ax0, focus, sx, ytop, S):
                 a.plot(*u, "s", ms=10, color="white", alpha=0.7, mec=VERM, mew=1.5, zorder=9)
                 a.plot(*u, "x", ms=14, color=DARK, mew=2.5, zorder=10)
                 a.plot(*xi, "o", ms=10, color="#3A3A3A", mec="white", mew=1.5, zorder=9)
+
+
+def de_run_strip():
+    """The DE run of slide 19 (DE/rand/1/bin, 30 points, F = 0.5, CR = 0.9, seed 5, many local minima) as four
+    snapshots, so the PDF shows the population gathering too."""
+    f = Rastrigin()
+    rng = np.random.default_rng(5)
+    n, F, CR, G, lim = 30, 0.5, 0.9, 40, 3.2
+    P = rng.uniform(-lim, lim, (n, 2)); fit = np.array([f(p) for p in P])
+    frames = [P.copy()]
+    for _ in range(G):
+        for i in range(n):
+            a, b, c = rng.choice([j for j in range(n) if j != i], 3, replace=False)
+            v = P[a] + F * (P[b] - P[c])
+            m = rng.random(2) < CR; m[rng.integers(2)] = True
+            u = np.clip(np.where(m, v, P[i]), -lim, lim); fu = f(u)
+            if fu <= fit[i]:
+                P[i], fit[i] = u, fu
+        frames.append(P.copy())
+    gens = [0, 3, 10, 30]
+    FW, FH, S, Gp = 12.0, 3.55, 2.75, 0.33
+    fig = plt.figure(figsize=(FW, FH))
+    x0 = (FW - 4 * S - 3 * Gp) / 2
+    for k, g in enumerate(gens):
+        a = fig.add_axes([(x0 + k * (S + Gp)) / FW, 0.05 / FH, S / FW, S / FH])
+        landscape(a, f, lim, n_levels=7, log=False)
+        a.add_patch(plt.Rectangle((-lim, -lim), 2 * lim, 2 * lim, color="white", alpha=0.4, zorder=5))
+        points(a, frames[g], VERM, s=55, z=8)
+        a.set_title(M(f"g = {g}"), fontsize=22, color=DARK, pad=8)
+        if k < 3:
+            fig.add_artist(plt.Line2D([(x0 + k * (S + Gp) + S + Gp / 2) / FW], [(0.05 + S / 2) / FH], marker=">",
+                                      ms=13, color=DARK, mec="none"))
+    fig.savefig(OUT / "de_run_strip.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

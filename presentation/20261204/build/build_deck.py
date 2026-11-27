@@ -1092,7 +1092,7 @@ def s_de_cx():
 def s_de_sel():
     s = content("Differential evolution (DE)",
                 "選択では、試行点 u と今の点 x_i の値を比べ、u が良いか同じなら置き換えます。"
-                "この例では u の値 8.2 が x_i の 8.5 より小さいので、u が i 番の席に入ります。"
+                "この例では u の値 4.0 が x_i の 8.5 より小さいので、u が i 番の席に入ります。"
                 "右下の右のように u が悪ければ、u を捨てて x_i を残します。"
                 "比べるのは同じ席の 1 対 1 だけなので、集団の中の良い点が失われることはありません。")
     s_de_strip(s, "sel")
@@ -1168,12 +1168,13 @@ def s_cma_sigma():
     cma_page(s, "sigma")
 
 def s_de_run():
-    s = content("Using the whole population, DE avoids local minima",
+    s = content("Over the generations the population gathers near the optimum",
                 "4 枚目で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
                 "点は他の点との差を使って動くので、離れた谷の情報も新しい点に入ります。"
-                "最初は全体に散らばっていた集団が、局所解に閉じ込められずに中央の★の谷へ集まっていきます。"
+                "左から世代 0、3、10、30 の集団です。"
+                "最初は全体に散らばっていた集団が、一つの局所解に閉じ込められずに、中央の最適解のまわりの谷へ集まっていきます。"
                 "点が集まると差も小さくなり、自然に細かい探索に移ります。")
-    picture_centered(s, "de_run.gif", SW // 2, BODY_T - I(0.05), h=I(4.9))
+    picture_centered(s, "de_run_strip.png", SW // 2, BODY_T + I(0.2), w=CW)
     source(s, "Our run of DE with 30 points, F = 0.5, CR = 0.9.")
 
 def s_shade():
