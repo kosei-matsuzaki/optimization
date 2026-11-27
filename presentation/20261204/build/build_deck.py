@@ -235,8 +235,8 @@ def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
     picture_fit(s, icon, x + I(0.3), top + I(0.25), w - I(0.6), I(1.15))
     ty = top + I(0.25) + I(1.15) + I(0.2)
     if len(paras) == 2 and isinstance(paras[1], dict):      # title, then body: the body starts on one line
-        text(s, x + I(0.3), ty, w - I(0.6), I(0.8), [paras[0]], anchor=MSO_ANCHOR.BOTTOM)
-        text(s, x + I(0.3), ty + I(0.9), w - I(0.6), top + h - ty - I(1.1), [paras[1]])
+        text(s, x + I(0.3), ty, w - I(0.6), I(0.45), [paras[0]])
+        text(s, x + I(0.3), ty + I(0.55), w - I(0.6), top + h - ty - I(0.75), [paras[1]])
     else:
         text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
 
@@ -586,8 +586,8 @@ def s_rules():
             ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "by improvement"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "roulette by successes")]
-    cw = [I(3.1), I(1.4), I(4.4), CW - I(8.9)]
-    top = BODY_T - I(0.1); h = I(0.6)
+    cw = [I(3.0), I(1.6), I(4.2), CW - I(8.8)]
+    top = BODY_T - I(0.1); h = I(0.68)
     for k, (nm, res, parts, how) in enumerate([("Algorithm", "Result", None, "How probabilities are set")] + rows):
         y = top + k * h; hdr = k == 0
         if k % 2 == 1:
@@ -598,7 +598,7 @@ def s_rules():
              [[B(nm, MUTED if hdr else INK)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])],
              size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         x += cw[0]
-        text(s, x + I(0.1), y, cw[1], h, res, size=14 if not hdr else T_SEC, bold=hdr, color=MUTED,
+        text(s, x + I(0.1), y, cw[1], h, res, size=16 if not hdr else T_SEC, bold=hdr, color=MUTED,
              anchor=MSO_ANCHOR.MIDDLE)
         x += cw[1]
         if hdr:
@@ -606,12 +606,14 @@ def s_rules():
         else:
             cx = x + I(0.1)
             for t_, (fill, col) in parts:
-                cwid = I(0.4) + I(0.12) * len(t_)
-                box(s, cx, y + I(0.1), cwid, h - I(0.2), fill=fill if k % 2 == 0 else WHITE)
-                tb = text(s, cx, y + I(0.1), cwid, h - I(0.2), t_, size=16, bold=True, color=col,
+                from PIL import ImageFont
+                tw_ = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160).getlength(t_) / 720
+                cwid = I(tw_ + 0.26)                    # text width plus the same margin on both sides
+                box(s, cx, y + I(0.13), cwid, h - I(0.26), fill=fill if k % 2 == 0 else WHITE)
+                tb = text(s, cx, y + I(0.13), cwid, h - I(0.26), t_, size=16, bold=True, color=col,
                           align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
                 tb.text_frame.word_wrap = False
-                cx += cwid + I(0.08)
+                cx += cwid + I(0.1)
         x += cw[2]
         text(s, x + I(0.1), y, cw[3] - I(0.1), h, how, size=T_SEC, bold=hdr, color=MUTED if hdr else INK,
              anchor=MSO_ANCHOR.MIDDLE)
@@ -619,8 +621,8 @@ def s_rules():
     text(s, MX, y, I(2.2), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     pic = math(s, r"p_k = \min\left(0.9,\ \max\left(0.1,\ q_k \,/\, \Sigma_j\, q_j\right)\right)",
                MX + I(2.3), y + I(0.3), size=T_BODY + 2, cy=True)
-    math(s, r"q_k\ \ \mathrm{mean\ improvement\ of\ operator}\ k", pic.left + pic.width + I(0.6), y + I(0.3),
-         size=T_SEC + 2, color=MUTED, cy=True)
+    math(s, r"q_k\ \ \mathrm{mean\ improvement\ of}\ k", pic.left + pic.width + I(0.45), y + I(0.3),
+         size=T_SEC, color=MUTED, cy=True)
     source(s, ["mohamed", "kumar", "sallam", "bujok"], f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
 
 
@@ -882,9 +884,9 @@ def s_open():
                 "三つ目は公平な比較です。"
                 "調整の手間や順位の付け方で結論が変わります。"
                 "最後に、組み合わせた手法を見るときは、各部品が何を足しているかと、次の評価を誰に配るかを決めているものは何かを問うてください。")
-    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.9)
+    w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.35)
     for k, (icon, hd, d) in enumerate([
-            ("icon_code.png", "Contribution of each component", "Bugs hide in large combinations, so compare with components removed"),
+            ("icon_code.png", "Component effects", "Bugs hide in large combinations, so compare with components removed"),
             ("sig_success.png", "Better reward signals", "Improvement is short-term and noisy"),
             ("icon_fair.png", "Fair comparison", "Tune every method equally before comparing")]):
         card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
@@ -1017,14 +1019,14 @@ def s_map():
     y0r, y1r = 2008.6, 2022.8
     xa, xb = MX + I(4.75), SW - MX - I(0.1)
     X = lambda yr: int(xa + (xb - xa) * (yr - y0r) / (y1r - y0r))
-    rh, gap, y = I(0.36), I(0.12), BODY_T - I(0.05)
+    rh, gap, y, pad = I(0.36), I(0.16), BODY_T - I(0.05), I(0.12)
     used = []
     for gname, gcol, tint, rows in groups:
-        gh = len(rows) * rh
+        gh = len(rows) * rh + 2 * pad
         box(s, MX, y, CW, gh, fill=tint, line=None)
         text(s, MX + I(0.15), y, I(1.1), gh, [[B(gname, gcol)]], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         for r_, (idea, items) in enumerate(rows):
-            ry = y + r_ * rh
+            ry = y + pad + r_ * rh
             text(s, MX + I(1.3), ry, I(3.3), rh, idea, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
             for nm, yr, key, win, side in items:
                 cx, d = X(yr), I(0.18)
