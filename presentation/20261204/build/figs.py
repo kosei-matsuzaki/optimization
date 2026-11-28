@@ -2947,34 +2947,27 @@ TINTS = {BLUE: "#E6F1F8", VERM: "#FBEEE5", HYB: "#ECEFF2"}
 
 
 def _card(ax0, color, heading):
-    """The card behind the explanation: a tinted box whose header band carries the heading in the
-    method's colour."""
+    """The card behind the explanation: one plain tinted box, the heading in the method's colour."""
     from matplotlib.patches import FancyBboxPatch
-    y0, y1, hb = 0.04, WFH - 0.04, 0.56
+    y0, y1 = 0.04, WFH - 0.04
     ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
                                  fc=PANEL, ec="none", zorder=0))
-    ax0.add_patch(FancyBboxPatch((CX0, y1 - hb), CX1 - CX0, hb, boxstyle="round,pad=0,rounding_size=0.12",
-                                 fc=TINTS[color], ec="none", zorder=0))
-    ax0.add_patch(plt.Rectangle((CX0, y1 - hb), CX1 - CX0, 0.15, fc=TINTS[color], ec="none", zorder=0))
-    ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
-                                 fc="none", ec=PANEL_EDGE, lw=1.2, zorder=1))
-    ax0.plot([CX0, CX1], [y1 - hb, y1 - hb], color=color, lw=1.6, alpha=0.5, zorder=1)
-    ax0.text(CX0 + PAD, y1 - hb / 2, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
+    ax0.text(CX0 + PAD, y1 - 0.36, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
 
-def _formula_box(ax0, eq, y0=3.4, h=0.92, fs=22):
-    """The white box with the step's formula. eq may be a list (one line each); a line starting with "~" is
+def _formula_box(ax0, eq, y0=3.36, h=0.86, fs=22):
+    """The step's formula on a white strip. eq may be a list (one line each); a line starting with "~" is
     set as plain text (which may hold $...$ pieces)."""
     from matplotlib.patches import FancyBboxPatch
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, y0), CX1 - CX0 - 2 * PAD, h, boxstyle="round,pad=0,rounding_size=0.08",
-                                 fc="white", ec=PANEL_EDGE, lw=1.0, zorder=1))
+                                 fc="white", ec="none", zorder=1))
     lines = eq if isinstance(eq, list) else [eq]
     r = ax0.figure.canvas.get_renderer(); inv = ax0.transData.inverted()
     for i, e in enumerate(lines):
         yy = y0 + h / 2 + (len(lines) - 1 - 2 * i) * h / (2 * len(lines)) * 0.95
         t = ax0.text((CX0 + CX1) / 2, yy, e[1:] if e.startswith("~") else f"${e}$", ha="center", va="center",
                      fontsize=fs, color=DARK, zorder=2)
-        for size in range(fs, 13, -1):           # keep the formula inside the box, sums and fractions too
+        for size in range(fs, 13, -1):           # keep the formula inside the strip, sums and fractions too
             t.set_fontsize(size)
             bb = t.get_window_extent(r).transformed(inv)
             if bb.height <= h / len(lines) - 0.1 and bb.width <= CX1 - CX0 - 2 * PAD - 0.3:
@@ -2999,7 +2992,6 @@ def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
     _formula_box(ax0, eq, fs=eq_fs)
     assert len(rows) <= 2, "two symbols at most: the rest goes to the notes"
     _sym_rows(ax0, rows, CX0 + PAD, 3.13, 1.5, dy=0.33)
-    ax0.plot([CX0 + PAD, CX1 - PAD], [2.56, 2.56], color=PANEL_EDGE, lw=1.6, zorder=1)
     ax0.text(CX0 + PAD, 2.33, sub, ha="left", va="center", fontsize=18, color=GRAY)
     return (CARD_IN[0], 0.04 + PAD, CARD_IN[1], 2.06)
 
@@ -3265,8 +3257,8 @@ def shade_wheel():
     _cycle(fig, ax0, None, GEOM_CMA_INTRO, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of $F$ and $CR$ that worked")
     from matplotlib.patches import FancyBboxPatch
-    ax0.add_patch(FancyBboxPatch((CX0 + 0.25, 3.12), CX1 - CX0 - 0.5, 1.25, boxstyle="round,pad=0,rounding_size=0.08",
-                                 fc="white", ec=PANEL_EDGE, lw=1.0, zorder=1))
+    ax0.add_patch(FancyBboxPatch((CX0 + PAD, 3.12), CX1 - CX0 - 2 * PAD, 1.25, boxstyle="round,pad=0,rounding_size=0.08",
+                                 fc="white", ec="none", zorder=1))
     MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r = 2
     cw, ch, gx0 = 0.62, 0.34, CX0 + 1.45
     for row, (lab, vals) in enumerate(((r"$M_F$", MF), (r"$M_{CR}$", MCR))):
