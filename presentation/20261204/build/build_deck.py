@@ -37,6 +37,7 @@ TINT = RGBColor(0xF5, 0xF7, 0xF9)
 BORDER = RGBColor(0xDD, 0xE3, 0xE9)       # thin edge on tinted boxes
 TINT_ES = RGBColor(0xE6, 0xF1, 0xF8)
 TINT_DE = RGBColor(0xFB, 0xEE, 0xE5)
+TINT_DARK = RGBColor(0xE8, 0xEC, 0xF0)    # a second neutral tint, for a group that is neither ES nor DE
 TAKE_T = I(5.75)         # the slide's closing claim
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 
@@ -349,6 +350,7 @@ REFS = {
     "sallam": "K. M. Sallam et al., IEEE CEC, 2020.",
     "bujok": "P. Bujok and P. Kolenovský, IEEE CEC, 2022.",
     "biedrzycki": "R. Biedrzycki, Evol. Comput. 34(2), 2026.",
+    "stanovov2024": "V. Stanovov and E. Semenkin, IEEE CEC, 2024.",
 }
 ORDER = []                                  # keys in order of first citation
 
@@ -454,6 +456,8 @@ def s_toc(current=0):
              anchor=MSO_ANCHOR.MIDDLE)
         text(s, MX + I(4.7), y, CW - I(5.0), rh, what, size=T_SEC, color=INK if lit else grey,
              anchor=MSO_ANCHOR.MIDDLE)
+    for sh in s.shapes:                       # the same place on every contents page, so the list does not jump
+        sh.name = "chrome"
 
 
 # ── Introduction ───────────────────────────────────────────────────────────
@@ -590,16 +594,16 @@ def s_rules():
     s = content("Competition winners use the same loop with different rules",
                 "競技会の上位手法も同じループで、配分の規則だけが違います。"
                 "LSHADE-SPACMA は改善量の比で点ごとの確率を動かします。"
-                "EBOwithCMAR は良さと広がりで部分集団を採点します。"
+                "EBOwithCMAR は良さと広がりで部分集団ごとに採点します。"
                 "IMODE は改善率に比例して配り、EA4eig は成功回数でルーレットを回します。"
                 "どれも選択確率に下限を置き、どの部品にも評価を残しています。")
     D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
-    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", [("L-SHADE", D_), ("CMA-ES", E_)], "per point, by improvement"),
-            ("EBOwithCMAR", "CEC 2017, 1st", [("DE-like", D_), ("CMA-ES", E_)], "by quality and spread"),
-            ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "by improvement"),
+    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", [("L-SHADE", D_), ("CMA-ES", E_)], "Per point, improvement"),
+            ("EBOwithCMAR", "CEC 2017, 1st", [("DE-like", D_), ("CMA-ES", E_)], "Per group, quality and spread"),
+            ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
-             "roulette by successes")]
-    cw = [I(3.0), I(1.6), I(4.2), CW - I(8.8)]
+             "Per generation, successes")]
+    cw = [I(2.85), I(1.6), I(4.18), CW - I(8.63)]
     top = BODY_T - I(0.1); h = I(0.68)
     for k, (nm, res, parts, how) in enumerate([("Algorithm", "Result", None, "How probabilities are set")] + rows):
         y = top + k * h; hdr = k == 0
@@ -607,7 +611,7 @@ def s_rules():
             box(s, MX, y, CW, h, fill=TINT)
         x = MX
         key = {"LSHADE-SPACMA": "mohamed", "EBOwithCMAR": "kumar", "IMODE": "sallam", "EA4eig": "bujok"}.get(nm)
-        text(s, x + I(0.25), y, cw[0] - I(0.3), h,
+        text(s, x + I(0.15), y, cw[0] - I(0.15), h,
              [[B(nm, MUTED if hdr else INK)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])],
              size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         x += cw[0]
@@ -615,7 +619,7 @@ def s_rules():
              anchor=MSO_ANCHOR.MIDDLE)
         x += cw[1]
         if hdr:
-            text(s, x + I(0.1), y, cw[2], h, "Parts", size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+            text(s, x + I(0.1), y, cw[2], h, "Components", size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         else:
             cx = x + I(0.1)
             for t_, (fill, col) in parts:
@@ -631,12 +635,14 @@ def s_rules():
         text(s, x + I(0.1), y, cw[3] - I(0.1), h, how, size=T_SEC, bold=hdr, color=MUTED if hdr else INK,
              anchor=MSO_ANCHOR.MIDDLE)
     y = top + 5 * h + I(0.25)
-    text(s, MX + I(0.25), y, I(2.6), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, MX + I(0.15), y, I(2.6), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     pic = math(s, r"p_k = \min\left(0.9,\ \max\left(0.1,\ q_k \,/\, \Sigma_j\, q_j\right)\right)",
                MX + cw[0] + I(0.1), y + I(0.3), size=T_BODY + 2, cy=True)
-    math(s, r"q_k\ \ \mathrm{mean\ improvement\ of}\ k", pic.left + pic.width + I(0.45), y + I(0.3),
-         size=T_SEC, color=MUTED, cy=True)
-    source(s, ["mohamed", "kumar", "sallam", "bujok"], f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
+    qk = math(s, r"q_k", pic.left + pic.width + I(0.45), y + I(0.3), size=T_SEC, color=MUTED, cy=True)
+    text(s, qk.left + qk.width + I(0.15), y, I(3.0), I(0.6), "Mean improvement of k", size=T_SEC, color=MUTED,
+         anchor=MSO_ANCHOR.MIDDLE)
+    keys = sorted(["mohamed", "kumar", "sallam", "bujok", "biedrzycki"], key=cite)
+    source(s, keys, f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
 
 
 def s_shares():
@@ -661,12 +667,15 @@ def s_biedrzycki():
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
     x = I(8.3); w = SW - MX - x; h = I(0.78)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
-                                    ("Key settings were never tuned", INK), ("The 2024 winner is a single DE", INK)]):
+                                    ("Key settings were never tuned", INK), ("The 2024 winner is one DE", INK)]):
         y = BODY_T - I(0.05) + k * (h + I(0.16))
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
-    source(s, ["biedrzycki"])
+        runs = [R(t_, col)] + ([R(" " + mark(["stanovov2024"]), MUTED, size=14, base=30000)] if k == 3 else [])
+        text(s, x + I(0.65), y, w - I(0.8), h, [runs], size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
+    r = s._headline.text_frame.paragraphs[0].add_run(); r.text = " " + mark(["biedrzycki"])
+    _run(r, dict(base=30000), 20, False, MUTED)
+    source(s, ["biedrzycki", "stanovov2024"], headline=False)
 
 
 def s_ela():
@@ -868,8 +877,8 @@ def s_summary():
              [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
             ([B("Approach", VERM)], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
              [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
-            ([B("Do components help?")], "Remove each one and compare", "icon_code.png", None,
-             [R("Not always. Two of EA4eig's four components did better than all four")])]
+            ([B("Do components help?")], "Remove each one and compare", "icon_code.png", "sum_found3.png",
+             [R("Not always. Two of EA4eig's four components beat all four")])]
     top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
     xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.7), MX + I(6.25), MX + I(8.75)
     text(s, xl, BODY_T - I(0.12), I(5.0), I(0.4), "Asked in the background", size=T_SEC, color=MUTED, bold=True)
@@ -892,7 +901,7 @@ def s_open():
                 "残された課題は三つです。"
                 "一つ目は部品の寄与です。"
                 "部品が多いほど不具合や不要な部品が隠れるので、部品を外して比べることを標準にすべきです。"
-                "二つ目は手がかりの質です。"
+                "二つ目は報酬の測り方です。"
                 "改善量は短期的で雑音を含み、大きく進める段階の方法に偏ります。"
                 "三つ目は公平な比較です。"
                 "調整の手間や順位の付け方で結論が変わります。"
@@ -900,7 +909,7 @@ def s_open():
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.35)
     for k, (icon, hd, d) in enumerate([
             ("icon_code.png", "Component effects", "Bugs hide in large combinations, so compare with components removed"),
-            ("sig_success.png", "Better reward signals", "Improvement is short-term and noisy"),
+            ("sig_reward.png", "Better reward signals", "Improvement is short-term and noisy"),
             ("icon_fair.png", "Fair comparison", "Tune every method equally before comparing")]):
         card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
             [B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}], icon_w=I(2.0))
@@ -1024,7 +1033,7 @@ def s_map():
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
                   ("Every operator, each point", [("CoDE", 2011, "wang2011", False, "r")]),
                   ("Fixed order of stages", [("HSES", 2018, "zhang2018", True, "r")])]),
-              ("Learned", VERM, TINT_DE, [
+              ("Learned", INK, TINT_DARK, [
                   ("Success rate or count", [("SaDE", 2009, "qin2009", False, "r"), ("EA4eig", 2022, "bujok", True, "l")]),
                   ("Survivors", [("AMALGAM-SO", 2009, "vrugt2009", False, "r")]),
                   ("Improvement", [("MOS", 2010, "latorre2010", False, "r"),
@@ -1110,7 +1119,7 @@ def s_reward():
 def s_rule():
     s = content("Learned: a rule turns the rewards into probabilities",
                 "報酬が決まったら、それを選択確率に変える規則が要ります。"
-                "同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
+                "報酬には前のスライドの成功率を使います。同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
                 "確率一致は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
                 "adaptive pursuit は、いま最良の演算子の確率を上限に向けて β ずつ近づけ、他は下限に近づけます。"
                 "UCB は、平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。"
@@ -1319,7 +1328,7 @@ def s_cma_sigma():
     cma_page(s, "sigma")
 
 def s_de_run():
-    s = content("The population gathers near the optimum",
+    s = content("On many local minima, DE gathers near the optimum",
                 "背景で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
                 "点は他の点との差を使って動くので、離れた谷の情報も新しい点に入ります。"
                 "左から世代 0、3、10、30 の集団です。"
@@ -1330,7 +1339,7 @@ def s_de_run():
 
 def s_shade():
     s = content("SHADE learns a different CR for each problem",
-                "前の前のスライドと同じ 2 つの地形で、SHADE を 5 回ずつ走らせ、記憶にある CR の平均を描きました。"
+                "F と CR の良い値が地形で逆になったスライドと同じ 2 つの地形で、SHADE を 5 回ずつ走らせ、記憶にある CR の平均を描きました。"
                 "点線は、F と CR を固定した DE で一番良かった CR です。"
                 "小さな谷がたくさんある地形では、解いている途中の CR が 0.1 近くまで下がります。"
                 "谷の位置が決まったあとは上がっていきます。"
@@ -1354,13 +1363,13 @@ def s_de_tuning():
 
 
 def s_lshade_effect():
-    s = content("Shrinking the population ended better than a fixed size",
+    s = content("Shrinking the population ended with the lowest error",
                 "集団の大きさを固定すると、どちらにしても弱点があります。"
                 "20 点と小さいと最初は速く進みますが、早く一か所に集まって止まります。"
                 "180 点と大きいと広く探せますが、評価回数を使い切るまで詰め切れません。"
                 "L-SHADE は 180 点から始めて 4 点まで減らすので、前半は広く、後半は細かく探せます。"
                 "回転したラストリギン関数、10 変数で 7 回ずつ走らせ、誤差の中央値を描きました。"
-                "最後の誤差は L-SHADE が一番小さくなりました。")
+                "右の数字が最後の誤差で、L-SHADE が一番小さくなりました。")
     picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
     source(s, "Our re-implementation, rotated Rastrigin function with 10 variables, median of 7 runs.")
 
@@ -1421,11 +1430,11 @@ def s_spacma_eq():
 
 
 def s_spacma_run():
-    s = content("The probability adapts to the problem during the run",
+    s = content("CMA-ES gets most points early on the elongated valley",
                 "LSHADE-SPACMA の仕組みを再実装して 10 変数で走らせ、FCP の推移を見ました。"
                 "CMA-ES の部分は共有の集団の良い点から平均と共分散を学びます。ステップ幅だけ簡単な規則にしています。"
-                "斜め方向に細長い地形では、序盤に CMA-ES の選択確率が増え、谷の形を学んだあとは L-SHADE に移ります。"
-                "小さな谷がたくさんある地形では、ほぼずっと L-SHADE が上限近くを占めます。"
+                "左の小さな谷がたくさんある地形では、ほぼずっと L-SHADE が上限近くを占めます。"
+                "右の斜め方向に細長い地形では、序盤に CMA-ES の選択確率が増え、谷の形を学んだあとは L-SHADE に移ります。"
                 "FCP は改善量の合計で決まるので、大きく進める段階の方法に多く配られます。"
                 "原著の実装とは細部が違うので、傾向として見てください。")
     picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))

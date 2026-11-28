@@ -227,3 +227,14 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 ## 2026-11-28 章ごとの Contents
 - `sec(name)` が章の始まりで `s_toc(current)` を差し込む（表紙の直後の Contents も Background を明るくしたもの）。明るい行は TINT の帯・章の色・黒の説明、他は FAINT。デッキは 46 枚。
 - ノートの「n 枚目」をすべて名前での参照に置き換えた。
+
+## 2026-11-28 スライドと配布資料の改善点 30 個ずつ
+- Contents の全要素を chrome にして、章ごとの Contents で一覧が上下に動かないようにした。
+- 色の意味を守る: CMA-ES の σ の図の進化経路を朱から黒に。組合せの地図の Learned を朱の帯から中立の `TINT_DARK` に。
+- 地形の上の実走（DE の 4 世代、L-SHADE の 3 時点）にかけていた白い半透明の覆いを外した。
+- 地形の並びは全スライドで Many local minima が左、Elongated が右（`spacma_fcp` も入れ替え、配布資料の Fig. 8 も）。縦軸の語は Share of new points に統一。
+- 規則のスライドの報酬は前のスライドの成功率 (0.50, 0.30, 0.25) を使う。UCB の Picked は棒の上。
+- 競技会の表: Parts → Components、配分の列を「単位, 何で」の形に、IMODE の q_k の説明は Arial、脚注に [23] を足して番号順。
+- L-SRTDE（Stanovov & Semenkin, 2024）を REFS に追加し、EA4eig 分析のスライドで引用。
+- Summary の 3 行目に `sum_found3`（2 部品と 4 部品の得点の棒）、Open problems の報酬の課題に `sig_reward`。
+- 配布資料: 記号表、σ の更新式、交叉の j_rand、SHADE の記憶の席と current-to-pbest、F と CR の実測（Fig. 4）、SHADE の記憶の実走（Fig. 5）、成功の測り方の図（Fig. 7）、L-SHADE の実測値、章 3 をスライドと同じ固定／学習の分類に。出典のない MOS の順位の記述を削除。

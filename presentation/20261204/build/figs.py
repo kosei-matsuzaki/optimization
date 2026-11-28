@@ -199,7 +199,7 @@ def cma_steps():
     fig, axes = plt.subplots(1, 3, figsize=(15, 5.2))
     for k, ax in enumerate(axes):
         landscape(ax, f, 2.6, center=tuple(m * 0.55))
-        ax.set_title(["1  sample", "2  keep the best", "3  stretch C"][k], fontsize=24,
+        ax.set_title(["1  Sample", "2  Keep the best", r"3  Update $m$ and $C$"][k], fontsize=24,
                      color=DARK, pad=10)
     axes[0].add_patch(Ellipse(m, 4 * sig, 4 * sig, fill=False, ec=BLUE, lw=3, zorder=6))
     points(axes[0], X, BLUE, s=90)
@@ -639,6 +639,13 @@ def signal_icons():
     ax.stackplot(t, 1.15 * a, 1.15 * b, 1.15 * (1 - a - b), colors=[VERM_SOFT, VERM, BLUE],
                  baseline="zero", edgecolor="white", linewidth=0.6)
     _save_icon(fig, "sig_success")
+    # reward signals: the same three operators, a different winner under each way of counting
+    fig, ax = _icon_ax()
+    for g, hs in enumerate([(0.9, 0.55, 0.45), (0.35, 0.5, 0.95)]):
+        for i, (h, c) in enumerate(zip(hs, OP_COL)):
+            ax.add_patch(plt.Rectangle((0.12 + g * 0.98 + i * 0.27, 0.1), 0.22, h, color=c, lw=0))
+    ax.plot([0.12, 0.88], [0.1, 0.1], color=DARK, lw=1.5); ax.plot([1.1, 1.86], [0.1, 0.1], color=DARK, lw=1.5)
+    _save_icon(fig, "sig_reward")
     # problem features: random samples on a landscape
     fig, ax = plt.subplots(figsize=ICON); fig.subplots_adjust(0, 0, 1, 1)
     f, _ = rotated_valley(cond=8)
@@ -1006,7 +1013,7 @@ def de_step():
     v = r1 + 0.8 * (r2 - r3)
     u = np.array([v[0], xi[1]])
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 5.0))
-    for ax, t in zip(axes, ["1  mutate", "2  cross over", "3  select"]):
+    for ax, t in zip(axes, ["1  Mutation", "2  Crossover", "3  Selection"]):
         landscape(ax, f, 3.8, n_levels=10, log=False)
         points(ax, pop, VERM_SOFT, s=60)
         ax.set_title(t, fontsize=24, color=DARK, pad=10)
@@ -1072,8 +1079,8 @@ def spacma_fcp():
     rng = np.random.default_rng(0)
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e4 ** (np.arange(D) / (D - 1))
-    funcs = [("Elongated in a diagonal direction", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
-             ("Many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
+    funcs = [("Many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x)))),
+             ("Elongated in a diagonal direction", lambda x: float(np.sum(sc * (Q @ x) ** 2)))]
     grid = np.linspace(0, budget, 120)
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     for ax, (name, f) in zip(axes, funcs):
@@ -1092,9 +1099,9 @@ def spacma_fcp():
         ax.set_xlabel("Evaluations")
         clean(ax)
     axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0"), M("50%"), M("100%")])
-    axes[0].set_ylabel("Fraction of new points")
-    axes[0].text(1500, 0.25, "L-SHADE", color="white", fontsize=20, fontweight="bold")
-    axes[0].text(1500, 0.88, "CMA-ES", color="white", fontsize=20, fontweight="bold")
+    axes[0].set_ylabel("Share of new points")
+    axes[0].text(1500, 0.3, "L-SHADE", color="white", fontsize=20, fontweight="bold")
+    axes[0].text(6000, 0.9, "CMA-ES", color="white", fontsize=20, fontweight="bold", va="center")
     fig.subplots_adjust(wspace=0.08)
     fig.savefig(OUT / "spacma_fcp.png")
     plt.close(fig)
@@ -1764,15 +1771,16 @@ def lpsr_strip():
     e = np.linspace(0, budget, 100)
     chart.plot(e, n0 + (nmin - n0) * e / budget, color=VERM, lw=3)
     chart.set_xlim(-budget * 0.02, budget * 1.02); chart.set_ylim(0, n0 * 1.1)
-    chart.set_yticks([nmin, n0]); chart.set_yticklabels([M(f"{nmin}"), M(r"18D")], fontsize=20)
-    chart.set_xticks([0, budget]); chart.set_xticklabels([M(0), M(r"nfe_{\max}")], fontsize=20)
-    chart.set_ylabel(M("N"), fontsize=22, rotation=0, labelpad=16, va="center")
+    chart.set_yticks([nmin, n0]); chart.set_yticklabels([M(f"{nmin}"), M(f"{n0}")], fontsize=20)
+    chart.set_xticks([0, budget]); chart.set_xticklabels([M(0), "Budget"], fontsize=20)
+    chart.get_xticklabels()[1].set_horizontalalignment("right")
+    chart.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=-14)
+    chart.set_ylabel("Points", fontsize=18, color="#4A4A4A", labelpad=6)
     clean(chart)
     for k, (X, n_) in enumerate(picks):
         px = x0 + k * (P_ + G)
         a = fig.add_axes([px / FW, y0 / FH, P_ / FW, P_ / FH])
         landscape(a, f, 5.0, n_levels=7, log=False)
-        a.add_patch(plt.Rectangle((-5, -5), 10, 10, color="white", alpha=0.4, zorder=5))
         points(a, X, VERM, s=40 if len(X) > 20 else 90, z=9)
         a.set_title(M(f"N = {len(X)}"), fontsize=22, color=DARK, pad=6)
         nn = len(X)
@@ -1912,7 +1920,7 @@ def p7_body():
     xb = APPROACH_X - 0.2                          # the bars start under the Approach header
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
     bw, gap = 1.1, (FW - APPROACH_X - 3 * 1.1) / 2
-    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per rule\non the elongated one", ha="center", va="bottom",
+    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per rule on\nthe elongated landscape", ha="center", va="bottom",
              fontsize=20, color=DARK, linespacing=1.1)
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
         x = xb + 0.2 + k * (bw + gap)
@@ -2380,9 +2388,9 @@ def _cma_draw(a, k, big, G):
                              lw=(2.8 if big else 1.6) if j == 3 else (1.6 if big else 1),
                              ls="-" if j == 3 else (0, (5, 4)), zorder=6))
         for p0, p1 in zip(ms_[:-1], ms_[1:]):
-            _arrow(a, p0, p1, VERM, lw=2.8 if big else 1.4, ms=18 if big else 8)
+            _arrow(a, p0, p1, DARK, lw=2.8 if big else 1.4, ms=18 if big else 8)
         if big:
-            a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps keep the\nsame direction", color=VERM, ha="center",
+            a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps keep the\nsame direction", color=DARK, ha="center",
                    va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
             a.text(0.95, 0.95, r"So $\sigma$ grows", transform=a.transAxes, color=BLUE, ha="right", va="top", **lab)
 
@@ -2468,7 +2476,6 @@ def de_run_strip():
     for k, g in enumerate(gens):
         a = fig.add_axes([(x0 + k * (S + Gp)) / FW, 0.05 / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=7, log=False)
-        a.add_patch(plt.Rectangle((-lim, -lim), 2 * lim, 2 * lim, color="white", alpha=0.4, zorder=5))
         points(a, frames[g], VERM, s=55, z=8)
         a.set_title(M(f"g = {g}"), fontsize=22, color=DARK, pad=8)
         if k < 3:
@@ -2517,7 +2524,7 @@ def de_tuning():
         for sp in a.spines.values():
             sp.set_visible(False)
         a.set_xlabel(M("CR"), fontsize=22, labelpad=4)
-        a.set_ylabel(M("F"), fontsize=22, rotation=0, labelpad=14, va="center")
+        a.set_ylabel(M("F"), fontsize=22, rotation=0, labelpad=26, va="center")
         a.set_title(name, fontsize=21, color=DARK, pad=10)
     fig.text(0.5, 0.0, "Error after 20,000 evaluations, darker is better", ha="center", va="bottom", fontsize=18,
              color="#4A4A4A")
@@ -2585,12 +2592,16 @@ def lshade_effect():
         bot.semilogy(grid[2:], E[2:], color=col, lw=lw)
         ends.append((E[-1], name, col))
     ys = []                                       # labels at the line ends, pushed apart in log space
+    xv = B * 1.47                                 # the final errors in one right-aligned column
     for e, name, col in sorted(ends):
         ly = np.log10(e)
         if ys and ly - ys[-1] < 0.27:
             ly = ys[-1] + 0.27
         ys.append(ly)
-        bot.text(B * 1.03, 10 ** ly, name + "   " + M(f"{e:.1f}"), fontsize=18, color=col, va="center", ha="left")
+        bot.text(B * 1.03, 10 ** ly, name, fontsize=18, color=col, va="center", ha="left", clip_on=False)
+        bot.text(xv, 10 ** ly, M(f"{e:.1f}"), fontsize=18, color=col, va="center", ha="right", clip_on=False)
+    bot.text(xv, 10 ** (ys[-1] + 0.36), "Final error", fontsize=18, color="#4A4A4A", va="center", ha="right",
+             clip_on=False)
     for ax_ in (top, bot):
         for sp in ("top", "right"):
             ax_.spines[sp].set_visible(False)
@@ -2758,7 +2769,7 @@ def reward_kinds():
 
 def rule_kinds():
     """The same rewards through three rules, each with its formula underneath (illustrative values)."""
-    q = np.array([0.5, 0.3, 0.2]); K, pmin = 3, 0.1
+    q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1   # success rates, as on the slide before
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
     n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
@@ -2784,12 +2795,14 @@ def rule_kinds():
             a.bar(range(3), q, color=cols, width=0.65)
             a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.65, lw=1.5)
             best = int(np.argmax(q + bonus))
-            a.text(-0.35, 0.9, "Hatched = bonus", ha="left", va="center", fontsize=18, color=GRAY)
-            a.set_ylim(0, 1.0)
+            a.text(-0.35, 1.12, "Hatched = bonus", ha="left", va="center", fontsize=18, color=GRAY)
+            a.text(best, q[best] + bonus[best] + 0.02, "Picked", ha="center", va="bottom", fontsize=18, color=DARK,
+                   fontweight="bold")
+            a.set_ylim(0, 1.2)
         a.set_xticks(range(3)); a.set_xticklabels(names, fontsize=16)
         if d is None:                            # the operator with the largest reward plus bonus is picked
             k = int(np.argmax(q + bonus))
-            a.set_xticklabels([nm + (", picked" if i == k else "") for i, nm in enumerate(names)], fontsize=16)
+            a.set_xticklabels(names, fontsize=16)
             a.get_xticklabels()[k].set_fontweight("bold")
         a.set_yticks([]); a.tick_params(length=0)
         for sp in ("top", "right", "left"):
@@ -2851,6 +2864,15 @@ def summary_thumbs():
     ax.fill_between(grid, 0, S, color=VERM, lw=0); ax.fill_between(grid, S, 1, color=BLUE, lw=0)
     ax.set_xlim(0, budget); ax.set_ylim(0, 1); ax.axis("off")
     fig.savefig(OUT / "sum_found2.png", transparent=True, bbox_inches=None); plt.close(fig)
+    # found: two of EA4eig's components scored higher than all four (Biedrzycki 2026, as on its slide)
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+    top = 221_912
+    for k, (n_, v, c) in enumerate([("2", 221_912, VERM), ("4", 159_090, GRAY)]):
+        x = 0.02 + k * 1.4                        # from the left edge, like the other pictures in its column
+        hh = (H - 0.5) * v / top
+        ax.add_patch(plt.Rectangle((x, 0.5), 1.25, hh, color=c, lw=0))
+        ax.text(x + 0.625, 0.2, M(n_), ha="center", va="center", fontsize=30, color=DARK)
+    fig.savefig(OUT / "sum_found3.png", transparent=True, bbox_inches=None); plt.close(fig)
 
 
 def cma_vs_iso_strip():
@@ -2860,7 +2882,7 @@ def cma_vs_iso_strip():
     f, R = rotated_valley()
     x0 = -4.0 * R[:, 0] + 0.25 * R[:, 1]
     G = 26
-    runs = [("Fixed circle", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0), GRAY),
+    runs = [("Shape fixed", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0), GRAY),
             ("CMA-ES", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False), BLUE)]
     gens = [0, 4, 9, 18]
     FW, FH, P, Gp, L = 12.0, 4.75, 2.05, 0.3, 1.85
@@ -3056,11 +3078,11 @@ def cma_wheel(stage):
             2: (r"Move $m$ toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}",
                 [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger when better")],
-                r"Weights $w_i$ for $\mu = 6$"),
+                r"Weights $w_i$ of the $\mu = 6$ best points"),
             3: (r"Stretch $C$ along the successful steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to the $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
-                "In a real run, zoomed in on it"),
+                "In a real run, scaled to the distribution"),
             4: (r"Grow $\sigma$ when steps keep one direction",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}"
                 r"{E\|\mathcal{N}(0,I)\|} - 1\right)\right)",
@@ -3113,16 +3135,15 @@ def _cma_extra(fig, ax0, focus, area, G):
         k = int(np.argmax(s_)); a.plot(k, s_[k], "o", ms=8, color=BLUE); a.plot(len(s_) - 1, s_[-1], "o", ms=8, color=BLUE)
         a.set_yticks([1e-3, 1]); a.set_yticklabels([M(r"10^{-3}"), M("1")])
         a.set_xticks([0, 20, 40]); a.set_xticklabels([M(0), M(20), M(40)])
-        a.minorticks_off(); a.set_ylim(s_.min() * 0.4, s_.max() * 3)
+        a.minorticks_off(); a.set_ylim(s_.min() * 0.4, s_.max() * 60)   # room above the peak for its label
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
         a.tick_params(labelsize=18, pad=2)
         a.set_ylabel(r"$\sigma$", fontsize=22, rotation=0, labelpad=10, va="center")
-        lx = x0 + 3.35
-        ax0.text(lx, y1 - 0.15, "Grows while\nfar away", ha="left", va="top", fontsize=18, color="#4A4A4A",
-                 linespacing=1.05)
-        ax0.text(lx, y0 + 0.35, "Shrinks near\nthe optimum", ha="left", va="bottom", fontsize=18, color="#4A4A4A",
-                 linespacing=1.05)
+        a.text(k + 1.5, s_[k] * 1.6, "Grows while\nfar away", ha="left", va="bottom", fontsize=18, color="#4A4A4A",
+               linespacing=1.05)
+        ax0.text(x0 + 3.35, y0 + 0.35, "Shrinks near\nthe optimum", ha="left", va="bottom", fontsize=18,
+                 color="#4A4A4A", linespacing=1.05)
 
 
 
@@ -3160,7 +3181,7 @@ def de_wheel(stage):
                 r"Six coordinates with $CR = 0.6$"),
             2: (r"Keep the better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
-                [(r"u", "Trial point from step 2"), (r"f", "Value to minimise")],
+                [(r"u", "Trial point from step 2"), (r"f", "Value to minimize")],
                 "Each point meets only its own trial"),
         }[focus]
         area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22)
@@ -3543,7 +3564,7 @@ def ea4_page(stage):
         a.set_xticks(range(4)); a.set_xticklabels([e[0] for e in EA4], fontsize=18); a.tick_params(length=0)
     else:
         Pr, resets = _ea4_sim(G=60)
-        ax0.text(0.75, WFH - 0.04, "The rule run with made-up success rates", ha="left", va="top", fontsize=19, color=DARK)
+        ax0.text(0.75, WFH - 0.04, "The rule simulated with assumed success rates", ha="left", va="top", fontsize=19, color=DARK)
         x = 0.8; rr = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
         for nm, c in EA4:
             ax0.add_patch(plt.Rectangle((x, 4.07), 0.22, 0.22, color=c, lw=0))
