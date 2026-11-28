@@ -534,20 +534,21 @@ def s_two():
 
 
 def s_cma_gif():
-    s = content("Learning the covariance helps on elongated functions",
+    s = content("Learning the covariance helps on elongated valleys",
                 "同じ細長い谷で、分布の形を学ばない ES と CMA-ES を同じ条件で走らせました。"
-                "上の段は分布を円のままにして、大きさだけを調整します。"
+                "上の段は分布を円のままにして、ステップ幅だけを調整します。"
                 "円は谷の幅に合わせて小さくなるので、谷に沿った歩幅も小さくなり、ゆっくりしか進めません。"
                 "下の段の CMA-ES は、4 世代目には分布が谷の向きに伸び、9 世代目には谷と同じ細長さになります。"
                 "18 世代目には最適解に着いています。"
-                "線は分布の中心が通った道です。")
+                "線は分布の平均が通った道です。")
     picture_centered(s, "cma_vs_iso_strip.png", SW // 2, BODY_T, w=CW)
     source(s, "Our runs of pycma with and without learning C, 2 variables, 10 points per generation, the same seed.")
 
 def s_lpsr_gif():
     s = content("L-SHADE shrinks the population as the budget runs out",
                 "L-SHADE は SHADE に、集団を小さくしていく仕組みを足したものです。"
-                "評価回数に比例して、点の数を 18 × D 個から 4 個まで線形に減らします。"
+                "評価回数に比例して、点の数を最初の数から 4 個まで線形に減らします。原著の最初の数は変数の数 D の 18 倍です。"
+                "この 2 変数の実行では、集まっていく様子が見えるよう 80 点から始めました。"
                 "上の 3 枚は実際の実行の途中の集団で、下の線のどの時点かを点線で示しています。"
                 "最初は 80 点で広く探し、半ばでは良い谷のまわりに集まり、終わりは少ない点で一つの谷を詰めます。"
                 "減らすときは悪い点から捨てます。"
@@ -560,6 +561,7 @@ def s_loop():
     s = content("Methods that combine operators share one loop",
                 "一つの実行の中で演算子を組み合わせる手法は、すべてこのループで書けます。"
                 "状態は、各演算子にどれだけ点を配るかの選択確率 p_k です。"
+                "演算子は例として、変異の式が違う 2 つの DE、DE 1 と DE 2 と、ES の 3 つにしました。"
                 "1 では、集団の各点をその選択確率に応じて演算子に割り当てます。色が担当の演算子です。"
                 "2 では、各演算子が自分のやり方で新しい点を作ります。"
                 "3 では、新しい点が元の点より良ければ置き換えます。"
@@ -677,10 +679,10 @@ def s_biedrzycki():
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "左の棒の下の数字は、比べた 17 通りの部品の組合せの中での順位です。")
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
-    x = I(8.3); w = SW - MX - x; h = I(0.9)
-    for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
+    x = I(8.3); w = SW - MX - x; h, gp = I(1.09), I(0.2)   # the cards span the chart, its title to the last rank
+    for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", INK),
                                     ("Key settings were never tuned", INK)]):
-        y = BODY_T + I(0.25) + k * (h + I(0.2))
+        y = BODY_T - I(0.05) + k * (h + gp)
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
@@ -715,11 +717,6 @@ def s_winners():
              align=PP_ALIGN.CENTER)
         text(s, cx - cw_ // 2, y_line + I(0.8), cw_, I(0.4), "Combined" if comb else "Single DE", size=16,
              color=MUTED, align=PP_ALIGN.CENTER)
-    ly = y_line + I(1.75)
-    for k, (t_, col) in enumerate([("Single DE", VERM), ("Combined methods or operators", HYB)]):
-        x = MX + I(3.2) + k * I(2.6)
-        shape(s, MSO_SHAPE.OVAL, x, ly + I(0.08), I(0.24), I(0.24), fill=col, line=None)
-        text(s, x + I(0.35), ly, I(4.5), I(0.4), t_, size=T_SEC, color=MUTED)
     keys = [k for _, _, k, _ in rows]
     source(s, sorted(set(keys + ["biedrzycki"]), key=cite), f"* 2nd after a bug fix {mark(['biedrzycki'])}.",
            headline=False)
@@ -922,7 +919,7 @@ def s_summary():
                 "三つ目、部品を足せば良くなるとは限りません。EA4eig では 4 つの部品より 2 つの部品の方が強い結果でした。")
     rows = [([B("Problem")], "Each landscape needs a different search", "sum_problem.png", "sum_found1.png",
              [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
-            ([B("Approach", VERM)], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
+            ([B("Approach")], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
              [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
             ([B("Do components help?")], "Remove each one and compare", "icon_parts.png", "sum_found3.png",
              [R("Not always. Two of EA4eig's four components beat all four")])]
@@ -1002,7 +999,7 @@ def s_examples():
         ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
         ln.line.color.rgb = BORDER; ln.line.width = Pt(1.25)
         text(s, MX + I(0.1), y, lab_w - I(0.1), rh, lab, size=T_SEC, bold=True,
-             color=VERM if r_ == 2 else MUTED, anchor=MSO_ANCHOR.MIDDLE)
+             color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         for k, (_, _, vals) in enumerate(cols):
             text(s, MX + lab_w + k * w, y, w, rh, vals[r_], size=T_SEC, align=PP_ALIGN.CENTER,
                  anchor=MSO_ANCHOR.MIDDLE)
@@ -1040,7 +1037,7 @@ def s_purpose():
          size=T_SEC, color=MUTED)
     from figs import APPROACH_X
     xr = pic.left + int(I(APPROACH_X) * sc)
-    text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach", VERM)]])
+    text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach")]])
     text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the rule that works",
          size=T_SEC, color=MUTED)
     source(s, ["rice"], headline=False)
@@ -1079,7 +1076,7 @@ def s_map():
                 "横の位置は発表の年で、塗りつぶした丸は競技会 CEC で優勝した手法です。"
                 "どちらの考え方も 2009 年ごろからあり、優勝した手法は両方の段にあります。"
                 "次の 3 枚で、上の段、下の段の成功の測り方、確率への変え方の順に見ます。")
-    groups = [("Fixed", MUTED, TINT, [
+    groups = [("Fixed", INK, TINT, [
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
                   ("Every operator, each point", [("CoDE", 2011, "wang2011", False, "r")]),
                   ("Fixed order of stages", [("HSES", 2018, "zhang2018", True, "r")])]),
@@ -1118,7 +1115,7 @@ def s_map():
     for yr in (2010, 2014, 2018, 2022):
         text(s, X(yr) - I(0.5), y + I(0.04), I(1.0), I(0.3), str(yr), size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
     d = I(0.18)
-    shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.1), d, d, fill=MUTED, line=MUTED, lw=2.0)
+    shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.1), d, d, fill=INK, line=INK, lw=2.0)
     text(s, MX + I(1.58), y + I(0.02), I(2.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
     source(s, sorted(set(used), key=used.index), headline=False)
 
@@ -1270,7 +1267,7 @@ def s_de_flow():
                 "u と x_i を比べて、良い方を i 番の席に戻します。"
                 "これを全員について行い、次の世代に進みます。"
                 "左の輪が 1 つの点についての 3 つの手順で、上の変異から時計回りに進みます。"
-                "右の図が集団で、黒い点が今の点 x_i です。"
+                "右の図が集団で、黒い点が今の点 x_i です。輪の中では、白抜きの丸が変異点 v、四角が試行点 u です。"
                 "次の 3 枚では輪を回し、説明する手順を右に出して拡大します。")
     s_de_strip(s, "intro")
 
@@ -1281,7 +1278,7 @@ def s_de_mut():
     s = content("Differential evolution (DE)",
                 "変異では、集団からランダムに 3 点を選びます。"
                 "2 点 x_r2 と x_r3 の差を F 倍して、残りの 1 点 x_r1 に足します。"
-                "黒い矢印が差、朱色の矢印がそれを F 倍して足したもので、その先が変異点 v です。"
+                "黒い矢印が差、朱色の矢印がそれを F 倍して足したもので、その先が変異点 v です。図の F は 0.8 です。"
                 "歩幅は集団の広がりで決まります。"
                 "右下のように、集団が広がっていれば差は大きく、集まると差も小さくなります。"
                 "同じ規則のまま、大きな探索から細かい探索に変わります。")
@@ -1343,7 +1340,7 @@ def cma_page(s, stage):
 def s_cma_sample():
     s = content("CMA-ES",
                 "最初の手順は点の生成です。"
-                "中心 m に、σ 倍した正規分布の乱数 y_k を足して、λ 個の点を作ります。"
+                "平均 m に、σ 倍した正規分布の乱数 y_k を足して、λ 個の点を作ります。"
                 "最初の C は単位行列なので分布は円です。"
                 "右下の 3 つは、σ が分布全体の大きさを、C が形を決めることを示します。"
                 "生成した点はすべて評価します。")
@@ -1352,14 +1349,14 @@ def s_cma_sample():
 def s_cma_mean():
     s = content("CMA-ES",
                 "評価した λ 点のうち良い μ 点を選びます。"
-                "良い順に大きな重み w_i をつけて平均を取り、それを新しい中心 m にします。"
-                "拡大図の点の大きさが重みで、1 位の点が最も強く中心を引き寄せます。"
+                "良い順に大きな重み w_i をつけて平均を取り、それを新しい平均 m にします。"
+                "拡大図の点の大きさが重みで、1 位の点が最も強く平均を引き寄せます。"
                 "右下の棒が μ が 6 のときの実際の重みで、合計は 1 です。")
     cma_page(s, "mean")
 
 def s_cma_cov():
     s = content("CMA-ES",
-                "良い点への中心からのステップ y_i を見ます。"
+                "平均から良い点へのステップを σ で割ったものを y_i:λ とします。"
                 "このステップの向きに分布が伸びるよう、共分散 C を更新します。"
                 "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
                 "拡大図はわかりやすさのため学習率を大きくしています。"
@@ -1369,7 +1366,7 @@ def s_cma_cov():
 
 def s_cma_sigma():
     s = content("CMA-ES",
-                "全体の大きさ σ は、中心が動いた道のりで調整します。"
+                "ステップ幅 σ は、平均が動いた道のりで調整します。"
                 "図のように何世代も同じ向きに進んでいるなら、歩幅が小さすぎるので σ を大きくします。"
                 "行ったり来たりしているなら、歩幅が大きすぎるので σ を小さくします。"
                 "道のりは進化経路 p_σ として累積し、ランダムに動いたときの長さと比べます。"
@@ -1428,11 +1425,12 @@ def s_cma_flow():
     sec("CMA-ES")
     s = content("CMA-ES",
                 "CMA-ES は点の集まりではなく、正規分布を一つ持ちます。"
-                "分布は中心 m、大きさ σ、形 C の三つで決まります。"
+                "分布は平均 m、ステップ幅 σ、共分散 C の三つで決まります。"
                 "毎世代、この分布から λ 個の点を生成し、評価します。"
                 "良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
                 "左の輪が 1 世代の 5 つの手順で、上の 1 から時計回りに進みます。"
-                "右の図が分布で、十字が中心 m、矢印が大きさ σ、楕円の形が C です。"
+                "右の図が分布で、十字が平均 m、矢印がステップ幅 σ、楕円の形が共分散 C です。"
+                "λ は 1 世代に作る点の数、μ はそのうち残す良い点の数です。"
                 "次の 4 枚では輪を回し、説明する手順を右に出して拡大します。")
     cma_page(s, "intro")
 

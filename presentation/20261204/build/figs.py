@@ -1096,15 +1096,13 @@ def spacma_fcp():
         ax.set_title(name, fontsize=22, color=DARK, pad=8)
         ax.set_xlim(0, budget); ax.set_ylim(0, 1)
         ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels([M("0"), M("15{,}000"), M("30{,}000")])
-        if ax is axes[1]:
-            ax.set_xticks([15_000, 30_000]); ax.set_xticklabels([M("15{,}000"), M("30{,}000")])
         ax.set_xlabel("Evaluations")
         clean(ax)
     axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0%"), M("50%"), M("100%")])
     axes[0].set_ylabel("Share of new points")
     axes[0].text(1500, 0.3, "L-SHADE", color="white", fontsize=20, fontweight="bold")
     axes[0].text(6000, 0.9, "CMA-ES", color="white", fontsize=20, fontweight="bold", va="center")
-    fig.subplots_adjust(wspace=0.08)
+    fig.subplots_adjust(wspace=0.2)                  # room for both panels' end labels, 30,000 and 0
     fig.savefig(OUT / "spacma_fcp.png")
     plt.close(fig)
 
@@ -1247,7 +1245,7 @@ def ea_cycle():
         ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, yt - 0.05, by + bh], color=VERM, lw=1.3, ls=(0, (4, 3)),
                  zorder=0)
     left = bx + 2.2; Gs = (bx + bw - 0.3 - left - 3 * S) / 2
-    titles = ["1  Better half", "2  Try nearby", "3  Keep the best"]
+    titles = ["1  Pick the better half", "2  Try nearby", "3  Keep the best"]
     for k in range(3):
         x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, (by + 0.25) / FH, S / FW, S / FH])
@@ -1951,7 +1949,7 @@ def p7_body():
     # arrow
     xa = 2 * P + G + 0.6
     ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 0.95, y0 + P / 2), arrowstyle="simple,head_width=1.2,head_length=0.9,tail_width=0.5",
-                      mutation_scale=40, color=VERM, lw=0))
+                      mutation_scale=40, color=GRAY, lw=0))     # vermillion means DE, so the arrow is neutral
     # approach: evaluations per rule over the run
     xb = APPROACH_X - 0.2                          # the bars start under the Approach header
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
@@ -2403,7 +2401,7 @@ def _cma_draw(a, k, big, G):
             a.plot(*m, "+", ms=18, mew=3, color="#5A5A5A", zorder=10)
             a.text(m[0] - 0.05, m[1] + 0.6, r"Old $m$", color="#5A5A5A", ha="right", **lab)
             a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
-            a.text(0.5, 0.95, "Bigger = more weight", transform=a.transAxes, color=BLUE, ha="center", va="top",
+            a.text(0.5, 0.95, "Size = weight", transform=a.transAxes, color=BLUE, ha="center", va="top",
                    fontsize=18, path_effects=halo, zorder=11)
     elif k == 3:
         a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2 if big else 1.2, ls=(0, (5, 4)), zorder=6))
@@ -2414,7 +2412,7 @@ def _cma_draw(a, k, big, G):
             a.plot(*m, "+", ms=16, mew=2.6, color=DARK, zorder=9)
         _ellipse(a, m, S2, BLUE, lw=3.2 if big else 1.8)
         if big:
-            a.text(0.06, 0.93, r"Steps $y_i$", transform=a.transAxes, color=BLUE, ha="left", va="top", **lab)
+            a.text(0.06, 0.93, r"Steps $y_{i:\lambda}$", transform=a.transAxes, color=BLUE, ha="left", va="top", **lab)
             a.text(0.94, 0.06, r"New $C$", transform=a.transAxes, color=BLUE, ha="right", va="bottom", **lab)
     else:
         d = -m / np.linalg.norm(m) * 0.5
@@ -2596,6 +2594,9 @@ def shade_memory_run():
         a.text(46500, 0.96 if best > 0.5 else 0.52, name.replace(" in a ", "\nin a "), fontsize=18, color=col,
                va="center", ha="left", linespacing=1.1, clip_on=False)
     a.text(29500, 0.45, "Rises again late in the run", fontsize=18, color=VERM, ha="right", va="center")
+    a.plot(47000, 0.3, "o", ms=7, color="#8A8A8A", mec="white", clip_on=False)      # what the end dots mean
+    a.text(47900, 0.3, "Error below " + M(r"10^{-8}"), fontsize=18, color="#4A4A4A", va="center", ha="left",
+           clip_on=False)
     a.set_xlim(0, 45000); a.set_ylim(0, 1.05)
     a.set_xticks([0, 20000, 40000]); a.set_xticklabels([M("0"), M("20,000"), M("40,000")])
     a.set_yticks([0, 0.5, 1]); a.set_yticklabels([M("0"), M("0.5"), M("1")])
@@ -2649,6 +2650,7 @@ def lshade_effect():
     top.set_ylim(0, 195)                          # linear, so L-SHADE's schedule reads as the straight line it is
     top.set_xticks([]); top.set_yticks([20, 180]); top.set_yticklabels([M(20), M(180)])
     top.set_ylabel("Points", fontsize=18, color="#4A4A4A")
+    top.text(B * 1.015, 4, M(4), fontsize=18, color=VERM, va="center", ha="left", clip_on=False)   # where L-SHADE ends
     bot.set_xticks([0, 50000, 100000]); bot.set_xticklabels([M("0"), M("50,000"), M("100,000")])
     bot.set_yticks([3, 10, 100]); bot.set_yticklabels([M(3), M(10), M(100)]); bot.minorticks_off()
     bot.set_ylim(2.5, 300)
@@ -2789,7 +2791,7 @@ def reward_kinds():
                 ax.add_patch(Circle((x, y), 0.07 + 0.07 * np.sqrt(g / 0.4), color=col, zorder=3))
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
-    ax.text(0.15, 0.6, "Filled = improved, size = how much", ha="left", va="center", fontsize=18, color="#4A4A4A")
+    ax.text(0.15, 0.6, "Filled = improved, size = improvement", ha="left", va="center", fontsize=18, color="#4A4A4A")
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
             ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
@@ -3117,8 +3119,8 @@ def cma_wheel(stage):
                path_effects=_halo(), zorder=11)
         a.text(0.06, 0.06, r"Shape $C$", transform=a.transAxes, fontsize=18, color=BLUE, ha="left", va="bottom",
                path_effects=_halo(), zorder=11)
-        _sym_rows(ax0, [("m", "Mean"), (r"\sigma", "Step size"), ("C", "Covariance")], CX0 + 3.6, 2.3, 0.45,
-                  dy=0.5)
+        _sym_rows(ax0, [("m", "Mean"), (r"\sigma", "Step size"), ("C", "Covariance"),
+                        (r"\lambda", "New points"), (r"\mu", "Points kept")], CX0 + 3.6, 2.58, 0.45, dy=0.42)
     else:
         card = {
             0: ("Draw new points from the distribution",
@@ -3131,13 +3133,13 @@ def cma_wheel(stage):
                 r"Weights $w_i$ of the $\mu = 6$ best points"),
             3: (r"Stretch $C$ along the successful steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
-                [(r"y_{i:\lambda}", r"Step to the $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
+                [(r"y_{i:\lambda}", r"Step to $i$-th best, divided by $\sigma$"), (r"c_\mu", "Learning rate")],
                 "In a real run, zoomed to the distribution"),
             4: (r"Grow $\sigma$ when steps keep one direction",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", r"Recent steps of $m$, summed"),
-                 (r"E\|\mathcal{N}(0,I)\|", "Its length for random steps")], "In a real run, over 45 generations"),
+                 (r"E\|\mathcal{N}(0,I)\|", "Expected length if random")], "In a real run, over 45 generations"),
         }[focus]
         area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22)
         _cma_extra(fig, ax0, focus, area, G)
@@ -3219,15 +3221,19 @@ def de_wheel(stage):
         a.plot(*xi, "o", ms=15, color="#3A3A3A", mec="white", mew=2, zorder=9)
         a.text(xi[0] - 0.1, xi[1] + 0.5, r"$x_i$", fontsize=22, color=DARK, ha="center", path_effects=_halo(), zorder=11)
         _sym_rows(ax0, [("x_i", "Current"), ("v", "Mutant"), ("u", "Trial")], CX0 + 3.6, 2.3, 0.5, dy=0.5)
+        mk = CX0 + 3.38                          # the marks the wheel uses for each symbol
+        ax0.plot(mk, 2.3, "o", ms=13, color="#3A3A3A", mec="white", mew=2, zorder=9)
+        ax0.plot(mk, 1.8, "o", ms=12, mfc="white", mec=VERM, mew=2.6, zorder=9)
+        ax0.plot(mk, 1.3, "s", ms=12, color=VERM, mec="white", mew=2, zorder=9)
     else:
         card = {
             0: ("Add a scaled difference to a point",
                 r"v = x_{r1} + F\,(x_{r2} - x_{r3})",
-                [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Three other points at random"), ("F", "Scale factor, such as 0.5")],
+                [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Three other points at random"), ("F", "Scale factor, such as 0.8")],
                 "Steps follow the spread of the points"),
             1: (r"Mix the coordinates of $v$ and $x_i$",
                 r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ x_{i,j}",
-                [(r"r_j", "Random number in [0, 1]"), (r"CR", "Crossover rate, such as 0.9")],
+                [(r"r_j", r"Random number in $[0,\,1]$"), (r"CR", "Crossover rate, such as 0.9")],
                 r"Six coordinates with $CR = 0.6$"),
             2: (r"Keep the better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
@@ -3349,7 +3355,7 @@ def shade_wheel():
              [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),", r"CR_i \sim \mathcal{N}(M_{CR,r},\ 0.1)"]),
             ("2", "Mutation also moves toward a top point",
              [r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"]),
-            ("5", "The values that improved are averaged in",
+            ("5", "Values that improved fill the next slot",
              [r"M_F \leftarrow \Sigma\, w_k F_k^2 \,/\, \Sigma\, w_k F_k,\ \ M_{CR} \leftarrow \Sigma\, w_k\, CR_k"])]:
         ax0.text(CX0 + 0.3, y, num, ha="left", va="top", fontsize=19, color=VERM, fontweight="bold")
         y = _put(ax0, CX0 + 0.62, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.07
@@ -3536,15 +3542,14 @@ def spacma_page(stage):
             gain.append(max(0.0, np.median(fit) - f(p)))
         P = 3.95; ym = 0.5
         a = fig.add_axes([0.75 / WFW, ym / WFH, P / WFW, P / WFH])
-        landscape(a, f, 4.0, n_levels=10, log=False)
-        points(a, pop, LIGHT, s=40, z=6)
+        landscape(a, f, 4.0, n_levels=10, log=False)   # only the new points that improved, nothing unlabelled
         for (p, de), g in zip(new, gain):
             if g > 0:
                 a.plot(*p, "s", ms=8 + 10 * np.sqrt(g / max(gain)), color=VERM if de else BLUE, mec="white", mew=1,
                        zorder=8)
         ax0.text(0.75 + P / 2, WFH - 0.04, "New points that improved", ha="center", va="top", fontsize=19,
                  color=DARK)
-        ax0.text(0.75 + P / 2, ym - 0.12, "Size = how much", ha="center", va="top", fontsize=18, color="#4A4A4A")
+        ax0.text(0.75 + P / 2, ym - 0.12, "Size = improvement", ha="center", va="top", fontsize=18, color="#4A4A4A")
         ax0.add_patch(FancyArrowPatch((4.85, ym + P / 2), (5.3, ym + P / 2), arrowstyle="-|>", mutation_scale=20,
                                       color=DARK, lw=2.2))
         b = fig.add_axes([5.45 / WFW, ym / WFH, 1.45 / WFW, (P - 0.5) / WFH])
@@ -3648,6 +3653,7 @@ def ea4_page(stage):
             b.set_title(title, fontsize=18, color=DARK, pad=4)
             if k == 0:
                 b.text(2, 1 / 20 + 0.03, "Too\nrare", ha="center", va="bottom", fontsize=18, color=BLUE, linespacing=1.0)
+                b.text(-0.55, 1 / 20 + 0.02, M("1/20"), ha="left", va="bottom", fontsize=18, color=DARK)   # the dashed line
         ax0.add_patch(FancyArrowPatch((x0 + 0.1 + w + 0.05, y0 + 0.7), (x0 + 0.1 + w + 0.36, y0 + 0.7),
                                       arrowstyle="-|>", mutation_scale=20, color=DARK, lw=2.2))
     _save_page(fig, f"ea4_page_{stage}")

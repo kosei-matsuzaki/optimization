@@ -253,3 +253,11 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 出典行の実測条件を「Our run(s) of 実装, 変数, 点数, 回数」の形にそろえ、L-SHADE の最初のページにも条件を書いた。Rice の文献番号は Problem の側へ。章ごとの Contents のノートを章の中身の説明に。
 - `rule_kinds(bars_only=True)` → rule_bars.png（配布資料の Fig. 10 用）。
 - 配布資料: 式 (3)(12) の折り返しと (9) の重み、題の改行、手法名のハイフン位置での改行を禁止、記号表を補完、y_{i:λ} の定義、CMA-ES と DE の実走の図、Fig. 7 の後半の上昇の説明と地形の対応、章 3 の題、ループの図をスライドと同じ図に、分類の表（Table 2）、規則の図と adaptive pursuit・UCB の例、引用の追加、優勝手法の表の語、Biedrzycki の順位、同じ著者のダッシュをやめた。9 ページ。
+
+## 2026-11-28 改善点 30 個ずつ（3 回目）
+- 色の意味: 背景の章と Summary で朱色を強調に使わない（3 枚目の One evaluation、7・44 枚目の Approach、7 枚目の矢印は灰色）。30 枚目は Fixed と Learned の見出しと優勝の丸を同じ色に。41 枚目のカード 2 の朱色をやめる。
+- 記号: CMA-ES の最初のページで λ と μ も定義。y_{i:λ} を図と式でそろえ、「over σ」を「divided by σ」に。DE の最初のページの凡例に輪の中と同じ印（●・○・■）。F の例は図と同じ 0.8。[0, 1] を数式フォントに。
+- 説明のない印をなくす: 36 枚目の親の白い点を消す。24 枚目の線の終わりの点に凡例。26 枚目の L-SHADE の終点 4 を明記。40 枚目の点線に 1/20。
+- 語: 「size = how much」を「size = improvement」、「Bigger = more weight」を「Size = weight」、手順の題を「Pick the better half」、見出しを elongated valleys に。SHADE の手順 5 を「Values that improved fill the next slot」。
+- 配置: 41 枚目のカードを棒グラフの題から最後の順位まで伸ばす。42 枚目の重複した凡例を削除。37 枚目の 2 枚のパネルの間を空け、右にも 0 の目盛り。
+- ノート: CMA-ES の章の語を平均・ステップ幅・共分散に統一、L-SHADE の 18D と図の 80 点の違い、DE 1・DE 2 の説明、図の F = 0.8、DE の印の説明。
