@@ -312,13 +312,13 @@ def method_strip(s, name, who, img, keys, col):
     pic.name = "chrome"                      # same place on every page of the strip, not re-centred per slide
 
 
-def method_intro(s, name, who, img, keys, col=INK, maxh=I(4.85)):
+def method_intro(s, name, who, img, keys, col=INK, maxh=I(4.85), note=None):
     """First slide of a method: headline = name (author, year); the figure fills the body."""
     method_head(s, name, who, col)
     top = BODY_T - I(0.05)
     pic = picture_fit(s, img, MX, top, CW, maxh)
     pic.left = (SW - pic.width) // 2
-    source(s, keys, headline=False)
+    source(s, keys, note, headline=False)
     return pic
 
 
@@ -351,6 +351,8 @@ REFS = {
     "bujok": "P. Bujok and P. Kolenovský, IEEE CEC, 2022.",
     "biedrzycki": "R. Biedrzycki, Evol. Comput. 34(2), 2026.",
     "stanovov2024": "V. Stanovov and E. Semenkin, IEEE CEC, 2024.",
+    "stanovov2021": "V. Stanovov et al., IEEE CEC, 2021.",
+    "biedrzycki2024": "R. Biedrzycki, Swarm Evol. Comput. 89, 2024.",
 }
 ORDER = []                                  # keys in order of first citation
 
@@ -430,7 +432,7 @@ def s_toc(current=0):
     rows = [("Background", "Why one algorithm is not enough", INK),
             ("CMA-ES", "Learning the covariance of a normal distribution", BLUE),
             ("DE", "New points from differences in the population", VERM),
-            ("Combining", "Splitting new points between methods", INK),
+            ("Combining", "Allocating new points among methods", INK),
             ("Do components help?", "Testing each component by removing it", INK),
             ("Summary", "Main points and open problems", INK)]
     if current == 0:
@@ -438,7 +440,19 @@ def s_toc(current=0):
                 "次に二つを一つの実行の中で組み合わせる方法を見て、組み合わせた部品が本当に効いているかを確かめた研究を紹介します。"
                 "最後にまとめと課題です。まず背景から始めます。")
     else:
-        note = f"次は {current + 1} 番目の {rows[current][0]} です。"
+        note = {1: "ここから部品になる一つ目の手法、CMA-ES です。"
+                   "正規分布を一つ持ち、その形を谷に合わせて学びます。"
+                   "1 世代の手順を一つずつ見たあと、実際に走らせた様子を見ます。",
+                2: "二つ目の部品、DE です。"
+                   "集団の中の点の差を使って新しい点を作ります。"
+                   "手順を見たあと、設定の選び方の難しさと、それを自動で決める SHADE と L-SHADE を紹介します。",
+                3: "ここから本題の組み合わせ方です。"
+                   "まず二つの手法の得意な地形を比べ、組み合わせる手法に共通のループを示します。"
+                   "次に、配分を実行前に決める手法と実行中に学ぶ手法に分けて見ます。"
+                   "最後に LSHADE-SPACMA を詳しく見ます。",
+                4: "組み合わせた部品が本当に効いているかを調べた研究です。"
+                   "CEC 2022 の優勝手法 EA4eig の仕組みを見てから、その分析の結果と、競技会の優勝手法の移り変わりを見ます。",
+                5: "最後に、背景で立てた問いへの答えと、残された課題です。"}[current]
     s.notes_slide.notes_text_frame.text = note
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
     for k, (nm, what, col) in enumerate(rows):
@@ -528,7 +542,7 @@ def s_cma_gif():
                 "18 世代目には最適解に着いています。"
                 "線は分布の中心が通った道です。")
     picture_centered(s, "cma_vs_iso_strip.png", SW // 2, BODY_T, w=CW)
-    source(s, "Our runs with pycma, 2 variables, 10 points per generation, the same seed.")
+    source(s, "Our runs of pycma with and without learning C, 2 variables, 10 points per generation, the same seed.")
 
 def s_lpsr_gif():
     s = content("L-SHADE shrinks the population as the budget runs out",
@@ -539,7 +553,8 @@ def s_lpsr_gif():
                 "減らすときは悪い点から捨てます。"
                 "L-SHADE は 2014 年の競技会 CEC で優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
     method_intro(s, "L-SHADE", "Tanabe & Fukunaga, 2014",
-                                  "lpsr_strip.png", ["tanabe2014"], col=VERM)
+                                  "lpsr_strip.png", ["tanabe2014"], col=VERM,
+                 note="Our run of L-SHADE, 2 variables, 800 evaluations.")
 
 def s_loop():
     s = content("Methods that combine operators share one loop",
@@ -591,56 +606,53 @@ def s_aos_eq():
     source(s, ["thierens", "fialho"])
 
 def s_rules():
-    s = content("Competition winners use the same loop with different rules",
+    s = content("Top competition entries share the loop but not the rule",
                 "競技会の上位手法も同じループで、配分の規則だけが違います。"
                 "LSHADE-SPACMA は改善量の比で点ごとの確率を動かします。"
                 "EBOwithCMAR は良さと広がりで部分集団ごとに採点します。"
-                "IMODE は改善率に比例して配り、EA4eig は成功回数でルーレットを回します。"
-                "どれも選択確率に下限を置き、どの部品にも評価を残しています。")
+                "IMODE は改善量に比例して配り、EA4eig は成功回数でルーレットを回します。"
+                "右の列が確率の下限です。"
+                "どの規則も確率に下限を置くか、下がりすぎたら戻すので、どの部品にも評価が残ります。"
+                "EA4eig は 2022 年に 1 位でしたが、不具合を直して計算し直すと 2 位になります。")
     D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
-    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", [("L-SHADE", D_), ("CMA-ES", E_)], "Per point, improvement"),
-            ("EBOwithCMAR", "CEC 2017, 1st", [("DE-like", D_), ("CMA-ES", E_)], "Per group, quality and spread"),
-            ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement"),
+    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", [("L-SHADE", D_), ("CMA-ES", E_)], "Per point, improvement", "0.2"),
+            ("EBOwithCMAR", "CEC 2017, 1st", [("DE-like", D_), ("CMA-ES", E_)], "Per group, quality and spread", "0.1"),
+            ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement", "0.1"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
-             "Per generation, successes")]
-    cw = [I(2.85), I(1.6), I(4.18), CW - I(8.63)]
-    top = BODY_T - I(0.1); h = I(0.68)
-    for k, (nm, res, parts, how) in enumerate([("Algorithm", "Result", None, "How probabilities are set")] + rows):
-        y = top + k * h; hdr = k == 0
-        if k % 2 == 1:
+             "Per generation, successes", "1/20")]
+    cw = [I(2.75), I(3.95), I(3.4), CW - I(10.1)]
+    top = BODY_T - I(0.1); hh, h = I(0.55), I(0.86)
+    heads = ["Algorithm", "Components", "How probabilities are set", "Lower bound"]
+    x = MX
+    for c, t_ in enumerate(heads):
+        text(s, x + (I(0.15) if c == 0 else I(0.1)), top, cw[c], hh, t_, size=T_SEC, bold=True, color=MUTED,
+             anchor=MSO_ANCHOR.MIDDLE)
+        x += cw[c]
+    from PIL import ImageFont
+    font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160)
+    for k, (nm, res, parts, how, low) in enumerate(rows):
+        y = top + hh + k * h
+        if k % 2 == 0:
             box(s, MX, y, CW, h, fill=TINT)
-        x = MX
-        key = {"LSHADE-SPACMA": "mohamed", "EBOwithCMAR": "kumar", "IMODE": "sallam", "EA4eig": "bujok"}.get(nm)
-        text(s, x + I(0.15), y, cw[0] - I(0.15), h,
-             [[B(nm, MUTED if hdr else INK)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])],
-             size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
-        x += cw[0]
-        text(s, x + I(0.1), y, cw[1], h, res, size=16 if not hdr else T_SEC, bold=hdr, color=MUTED,
-             anchor=MSO_ANCHOR.MIDDLE)
-        x += cw[1]
-        if hdr:
-            text(s, x + I(0.1), y, cw[2], h, "Components", size=T_SEC, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        else:
-            cx = x + I(0.1)
-            for t_, (fill, col) in parts:
-                from PIL import ImageFont
-                tw_ = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160).getlength(t_) / 720
-                cwid = I(tw_ + 0.26)                    # text width plus the same margin on both sides
-                box(s, cx, y + I(0.13), cwid, h - I(0.26), fill=fill if k % 2 == 0 else WHITE)
-                tb = text(s, cx, y + I(0.13), cwid, h - I(0.26), t_, size=16, bold=True, color=col,
-                          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-                tb.text_frame.word_wrap = False
-                cx += cwid + I(0.1)
+        key = {"LSHADE-SPACMA": "mohamed", "EBOwithCMAR": "kumar", "IMODE": "sallam", "EA4eig": "bujok"}[nm]
+        text(s, MX + I(0.15), y, cw[0] - I(0.15), h,
+             [[B(nm), R(" " + mark([key]), MUTED, size=14, base=30000)],
+              {"runs": [R(res, MUTED, size=16)], "gap": 2}], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+        cx = MX + cw[0] + I(0.1)
+        for t_, (fill, col) in parts:
+            cwid = I(font.getlength(t_) / 720 + 0.22)          # text width plus the same margin on both sides
+            box(s, cx, y + I(0.2), cwid, h - I(0.4), fill=fill if k % 2 else WHITE)
+            tb = text(s, cx, y + I(0.2), cwid, h - I(0.4), t_, size=16, bold=True, color=col,
+                      align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+            tb.text_frame.word_wrap = False
+            cx += cwid + I(0.08)
+        x = MX + cw[0] + cw[1]
+        text(s, x + I(0.1), y, cw[2] - I(0.1), h, how, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         x += cw[2]
-        text(s, x + I(0.1), y, cw[3] - I(0.1), h, how, size=T_SEC, bold=hdr, color=MUTED if hdr else INK,
-             anchor=MSO_ANCHOR.MIDDLE)
-    y = top + 5 * h + I(0.25)
-    text(s, MX + I(0.15), y, I(2.6), I(0.6), "IMODE's rule", size=T_SEC, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    pic = math(s, r"p_k = \min\left(0.9,\ \max\left(0.1,\ q_k \,/\, \Sigma_j\, q_j\right)\right)",
-               MX + cw[0] + I(0.1), y + I(0.3), size=T_BODY + 2, cy=True)
-    qk = math(s, r"q_k", pic.left + pic.width + I(0.45), y + I(0.3), size=T_SEC, color=MUTED, cy=True)
-    text(s, qk.left + qk.width + I(0.15), y, I(3.0), I(0.6), "Mean improvement of k", size=T_SEC, color=MUTED,
-         anchor=MSO_ANCHOR.MIDDLE)
+        pic = math(s, low, x + I(0.1), y + h // 2, size=T_BODY, cy=True)
+        if nm == "EA4eig":
+            text(s, pic.left + pic.width + I(0.1), y, I(1.0), h, "then reset", size=16, color=MUTED,
+                 anchor=MSO_ANCHOR.MIDDLE)
     keys = sorted(["mohamed", "kumar", "sallam", "bujok", "biedrzycki"], key=cite)
     source(s, keys, f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
 
@@ -663,19 +675,54 @@ def s_biedrzycki():
                 "範囲外の点を評価する不具合を直すと EA4eig は 2 位に下がります。"
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
-                "競技会でも組合せが勝ち続けてはいません。2024 年の優勝手法 L-SRTDE は単一戦略の DE です。")
+                "左の棒の下の数字は、比べた 17 通りの部品の組合せの中での順位です。")
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
-    x = I(8.3); w = SW - MX - x; h = I(0.78)
+    x = I(8.3); w = SW - MX - x; h = I(0.9)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", VERM),
-                                    ("Key settings were never tuned", INK), ("The 2024 winner is one DE", INK)]):
-        y = BODY_T - I(0.05) + k * (h + I(0.16))
+                                    ("Key settings were never tuned", INK)]):
+        y = BODY_T + I(0.25) + k * (h + I(0.2))
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        runs = [R(t_, col)] + ([R(" " + mark(["stanovov2024"]), MUTED, size=14, base=30000)] if k == 3 else [])
-        text(s, x + I(0.65), y, w - I(0.8), h, [runs], size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
-    r = s._headline.text_frame.paragraphs[0].add_run(); r.text = " " + mark(["biedrzycki"])
-    _run(r, dict(base=30000), 20, False, MUTED)
-    source(s, ["biedrzycki", "stanovov2024"], headline=False)
+        text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
+    source(s, ["biedrzycki"])
+
+
+def s_winners():
+    s = content("Combined methods and single DEs take turns winning",
+                "競技会 CEC の優勝手法を年の順に並べました。"
+                "朱色の丸は一つの DE を磨いた手法、灰色の丸は複数の手法や演算子を組み合わせた手法です。"
+                "2017 年から 2022 年は組み合わせた手法が多く勝っていますが、2021 年と 2024 年は一つの DE が勝ちました。"
+                "2022 年の EA4eig は、不具合を直して計算し直すと 2 位になります。"
+                "組み合わせることが常に有利とは言えません。"
+                "載せていない年は形式が違うので外しました。")
+    rows = [("2014", "L-SHADE", "tanabe2014", False), ("2017", "EBOwithCMAR", "kumar", True),
+            ("2018", "HSES", "zhang2018", True), ("2020", "IMODE", "sallam", True),
+            ("2021", "NL-SHADE-RSP", "stanovov2021", False), ("2022", "EA4eig*", "bujok", True),
+            ("2024", "L-SRTDE", "stanovov2024", False)]
+    n = len(rows); cw_ = int(CW / n)
+    y_line = BODY_T + I(1.55)
+    ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX + cw_ // 2, y_line, MX + CW - cw_ // 2, y_line)
+    ln.line.color.rgb = LINE; ln.line.width = Pt(2)
+    d = I(0.42)
+    for k, (yr, nm, key, comb) in enumerate(rows):
+        cx = MX + int(cw_ * (k + 0.5))
+        text(s, cx - cw_ // 2, y_line - I(0.95), cw_, I(0.4), yr, size=T_BODY, bold=True, color=MUTED,
+             align=PP_ALIGN.CENTER)
+        col = HYB if comb else VERM
+        shape(s, MSO_SHAPE.OVAL, cx - d // 2, y_line - d // 2, d, d, fill=col, line=WHITE, lw=2.5)
+        text(s, cx - cw_ // 2 - I(0.25), y_line + I(0.4), cw_ + I(0.5), I(0.4),
+             [[B(nm, col, size=16), R(" " + mark([key]), MUTED, size=12, base=30000)]], size=16,
+             align=PP_ALIGN.CENTER)
+        text(s, cx - cw_ // 2, y_line + I(0.8), cw_, I(0.4), "Combined" if comb else "Single DE", size=16,
+             color=MUTED, align=PP_ALIGN.CENTER)
+    ly = y_line + I(1.75)
+    for k, (t_, col) in enumerate([("Single DE", VERM), ("Combined methods or operators", HYB)]):
+        x = MX + I(3.2) + k * I(2.6)
+        shape(s, MSO_SHAPE.OVAL, x, ly + I(0.08), I(0.24), I(0.24), fill=col, line=None)
+        text(s, x + I(0.35), ly, I(4.5), I(0.4), t_, size=T_SEC, color=MUTED)
+    keys = [k for _, _, k, _ in rows]
+    source(s, sorted(set(keys + ["biedrzycki"]), key=cite), f"* 2nd after a bug fix {mark(['biedrzycki'])}.",
+           headline=False)
 
 
 def s_ela():
@@ -852,8 +899,8 @@ def s_agenda():
     w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(3.9)
     cards = [("CMA-ES", "flow_cma_update.png", "Learns the covariance of a normal distribution", BLUE),
              ("DE", "flow_de_mut.png", "Builds new points from differences in the population", VERM),
-             ("Combining", "sig_success.png", "Splits new points between methods, fixed or learned", INK),
-             ("Do components help?", "icon_code.png", "Tests each component by removing it", INK)]
+             ("Combining", "agenda_comb.png", "Allocates points among methods, fixed or learned", INK),
+             ("Do components help?", "agenda_parts.png", "Tests each component by removing it", INK)]
     for k, (nm, icon, what, col) in enumerate(cards):
         x = MX + k * (w + I(0.3))
         box(s, x, top, w, h, fill=TINT)
@@ -877,7 +924,7 @@ def s_summary():
              [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
             ([B("Approach", VERM)], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
              [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
-            ([B("Do components help?")], "Remove each one and compare", "icon_code.png", "sum_found3.png",
+            ([B("Do components help?")], "Remove each one and compare", "icon_parts.png", "sum_found3.png",
              [R("Not always. Two of EA4eig's four components beat all four")])]
     top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
     xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.7), MX + I(6.25), MX + I(8.75)
@@ -907,16 +954,19 @@ def s_open():
                 "調整の手間や順位の付け方で結論が変わります。"
                 "最後に、組み合わせた手法を見るときは、各部品が何を足しているかと、次の評価を誰に配るかを決めているものは何かを問うてください。")
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.35)
-    for k, (icon, hd, d) in enumerate([
-            ("icon_code.png", "Component effects", "Bugs hide in large combinations, so compare with components removed"),
-            ("sig_reward.png", "Better reward signals", "Improvement is short-term and noisy"),
-            ("icon_fair.png", "Fair comparison", "Tune every method equally before comparing")]):
+    for k, (icon, hd, d, key) in enumerate([
+            ("icon_parts.png", "Component effects", "Bugs hide in large combinations, so compare with components removed",
+             "biedrzycki"),
+            ("sig_reward.png", "Reward signals", "Improvement is short-term and noisy", "fialho"),
+            ("icon_fair.png", "Fair comparison", "Tune every method equally before comparing", "biedrzycki2024")]):
         card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
-            [B(hd)], {"runs": [R(d, size=T_SEC)], "gap": 8}], icon_w=I(2.0))
+            [B(hd), R(" " + mark([key]), MUTED, size=14, base=30000)], {"runs": [R(d, size=T_SEC)], "gap": 8}],
+             icon_w=I(2.0))
+    source(s, sorted(["biedrzycki", "fialho", "biedrzycki2024"], key=cite), headline=False)
 
 def s_refs():
     items = [f"[{k + 1}] {REFS[key]}" for k, key in enumerate(ORDER)]
-    per = 12                                                 # one column, 12 per slide
+    per = 13                                                 # one column, 13 per slide
     pages = [items[k:k + per] for k in range(0, len(items), per)]
     for n, page in enumerate(pages, 1):
         title = "References" if len(pages) == 1 else f"References ({n}/{len(pages)})"
@@ -985,12 +1035,12 @@ def s_purpose():
     top = BODY_T - I(0.05)
     pic = picture(s, "p7_body.png", MX, top + I(0.85), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
-    text(s, MX, top, I(6.0), I(0.45), [[B("Problem")]])
+    text(s, MX, top, I(6.0), I(0.45), [[B("Problem"), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
     text(s, MX, top + I(0.45), I(6.5), I(0.45), "Each needs a different search, unknown in advance",
          size=T_SEC, color=MUTED)
     from figs import APPROACH_X
     xr = pic.left + int(I(APPROACH_X) * sc)
-    text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach", VERM), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
+    text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach", VERM)]])
     text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the rule that works",
          size=T_SEC, color=MUTED)
     source(s, ["rice"], headline=False)
@@ -1022,7 +1072,7 @@ def _early(headline, note, items):
 
 
 def s_map():
-    s = content("Combining methods differ in how the split is decided",
+    s = content("Combining methods differ in how the allocation is decided",
                 "組み合わせる手法を、各演算子に配る新しい点の割合をどう決めるかで分けます。"
                 "上の段 Fixed は実行の前に決めておく手法、下の段 Learned は実行中の結果から学ぶ手法です。"
                 "下の段はさらに、何を成功とみなすかで分かれます。"
@@ -1074,7 +1124,7 @@ def s_map():
 
 
 def s_fixed():
-    s = content("Fixed: the split is set before the run",
+    s = content("Fixed methods set the allocation before the run",
                 "実行前に配分を決める手法の 3 つの考え方を、新しい点のうち各演算子が作る割合の推移で描きました。"
                 "PAP は手法ごとに別の集団と評価回数の予算を持たせ、ときどき良い点をやり取りします。"
                 "CoDE は 1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。"
@@ -1095,7 +1145,7 @@ def s_fixed():
 
 
 def s_reward():
-    s = content("Learned: what counts as success changes the winner",
+    s = content("What counts as success changes the top operator",
                 "実行中に学ぶ手法は、演算子ごとの成功を報酬として測り、それで次の割合を決めます。"
                 "左は 1 世代の試行の例で、塗りつぶした丸が改善した試行、大きさが改善量です。"
                 "成功率で測ると DE 1 が一番で、SaDE がこの測り方です。EA4eig は成功の回数を数えます。"
@@ -1117,7 +1167,7 @@ def s_reward():
 
 
 def s_rule():
-    s = content("Learned: a rule turns the rewards into probabilities",
+    s = content("A rule turns the rewards into probabilities",
                 "報酬が決まったら、それを選択確率に変える規則が要ります。"
                 "報酬には前のスライドの成功率を使います。同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
                 "確率一致は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
@@ -1335,7 +1385,7 @@ def s_de_run():
                 "最初は全体に散らばっていた集団が、一つの局所解に閉じ込められずに、中央の最適解のまわりの谷へ集まっていきます。"
                 "点が集まると差も小さくなり、自然に細かい探索に移ります。")
     picture_centered(s, "de_run_strip.png", SW // 2, BODY_T + I(0.2), w=CW)
-    source(s, "Our run of DE with 30 points, F = 0.5, CR = 0.9.")
+    source(s, "Our run of DE/rand/1/bin, 2 variables, 30 points, F = 0.5, CR = 0.9.")
 
 def s_shade():
     s = content("SHADE learns a different CR for each problem",
@@ -1347,7 +1397,7 @@ def s_shade():
                 "手で選んだ値に近い値を、走らせながら自分で見つけています。"
                 "線の終わりの点は、誤差が 10 のマイナス 8 乗を下回ったところです。")
     picture_centered(s, "shade_memory_run.png", SW // 2, BODY_T + I(0.05), h=I(4.6))
-    source(s, "Our re-implementation of SHADE with 100 points and 10 variables, 5 runs on each landscape.")
+    source(s, "Our runs of SHADE, 10 variables, 100 points, 5 runs on each landscape.")
 
 
 def s_de_tuning():
@@ -1359,7 +1409,7 @@ def s_de_tuning():
                 "変数どうしが独立なら座標を少しずつ変えるのが良く、絡んでいるならまとめて変える必要があるためです。"
                 "良い設定は問題によって逆になるので、問題ごとに調整が必要になります。")
     picture_centered(s, "de_tuning.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
-    source(s, "Our runs of DE/rand/1/bin with 50 points and 10 variables, median of 5 runs.")
+    source(s, "Our runs of DE/rand/1/bin, 10 variables, 50 points, median of 5 runs.")
 
 
 def s_lshade_effect():
@@ -1371,7 +1421,7 @@ def s_lshade_effect():
                 "回転したラストリギン関数、10 変数で 7 回ずつ走らせ、誤差の中央値を描きました。"
                 "右の数字が最後の誤差で、L-SHADE が一番小さくなりました。")
     picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
-    source(s, "Our re-implementation, rotated Rastrigin function with 10 variables, median of 7 runs.")
+    source(s, "Our runs of SHADE with three population sizes, rotated Rastrigin, 10 variables, median of 7 runs.")
 
 
 def s_cma_flow():
@@ -1438,7 +1488,7 @@ def s_spacma_run():
                 "FCP は改善量の合計で決まるので、大きく進める段階の方法に多く配られます。"
                 "原著の実装とは細部が違うので、傾向として見てください。")
     picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))
-    source(s, "Our re-implementation with a simplified step-size rule, 10 variables, mean of 5 runs.")
+    source(s, "Our runs of LSHADE-SPACMA with a simplified step-size rule, 10 variables, mean of 5 runs.")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -1448,7 +1498,7 @@ s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gi
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
-s_ea4eig(); s_ea4_reset(); s_biedrzycki()
+s_ea4eig(); s_ea4_reset(); s_biedrzycki(); s_winners()
 s_summary(); s_open(); s_refs()
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.

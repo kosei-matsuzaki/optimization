@@ -448,13 +448,15 @@ def alloc_shares():
 def biedrzycki_bars():
     """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
     rows = [("IDEbd + jSO only", 221_912, VERM), ("All 4 components", 159_090, GRAY), ("CoBiDE alone", 97_200, LIGHT)]
+    ranks = ["Rank 1 of 17", "Rank 15 of 17", "Rank 17 of 17"]       # rank among the 17 configurations compared
     fig, ax = plt.subplots(figsize=(7.4, 3.9))
     fig.subplots_adjust(0.36, 0.04, 0.83, 0.86)
     for i, (lab, v, c) in enumerate(rows):
         ax.barh(i, v, color=c, height=0.62)
         ax.text(v + 4_000, i, M(f"{v:,}"), va="center", fontsize=22, color=DARK)
-        ax.text(-6_000, i, lab, va="center", ha="right", fontsize=22,
+        ax.text(-6_000, i - 0.13, lab, va="center", ha="right", fontsize=22,
                 color=VERM if i == 0 else DARK, fontweight="bold" if i < 2 else "normal")
+        ax.text(-6_000, i + 0.27, ranks[i], va="center", ha="right", fontsize=17, color="#5A5A5A")
     ax.invert_yaxis(); ax.set_xlim(0, 225_000); ax.axis("off")
     ax.text(0, -0.62, "CEC 2022 score, higher is better", fontsize=20, color=GRAY, ha="left", va="bottom")
     fig.savefig(OUT / "biedrzycki.png", bbox_inches=None, transparent=True)
@@ -1098,13 +1100,47 @@ def spacma_fcp():
             ax.set_xticks([15_000, 30_000]); ax.set_xticklabels([M("15{,}000"), M("30{,}000")])
         ax.set_xlabel("Evaluations")
         clean(ax)
-    axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0"), M("50%"), M("100%")])
+    axes[0].set_yticks([0, 0.5, 1]); axes[0].set_yticklabels([M("0%"), M("50%"), M("100%")])
     axes[0].set_ylabel("Share of new points")
     axes[0].text(1500, 0.3, "L-SHADE", color="white", fontsize=20, fontweight="bold")
     axes[0].text(6000, 0.9, "CMA-ES", color="white", fontsize=20, fontweight="bold", va="center")
     fig.subplots_adjust(wspace=0.08)
     fig.savefig(OUT / "spacma_fcp.png")
     plt.close(fig)
+
+
+def agenda_icons():
+    """Pictures for the agenda cards, in the same tinted panel as the CMA-ES and DE flow icons."""
+    from matplotlib.patches import FancyBboxPatch
+
+    def base():
+        fig, ax = _icon_ax()
+        ax.add_patch(FancyBboxPatch((0.02, 0.02), 1.96, 1.21, boxstyle="round,pad=0,rounding_size=0.1",
+                                    fc="#EEF2F6", ec="none"))
+        return fig, ax
+    # combining: the share of new points of each operator over a run
+    fig, ax = base()
+    t = np.linspace(0.18, 1.82, 60)
+    rng = np.random.default_rng(1)
+    a = 0.3 + 0.08 * np.sin(5 * t) + 0.03 * rng.standard_normal(60)
+    b = 0.45 + 0.06 * np.cos(4 * t)
+    y0, h = 0.16, 0.93
+    lo = y0 + 0 * t
+    for part, c in [(a, VERM_SOFT), (b, VERM), (1 - a - b, BLUE)]:
+        ax.fill_between(t, lo, lo + h * part, color=c, lw=0)
+        lo = lo + h * part
+        ax.plot(t, lo, color="white", lw=0.8)
+    _save_icon(fig, "agenda_comb")
+    # do components help: the full method against one with components removed (also bare, for cards and rows
+    # that are already tinted)
+    for name, framed in (("agenda_parts", True), ("icon_parts", False)):
+        fig, ax = base() if framed else _icon_ax()
+        for x, hgt, c, n in [(0.55, 0.5, GRAY, 4), (1.15, 0.75, VERM, 2)]:     # bar = score, dots = components
+            ax.add_patch(plt.Rectangle((x, 0.18), 0.32, hgt, color=c, lw=0))
+            for j in range(n):
+                ax.plot(x + 0.16 - 0.06 * (n - 1) + 0.12 * j, 0.18 + hgt + 0.11, "o", ms=5, color=DARK, zorder=8)
+        ax.plot([0.4, 1.62], [0.18, 0.18], color=DARK, lw=1.6)
+        _save_icon(fig, name)
 
 
 def flow_icons():
@@ -1772,7 +1808,7 @@ def lpsr_strip():
     chart.plot(e, n0 + (nmin - n0) * e / budget, color=VERM, lw=3)
     chart.set_xlim(-budget * 0.02, budget * 1.02); chart.set_ylim(0, n0 * 1.1)
     chart.set_yticks([nmin, n0]); chart.set_yticklabels([M(f"{nmin}"), M(f"{n0}")], fontsize=20)
-    chart.set_xticks([0, budget]); chart.set_xticklabels([M(0), "Budget"], fontsize=20)
+    chart.set_xticks([0, budget]); chart.set_xticklabels([M(0), "Budget"], fontsize=18)
     chart.get_xticklabels()[1].set_horizontalalignment("right")
     chart.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=-14)
     chart.set_ylabel("Points", fontsize=18, color="#4A4A4A", labelpad=6)
@@ -2364,8 +2400,8 @@ def _cma_draw(a, k, big, G):
             points(a, p_, BLUE, s=(50 + 800 * wk) if big else (10 + 120 * wk), z=8)
         a.plot(*m2, "o", ms=12 if big else 6, mfc="white", mec=DARK, mew=2.6 if big else 1.4, zorder=10)
         if big:
-            a.plot(*m, "+", ms=18, mew=3, color=GRAY, zorder=9)
-            a.text(m[0] - 0.1, m[1] + 0.45, r"Old $m$", color="#5A5A5A", ha="center", **lab)
+            a.plot(*m, "+", ms=18, mew=3, color="#5A5A5A", zorder=10)
+            a.text(m[0] - 0.05, m[1] + 0.6, r"Old $m$", color="#5A5A5A", ha="right", **lab)
             a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
             a.text(0.5, 0.95, "Bigger = more weight", transform=a.transAxes, color=BLUE, ha="center", va="top",
                    fontsize=18, path_effects=halo, zorder=11)
@@ -2441,15 +2477,17 @@ def _de_draw(a, k, big, S, sc):
         a.plot(*v, "o", ms=13 * sc, mfc="white", mec=VERM, mew=2.8 * sc, zorder=9)
         a.plot(*u, "s", ms=14 * sc, color=VERM, mec="white", mew=2, zorder=9)
         if big:
-            for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.45), (v, r"$v$", 0.5, -0.3), (u, r"$u$", 0.5, -0.4)]:
+            for p_, t, dx, dy in [(xi, r"$x_i$", -0.1, 0.45), (v, r"$v$", 0.25, -0.75), (u, r"$u$", -0.2, -0.85)]:
                 a.text(p_[0] + dx, p_[1] + dy, t, **lab)
     else:
         a.plot(*xi, "o", ms=14 * sc, color=LIGHT, mec="white", mew=2, zorder=9)
         a.plot(*u, "s", ms=14 * sc, color=VERM, mec="white", mew=2, zorder=9)
         _arrow(a, xi, u, DARK, lw=2.4 * sc, ms=18 * sc)
         if big:
-            a.text(xi[0] + 0.6, xi[1] + 0.6, M(f"f(x_i) = {f(xi):.1f}"), **lab)
-            a.text(u[0] + 0.15, u[1] - 0.85, M(f"f(u) = {f(u):.1f}"), **dict(lab, color=VERM, ha="left"))
+            tag = dict(fontsize=22, zorder=11, va="center",
+                       bbox=dict(boxstyle="round,pad=0.25,rounding_size=0.2", fc="white", ec="none", alpha=0.92))
+            a.text(xi[0] + 0.45, xi[1] + 0.75, M(f"f(x_i) = {f(xi):.1f}"), color=DARK, ha="left", **tag)
+            a.text(u[0] + 0.45, u[1] - 0.75, M(f"f(u) = {f(u):.1f}"), color=VERM, ha="left", **tag)
 
 
 def de_run_strip():
@@ -2477,6 +2515,7 @@ def de_run_strip():
         a = fig.add_axes([(x0 + k * (S + Gp)) / FW, 0.05 / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=7, log=False)
         points(a, frames[g], VERM, s=55, z=8)
+        a.plot(0, 0, marker="*", ms=22, color=DARK, mec="white", mew=1.4, zorder=9)   # the optimum stays visible
         a.set_title(M(f"g = {g}"), fontsize=22, color=DARK, pad=8)
         if k < 3:
             fig.add_artist(plt.Line2D([(x0 + k * (S + Gp) + S + Gp / 2) / FW], [(0.05 + S / 2) / FH], marker=">",
@@ -2556,6 +2595,7 @@ def shade_memory_run():
                fontsize=18, color=col, va="top" if best > 0.5 else "bottom", ha="left")
         a.text(46500, 0.96 if best > 0.5 else 0.52, name.replace(" in a ", "\nin a "), fontsize=18, color=col,
                va="center", ha="left", linespacing=1.1, clip_on=False)
+    a.text(29500, 0.45, "Rises again late in the run", fontsize=18, color=VERM, ha="right", va="center")
     a.set_xlim(0, 45000); a.set_ylim(0, 1.05)
     a.set_xticks([0, 20000, 40000]); a.set_xticklabels([M("0"), M("20,000"), M("40,000")])
     a.set_yticks([0, 0.5, 1]); a.set_yticklabels([M("0"), M("0.5"), M("1")])
@@ -2576,8 +2616,8 @@ def lshade_effect():
     Q, _ = np.linalg.qr(np.random.default_rng(1).standard_normal((D, D)))
     f = lambda X: algos.rastrigin(X @ Q.T)
     grid = np.linspace(0, B, 201)
-    runs = [("Fixed, 20 points", 20, False, LIGHT if False else "#9A9A9A", 2.2),
-            ("Fixed, 180 points", 180, False, "#3A3A3A", 2.2),
+    runs = [("Fixed, 20 points", 20, False, "#8A8A8A", 2.2),
+            ("Fixed, 180 points", 180, False, "#2A2A2A", 2.2),
             ("L-SHADE, 180 to 4", 180, True, VERM, 3.4)]
     FW, FH = 11.0, 4.75
     fig = plt.figure(figsize=(FW, FH))
@@ -2625,7 +2665,7 @@ def cma_de_table():
     for fn in range(1, 25):
         a, b = ip[str(fn)]["ert"], ls[str(fn)]["ert"]
         win[fn] = None if not (np.isfinite(a) or np.isfinite(b)) else ("cma" if a < b else "de")
-    FW, FH = 12.0, 4.75
+    FW, FH = 12.0, 5.0
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
     x0, c1, c2, w = 0.1, 2.35, 7.15, 4.65         # row headers, then the two columns
@@ -2633,9 +2673,11 @@ def cma_de_table():
             ("New points", "Drawn from the distribution", "Built from differences of points"),
             ("Step size", r"$\sigma$, set by the path of the mean", "Follows the spread of the points"),
             ("Learns", r"Covariance $C$, the shape of the valley", r"$F$ and $CR$, in SHADE"),
-            ("Strong on", "Elongated, rotated valleys", "Many minima, independent variables"),
+            ("Strong on", "Elongated valleys,\nin any direction", "Many local minima,\nindependent variables"),
             ("Faster on BBOB", None, None)]
-    top, rh = 3.95, 0.57
+    top = 4.2
+    rhs = [0.55, 0.55, 0.55, 0.55, 0.9, 0.55]     # the landscape row is taller, so its pictures read
+    edges = top - np.concatenate([[0], np.cumsum(rhs)])
     # column heads with small icons
     for cx_, name, col in ((c1, "CMA-ES", BLUE), (c2, "DE", VERM)):
         ax.text(cx_ + 0.55, top + 0.36, name, ha="left", va="center", fontsize=24, color=col, fontweight="bold")
@@ -2650,17 +2692,17 @@ def cma_de_table():
             ic.annotate("", xy=(0.6, 0.7), xytext=(-0.7, -0.6), arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.6))
     ax.plot([x0, c2 + w], [top, top], color=DARK, lw=1.4)
     for i, (head, a, b) in enumerate(rows):
-        y = top - (i + 0.5) * rh
+        y = (edges[i] + edges[i + 1]) / 2
         ax.text(x0, y, head, ha="left", va="center", fontsize=19, color=DARK, fontweight="bold")
         if head == "Strong on":                  # a thumbnail of the landscape, as in the background
             for cx_, (ff, lim, lg) in ((c1, (rotated_valley(theta=35, cond=30)[0], 2.7, True)),
                                        (c2, (Rastrigin(), 1.6, False))):
-                th = fig.add_axes([cx_ / FW, (y - 0.25) / FH, 0.5 / FW, 0.5 / FH])
+                th = fig.add_axes([cx_ / FW, (y - 0.38) / FH, 0.76 / FW, 0.76 / FH])
                 landscape(th, ff, lim, n_levels=6 if not lg else 12, log=lg, star=False, res=160)
-        dx = 0.65 if head == "Strong on" else 0.0
+        dx = 0.95 if head == "Strong on" else 0.0
         if a is not None:
-            ax.text(c1 + dx, y, a, ha="left", va="center", fontsize=18, color=DARK)
-            ax.text(c2 + dx, y, b, ha="left", va="center", fontsize=18, color=DARK)
+            ax.text(c1 + dx, y, a, ha="left", va="center", fontsize=18, color=DARK, linespacing=1.15)
+            ax.text(c2 + dx, y, b, ha="left", va="center", fontsize=18, color=DARK, linespacing=1.15)
         else:                                    # one square per BBOB function, filled where this one is faster
             for cx_, key, col in ((c1, "cma", BLUE), (c2, "de", VERM)):
                 n = 0
@@ -2670,9 +2712,9 @@ def cma_de_table():
                                                fc=col if hit else "#E6EAEE", ec="none"))
                 ax.text(cx_ + 24 * 0.135 + 0.12, y, f"{n} of 24", ha="left", va="center", fontsize=18,
                         color=col, fontweight="bold")
-        ax.plot([x0, c2 + w], [top - (i + 1) * rh] * 2, color="#D5DBE1", lw=1)
-    ax.text(x0, top - len(rows) * rh - 0.28,
-            r"Squares are BBOB $f_1$ to $f_{24}$ in 10 variables, IPOP-CMA-ES against L-SHADE",
+        ax.plot([x0, c2 + w], [edges[i + 1]] * 2, color="#D5DBE1", lw=1)
+    ax.text(x0, edges[-1] - 0.28,
+            r"Squares are BBOB $f_1$ to $f_{24}$ in 10 variables, IPOP-CMA-ES against L-SHADE with restarts",
             ha="left", va="center", fontsize=18, color="#4A4A4A")
     fig.savefig(OUT / "cma_de_table.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2691,13 +2733,17 @@ def fixed_shares():
     titles = ["Separate populations and budgets", "Every operator on each point", "Stages in a fixed order"]
     for k in range(3):
         a = fig.add_axes([(x0 + k * (P + Gp)) / FW, 0.62 / FH, P / FW, H / FH])
-        if k == 0:                               # PAP: each algorithm keeps its own share all run
-            shares = [0.4, 0.35, 0.25]
+        if k == 0:                               # PAP: each algorithm runs its own population on its own budget
+            shares = [0.4, 0.35, 0.25]; gap = 0.045
             lows = np.cumsum([0] + shares[:-1])
             for (nm, col), lo, sh in zip(OPS3, lows, shares):
-                a.fill_between(e, lo, lo + sh, color=col, lw=0)
+                a.fill_between(e, lo + (gap / 2 if lo > 0 else 0), lo + sh - (gap / 2 if lo + sh < 1 else 0),
+                               color=col, lw=0)
                 a.text(0.5, lo + sh / 2, nm, ha="center", va="center", fontsize=18,
                        color="white" if col != OPS3[0][1] else DARK, fontweight="bold")
+            for xm in (0.2, 0.8):                # every so often the populations exchange good points
+                a.annotate("", xy=(xm, 0.97), xytext=(xm, 0.03),
+                           arrowprops=dict(arrowstyle="<|-|>", color=DARK, lw=1.8, mutation_scale=14))
         elif k == 1:                             # CoDE: three trials for every point, the best one is kept
             for j, (nm, col) in enumerate(OPS3):
                 a.fill_between(e, j / 3, (j + 1) / 3, color=col, lw=0)
@@ -2716,8 +2762,8 @@ def fixed_shares():
         a.tick_params(labelsize=18, length=0)
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
-        a.set_xlabel("Evaluations, 3 trials per point" if k == 1 else "Evaluations", fontsize=18, color="#4A4A4A",
-                     labelpad=4)
+        a.set_xlabel(["Evaluations, arrows exchange points", "Evaluations, 3 trials per point", "Evaluations"][k],
+                     fontsize=18, color="#4A4A4A", labelpad=4)
         a.set_title(titles[k], fontsize=19, color=DARK, pad=8)
         if k == 0:
             a.set_ylabel("Share of\nnew points", fontsize=18, color="#4A4A4A", labelpad=2)
@@ -2767,25 +2813,27 @@ def reward_kinds():
     plt.close(fig)
 
 
-def rule_kinds():
-    """The same rewards through three rules, each with its formula underneath (illustrative values)."""
+def rule_kinds(bars_only=False):
+    """The same rewards through three rules, each with its formula underneath (illustrative values).
+    bars_only: the charts alone, for the handout, which sets the formulas in its text."""
     q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1   # success rates, as on the slide before
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
     n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
-    FW, FH = 12.0, 4.75
+    FW, FH = 12.0, (2.65 if bars_only else 5.0)
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    yb = 0.35 if bars_only else 2.6                   # bottom of the charts
     specs = [("Reward " + r"$q_k$", q, None, None, 0.2, 1.75),
-             ("Probability matching", pm, r"p_k = p_{\min} + (1 - K p_{\min})\,\frac{q_k}{\Sigma_j\, q_j}",
+             ("Probability matching", pm, r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}",
               "Proportional to reward", 2.75, 2.55),
              ("Adaptive pursuit", ap, r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
               "Most to the current best", 5.95, 2.55),
-             ("UCB bandit", None, r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\frac{2 \ln \Sigma_j\, n_j}{n_k}}",
+             ("UCB bandit", None, r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
               "Bonus for rarely used", 9.0, 2.55)]
     for t, d, eq, what, x, w in specs:
-        a = fig.add_axes([x / FW, 2.35 / FH, w / FW, 1.75 / FH])
+        a = fig.add_axes([x / FW, yb / FH, w / FW, 1.75 / FH])
         if d is not None:
             a.bar(range(3), d, color=cols, width=0.65)
             for i, v in enumerate(d):
@@ -2808,15 +2856,17 @@ def rule_kinds():
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
         a.set_title(t, fontsize=19, color=DARK, pad=8)
-        if eq:                                   # one row per rule under the charts: name, formula, what it does
-            ry = 1.62 - 0.6 * (specs.index((t, d, eq, what, x, w)) - 1)
+        if eq and not bars_only:                 # one row per rule under the charts: name, formula, what it does
+            ry = 1.88 - 0.7 * (specs.index((t, d, eq, what, x, w)) - 1)
             ax0.text(0.2, ry, t, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
-            ax0.text(3.05, ry, f"${eq}$", ha="left", va="center", fontsize=18, color=DARK)
+            ax0.text(3.05, ry, f"${eq}$", ha="left", va="center", fontsize=21, color=DARK)
             ax0.text(8.3, ry, what, ha="left", va="center", fontsize=18, color="#4A4A4A")
-    ax0.plot([0.15, 11.85], [2.0, 2.0], color=LIGHT, lw=1)
-    ax0.add_artist(FancyArrowPatch((2.05, 3.1), (2.6, 3.1), arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.4))
+    if not bars_only:
+        ax0.plot([0.15, 11.85], [2.3, 2.3], color=LIGHT, lw=1)
+    ax0.add_artist(FancyArrowPatch((2.05, yb + 0.75), (2.6, yb + 0.75), arrowstyle="-|>", mutation_scale=22,
+                                   color=DARK, lw=2.4))
     _check_margin(fig, "rule_kinds", right=12.0, left=0.0)
-    fig.savefig(OUT / "rule_kinds.png", transparent=True, bbox_inches=None)
+    fig.savefig(OUT / ("rule_bars.png" if bars_only else "rule_kinds.png"), transparent=True, bbox_inches=None)
     plt.close(fig)
 
 
@@ -3073,7 +3123,7 @@ def cma_wheel(stage):
         card = {
             0: ("Draw new points from the distribution",
                 r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)",
-                [(r"y_k", r"Random step, shaped by $C$"), (r"\lambda", "Number of new points")],
+                [(r"y_k", r"Random step, shaped by $C$")],
                 r"What $\sigma$ and $C$ change"),
             2: (r"Move $m$ toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}",
@@ -3082,10 +3132,10 @@ def cma_wheel(stage):
             3: (r"Stretch $C$ along the successful steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to the $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
-                "In a real run, scaled to the distribution"),
+                "In a real run, zoomed to the distribution"),
             4: (r"Grow $\sigma$ when steps keep one direction",
-                r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\left(\frac{\|p_\sigma\|}"
-                r"{E\|\mathcal{N}(0,I)\|} - 1\right)\right)",
+                r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
+                r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", r"Recent steps of $m$, summed"),
                  (r"E\|\mathcal{N}(0,I)\|", "Its length for random steps")], "In a real run, over 45 generations"),
         }[focus]
@@ -3173,7 +3223,7 @@ def de_wheel(stage):
         card = {
             0: ("Add a scaled difference to a point",
                 r"v = x_{r1} + F\,(x_{r2} - x_{r3})",
-                [(r"x_{r1..3}", "Three other points at random"), ("F", "Scale factor, such as 0.5")],
+                [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Three other points at random"), ("F", "Scale factor, such as 0.5")],
                 "Steps follow the spread of the points"),
             1: (r"Mix the coordinates of $v$ and $x_i$",
                 r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ x_{i,j}",
@@ -3300,7 +3350,7 @@ def shade_wheel():
             ("2", "Mutation also moves toward a top point",
              [r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"]),
             ("5", "The values that improved are averaged in",
-             [r"M_F \leftarrow \frac{\Sigma\, w_k F_k^2}{\Sigma\, w_k F_k},\ \ M_{CR} \leftarrow \Sigma\, w_k\, CR_k"])]:
+             [r"M_F \leftarrow \Sigma\, w_k F_k^2 \,/\, \Sigma\, w_k F_k,\ \ M_{CR} \leftarrow \Sigma\, w_k\, CR_k"])]:
         ax0.text(CX0 + 0.3, y, num, ha="left", va="top", fontsize=19, color=VERM, fontweight="bold")
         y = _put(ax0, CX0 + 0.62, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.07
         for n_, e in enumerate(eqs):
@@ -3582,9 +3632,9 @@ def ea4_page(stage):
         a.set_xlabel("Generation", fontsize=18, color="#4A4A4A", labelpad=4)
         ax0.plot(x + 0.08, 4.18, marker="v", ms=11, color=DARK)
         ax0.text(x + 0.23, 4.18, "Reset", ha="left", va="center", fontsize=18, color="#4A4A4A")
-        area = _card_step(ax0, HYB, "A share below 1/20 resets every count",
+        area = _card_step(ax0, HYB, "A chance below 1/20 resets every count",
                           r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
-                          [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of algorithm $h$")],
+                          [(r"\min_h\, p_h", "The lowest chance of the four")],
                           "Before and after a reset")
         x0, y0, x1, y1 = area
         w = (x1 - x0 - 0.6) / 2

@@ -238,3 +238,18 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - L-SRTDE（Stanovov & Semenkin, 2024）を REFS に追加し、EA4eig 分析のスライドで引用。
 - Summary の 3 行目に `sum_found3`（2 部品と 4 部品の得点の棒）、Open problems の報酬の課題に `sig_reward`。
 - 配布資料: 記号表、σ の更新式、交叉の j_rand、SHADE の記憶の席と current-to-pbest、F と CR の実測（Fig. 4）、SHADE の記憶の実走（Fig. 5）、成功の測り方の図（Fig. 7）、L-SHADE の実測値、章 3 をスライドと同じ固定／学習の分類に。出典のない MOS の順位の記述を削除。
+
+## 2026-11-28 スライドと配布資料の改善点 30 個ずつ（2 回目）
+- 見出しのコロンの前置きをやめた（Fixed / Learned の 3 枚）。split を allocation に統一（目次・8 枚目・地図・Fixed）。競技会の表の見出しを誇張しない形に（4 位の手法を含むので winners と言わない）。
+- 競技会の表: Result を手法名の下の 2 行目に移し、Lower bound の列（0.2 / 0.1 / 0.1 / 1/20 then reset）を足して、孤立していた IMODE の式の行を外した。
+- 新しいスライド `s_winners`（CEC の優勝手法 2014〜2024、一つの DE と組み合わせた手法を色で）。EA4eig 分析のスライドのカードは 3 枚に。REFS に stanovov2021・biedrzycki2024。参考文献は 1 枚 13 件で 2 枚。
+- `biedrzycki_bars`: 17 通りの中の順位を棒の名前の下に。Open problems の各カードに文献番号。
+- `agenda_icons`: 8 枚目のアイコンを同じ淡い枠に（agenda_comb・agenda_parts）。「部品は効くか」の絵を CoDE のアイコン（icon_code）から点の数つきの棒（agenda_parts / 枠なしの icon_parts）に替え、Summary と Open problems も同じ絵に。
+- `fixed_shares`: PAP の帯を分け、良い点のやり取りを両矢印で（CoDE と見分けられるように）。
+- 式を読める大きさに: `rule_kinds`（\dfrac、21 pt、図の高さ 5.0 in）、σ の更新式の内側の比を斜線に、SHADE の記憶の更新式を斜線に。
+- 記号: 11 枚目の λ の行を削除（手順の題にある）、18 枚目 x_{r1}, x_{r2}, x_{r3}、40 枚目は 39 枚目と重複する s_h, p_h をやめて min p_h、見出しの share を chance に。
+- 重なり: 12 枚目 Old m を点から離し十字を点の上に、19 枚目 u・v を記号の下に、20 枚目 f の値を白い札の上に。21 枚目の最適解の★を点の上に。
+- 実走の図: 24 枚目に「Rises again late in the run」、26 枚目 Fixed 20 points を濃く、25 枚目 Budget を目盛りの大きさに、37 枚目 0%。28 枚目 Strong on の行を高くし地形の小図を 0.76 in に、注記を L-SHADE with restarts に。
+- 出典行の実測条件を「Our run(s) of 実装, 変数, 点数, 回数」の形にそろえ、L-SHADE の最初のページにも条件を書いた。Rice の文献番号は Problem の側へ。章ごとの Contents のノートを章の中身の説明に。
+- `rule_kinds(bars_only=True)` → rule_bars.png（配布資料の Fig. 10 用）。
+- 配布資料: 式 (3)(12) の折り返しと (9) の重み、題の改行、手法名のハイフン位置での改行を禁止、記号表を補完、y_{i:λ} の定義、CMA-ES と DE の実走の図、Fig. 7 の後半の上昇の説明と地形の対応、章 3 の題、ループの図をスライドと同じ図に、分類の表（Table 2）、規則の図と adaptive pursuit・UCB の例、引用の追加、優勝手法の表の語、Biedrzycki の順位、同じ著者のダッシュをやめた。9 ページ。
