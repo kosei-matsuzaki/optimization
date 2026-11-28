@@ -261,3 +261,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 語: 「size = how much」を「size = improvement」、「Bigger = more weight」を「Size = weight」、手順の題を「Pick the better half」、見出しを elongated valleys に。SHADE の手順 5 を「Values that improved fill the next slot」。
 - 配置: 41 枚目のカードを棒グラフの題から最後の順位まで伸ばす。42 枚目の重複した凡例を削除。37 枚目の 2 枚のパネルの間を空け、右にも 0 の目盛り。
 - ノート: CMA-ES の章の語を平均・ステップ幅・共分散に統一、L-SHADE の 18D と図の 80 点の違い、DE 1・DE 2 の説明、図の F = 0.8、DE の印の説明。
+- 2026-11-29: References を 1 枚に（2 列、15 pt、前半 13 件が左）。46 枚。

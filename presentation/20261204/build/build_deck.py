@@ -962,13 +962,13 @@ def s_open():
     source(s, sorted(["biedrzycki", "fialho", "biedrzycki2024"], key=cite), headline=False)
 
 def s_refs():
+    """All references on one slide, in two columns (first half left), one per line."""
     items = [f"[{k + 1}] {REFS[key]}" for k, key in enumerate(ORDER)]
-    per = 13                                                 # one column, 13 per slide
-    pages = [items[k:k + per] for k in range(0, len(items), per)]
-    for n, page in enumerate(pages, 1):
-        title = "References" if len(pages) == 1 else f"References ({n}/{len(pages)})"
-        s = content(title, "参考文献です。スライドの番号に対応しています。")
-        text(s, MX, BODY_T - I(0.1), CW, I(5.0), page, size=T_SEC, gap=6).name = "chrome"
+    half = (len(items) + 1) // 2
+    s = content("References", "参考文献です。スライドの番号に対応しています。")
+    gap = I(0.4); w = (CW - gap) // 2
+    for c, col in enumerate((items[:half], items[half:])):
+        text(s, MX + c * (w + gap), BODY_T - I(0.1), w, I(5.2), col, size=15, gap=5).name = "chrome"
 
 def s_examples():
     sec("Background")
