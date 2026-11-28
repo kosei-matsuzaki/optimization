@@ -223,3 +223,7 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 ## 2026-11-28 説明カードを簡素に
 - `_card`: 淡い塗りの角丸の箱のみ（枠線・見出しの帯・帯の線を削除）。見出しは上から 0.36 in の位置に手法の色の太字。
 - `_formula_box`: 枠線のない白い帯（y 3.36〜4.22）。`_card_step` の区切り線を削除。SHADE の記憶の表の枠線も削除。
+
+## 2026-11-28 章ごとの Contents
+- `sec(name)` が章の始まりで `s_toc(current)` を差し込む（表紙の直後の Contents も Background を明るくしたもの）。明るい行は TINT の帯・章の色・黒の説明、他は FAINT。デッキは 46 枚。
+- ノートの「n 枚目」をすべて名前での参照に置き換えた。

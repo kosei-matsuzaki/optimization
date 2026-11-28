@@ -399,7 +399,10 @@ def _old_source(s, runs):
 # Slides
 # ══════════════════════════════════════════════════════════════════════════
 def sec(name):
+    """Start a section: a contents page with this section lit comes first."""
     global SECTION
+    if name in NAV and name != SECTION:
+        s_toc(NAV.index(name))
     SECTION = name
 
 
@@ -417,30 +420,40 @@ def title_slide():
         "次の評価をどの手法に配るか、という問いで全体を整理します。")
 
 
-def s_toc():
-    """Contents page right after the title: the six sections, no header bar."""
+def s_toc(current=0):
+    """Contents page at the start of each section, no header bar: the coming section is lit, the rest grey."""
     s = slide()
     t = text(s, MX, HEAD_T, CW, I(0.9), "Contents", size=T_HEAD, bold=True, spacing=1.0)
     t.name = "chrome"
-    s.notes_slide.notes_text_frame.text = (
-        "今日の内容です。背景のあと、部品になる CMA-ES と DE をそれぞれ説明します。"
-        "次に二つを一つの実行の中で組み合わせる方法を見て、組み合わせた部品が本当に効いているかを確かめた研究を紹介します。"
-        "最後にまとめと課題です。")
     rows = [("Background", "Why one algorithm is not enough", INK),
             ("CMA-ES", "Learning the covariance of a normal distribution", BLUE),
             ("DE", "New points from differences in the population", VERM),
             ("Combining", "Splitting new points between methods", INK),
             ("Do components help?", "Testing each component by removing it", INK),
             ("Summary", "Main points and open problems", INK)]
+    if current == 0:
+        note = ("今日の内容です。背景のあと、部品になる CMA-ES と DE をそれぞれ説明します。"
+                "次に二つを一つの実行の中で組み合わせる方法を見て、組み合わせた部品が本当に効いているかを確かめた研究を紹介します。"
+                "最後にまとめと課題です。まず背景から始めます。")
+    else:
+        note = f"次は {current + 1} 番目の {rows[current][0]} です。"
+    s.notes_slide.notes_text_frame.text = note
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
     for k, (nm, what, col) in enumerate(rows):
         y = top + k * (rh + gap)
-        if k:
+        lit = k == current
+        if lit:
+            box(s, MX, y - gap // 2, CW, rh + gap, fill=TINT)
+        elif k and k != current + 1:
             ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y - gap // 2, MX + CW, y - gap // 2)
             ln.line.color.rgb = BORDER; ln.line.width = Pt(1)
-        text(s, MX + I(0.3), y, I(0.6), rh, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        text(s, MX + I(1.0), y, I(3.6), rh, nm, size=T_BODY, bold=True, color=col, anchor=MSO_ANCHOR.MIDDLE)
-        text(s, MX + I(4.7), y, CW - I(5.0), rh, what, size=T_SEC, color=INK, anchor=MSO_ANCHOR.MIDDLE)
+        grey = FAINT
+        text(s, MX + I(0.3), y, I(0.6), rh, str(k + 1), size=T_BODY, bold=True, color=MUTED if lit else grey,
+             anchor=MSO_ANCHOR.MIDDLE)
+        text(s, MX + I(1.0), y, I(3.6), rh, nm, size=T_BODY, bold=True, color=col if lit else grey,
+             anchor=MSO_ANCHOR.MIDDLE)
+        text(s, MX + I(4.7), y, CW - I(5.0), rh, what, size=T_SEC, color=INK if lit else grey,
+             anchor=MSO_ANCHOR.MIDDLE)
 
 
 # ── Introduction ───────────────────────────────────────────────────────────
@@ -845,7 +858,7 @@ def s_summary():
     sec("Summary")
     s = content("Summary",
                 "背景で立てた問いに、今日見たことで答えます。"
-                "左の列は 7 枚目と 8 枚目の問い、右の列はこの調査で分かったことです。"
+                "左の列は背景で立てた問題と方針と、部品が効いているかという問い、右の列はこの調査で分かったことです。"
                 "一つ目、地形ごとに合う探し方が違うという問題には、CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合うという答えでした。"
                 "BBOB では CMA-ES が 18 関数、L-SHADE が 5 関数で速く、どちらか一つでは足りません。"
                 "二つ目、うまくいく探し方に評価を多く配るという方針は、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
@@ -952,7 +965,7 @@ def s_hard():
 
 def s_purpose():
     s = content("No single search rule fits every landscape",
-                "4 枚目の 2 つの地形をもう一度見ます。"
+                "近くを試す方法がうまくいかなかった 2 つの地形をもう一度見ます。"
                 "局所解がたくさんある地形では、点を広く散らして探す必要があります。"
                 "斜め方向に細長い地形では、その向きに沿って進む必要があります。"
                 "一つの探し方で両方をうまくこなすのは難しく、しかも新しい問題がどちらの地形かは事前に分かりません。"
@@ -1307,7 +1320,7 @@ def s_cma_sigma():
 
 def s_de_run():
     s = content("The population gathers near the optimum",
-                "4 枚目で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
+                "背景で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
                 "点は他の点との差を使って動くので、離れた谷の情報も新しい点に入ります。"
                 "左から世代 0、3、10、30 の集団です。"
                 "最初は全体に散らばっていた集団が、一つの局所解に閉じ込められずに、中央の最適解のまわりの谷へ集まっていきます。"
@@ -1386,7 +1399,7 @@ def spacma_page(s, stage):
 def s_spacma_flow():
     s = content("LSHADE-SPACMA",
                 "競技会の上位手法から、L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
-                "26 枚目と同じループで、演算子が L-SHADE と CMA-ES の二つ、選択確率が L-SHADE に回す割合 FCP です。"
+                "組み合わせの章の最初に見た共通のループと同じで、演算子が L-SHADE と CMA-ES の二つ、選択確率が L-SHADE に回す割合 FCP です。"
                 "左は 1 世代の集団で、色がそれぞれの点の担当です。"
                 "L-SHADE に回った点は、上位の点に向かう変異と交叉で試行点を作ります。"
                 "CMA-ES に回った点は、正規分布から新しい点を引きます。"
@@ -1420,7 +1433,7 @@ def s_spacma_run():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-title_slide(); s_toc()
+title_slide()
 s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
