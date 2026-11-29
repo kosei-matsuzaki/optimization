@@ -668,7 +668,7 @@ def s_rules():
         x += cw[2]
         if nm == "EA4eig":                                   # the bound, and under it what happens below it
             math(s, low, x + I(0.1), y + I(0.1), size=T_SEC + 2)
-            text(s, x + I(0.1), y + I(0.47), I(1.3), I(0.3), "then reset", size=16, color=MUTED)
+            text(s, x + I(0.1), y + I(0.47), I(1.3), I(0.3), "with reset", size=16, color=MUTED)
         else:
             math(s, low, x + I(0.1), y + h // 2, size=T_SEC + 2, cy=True)   # the size of the row's text
     yb = top + hh + len(rows) * h
@@ -701,8 +701,8 @@ def s_biedrzycki():
     x = I(8.3); w = SW - MX - x; h, gp = I(0.92), I(0.2)   # title and cards span the chart, its title to the last rank
     text(s, x, BODY_T - I(0.17), w, I(0.4), "Other findings of the study", size=20, color=MUTED,
          anchor=MSO_ANCHOR.MIDDLE)
-    for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", INK),
-                                    ("Key settings were never tuned", INK)]):
+    for k, (t_, col) in enumerate([("EA4eig 2nd after a bug fix", INK), ("IDEbd alone 1st after its fix", INK),
+                                    ("Key settings without tuning", INK)]):
         y = BODY_T + I(0.45) + k * (h + gp)
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
@@ -955,12 +955,12 @@ def s_summary():
                 "これは、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
                 "学ぶ手法では、配分が地形に合わせて動きます。右の図は LSHADE-SPACMA の再実装で、細長い谷では序盤に CMA-ES が増えます。"
                 "三つ目は部品の寄与です。部品を足せば良くなるとは限りません。EA4eig では 4 つの部品より 2 つの部品の方が強い結果でした。")
-    rows = [([B("Problem")], "Each landscape needs a different search", "sum_problem.png", "sum_found1.png",
-             [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
+    rows = [([B("Problem")], "A different search for each landscape", "sum_problem.png", "sum_found1.png",
+             [B("CMA-ES", BLUE), R(" for elongated valleys, "), B("DE", VERM), R(" for many local minima")]),
             ([B("Approach")], "More evaluations to the better search", "sum_approach.png", "sum_found2.png",
-             [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
+             [R("Allocation fixed in advance, or "), B("learned from success")]),
             ([B("Component effects")], "Comparison with one removed", "icon_parts.png", "sum_found3.png",
-             [R("Two of EA4eig’s four components beat all four")])]
+             [R("A higher score with two of EA4eig’s four components than with all four")])]
     top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
     xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.85), MX + I(6.35), MX + I(8.6)
     tw = I(2.1)                                      # both thumbnails of a row get the same box, so the same height
@@ -992,10 +992,10 @@ def s_open():
                 "二つ目には、改善の大きさではなく順位で測るなど、雑音に強い報酬が提案されています。")
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.35)
     for k, (icon, hd, d, key) in enumerate([
-            ("icon_parts.png", "Component effects", "Bugs hide in large combinations, so compare with components removed",
+            ("icon_parts.png", "Component effects", "Hidden bugs in large combinations",
              "biedrzycki"),
-            ("sig_reward.png", "Reward signals", "Improvement is short-term and noisy", "fialho"),
-            ("icon_fair.png", "Fair comparison", "Tune every method equally before comparing", "biedrzycki2024")]):
+            ("sig_reward.png", "Reward signals", "Short-term, noisy improvement", "fialho"),
+            ("icon_fair.png", "Fair comparison", "Equal tuning before comparison", "biedrzycki2024")]):
         card(s, MX + k * (w + I(0.4)), top, w, h, icon, [
             [B(hd), R(" " + mark([key]), MUTED, size=14, base=30000)], {"runs": [R(d, size=T_SEC)], "gap": 8}],
              icon_w=I(2.0))
@@ -1086,7 +1086,7 @@ def s_purpose():
     pic = picture(s, "p7_body.png", MX, top + I(0.85), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
     text(s, MX, top, I(6.0), I(0.45), [[B("Problem")]])
-    text(s, MX, top + I(0.45), I(7.1), I(0.45), "Each landscape needs a different search, unknown in advance",
+    text(s, MX, top + I(0.45), I(7.1), I(0.45), "A different search for each landscape, unknown in advance",
          size=T_SEC, color=MUTED)
     from figs import APPROACH_X
     xr = pic.left + int(I(APPROACH_X) * sc)

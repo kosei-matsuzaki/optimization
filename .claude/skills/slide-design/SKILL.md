@@ -103,7 +103,7 @@ description: スライド（輪講・発表・進捗報告のデッキ）を作�
 - 補足や繰り返しの表現を削る。同じ説明を 2 か所に書かない。
 - 話を壮大にしない。誰にでも当てはまる一般論を書かない。そのスライドが示すことだけを言い切る。
 - カッコ書きの補足を使わない。必要な情報は文の中に入れるか、別の文にする。（書誌の巻号や f(x) のような記法は例外）
-- **見出し・タイトルには動詞を極力含めず、名詞句にする**（2026-11-30、文の主張の見出しをやめる指示。スライドの見出し、章の名前、カードや図の題、手順の名前、配布資料の章・節の見出しのすべて）。例: 部品となる二つの手法 → CMA-ES と DE、一つの実行の中で評価を配分する → 評価の配分、Learning the covariance helps on elongated valleys → Covariance learning on an elongated valley、Update m → Mean m、Keep the better → Replacement。見出しの範囲は図が示す範囲に合わせ、誇張しない。主張はノートで話す。
+- **見出し・タイトルには動詞を極力含めず、名詞句にする**（2026-11-30、文の主張の見出しをやめる指示。スライドの見出し、章の名前、カードや図の題、手順の名前、配布資料の章・節の見出しのすべて）。例: 部品となる二つの手法 → CMA-ES と DE、一つの実行の中で評価を配分する → 評価の配分、Learning the covariance helps on elongated valleys → Covariance learning on an elongated valley、Update m → Mean m、Keep the better → Replacement。図の中の注記、凡例、表のセル、カードの説明文も動詞を極力減らす（2026-11-30 追記。例: Steps keep the same direction → Steps in the same direction、Rises again late in the run → Second rise late in the run、A bug fix drops EA4eig to 2nd → EA4eig 2nd after a bug fix、Keeps → State）。見出しの範囲は図が示す範囲に合わせ、誇張しない。主張はノートで話す。
 - まとめの一文は、その上の内容と次のスライドへのつながりを具体的に言う。
 - 発表者ノートも同じ規則で、1 文 1 内容の短い文にする。
 

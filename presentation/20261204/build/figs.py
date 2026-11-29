@@ -458,7 +458,7 @@ def biedrzycki_bars():
                 color=VERM if i == 0 else DARK, fontweight="bold")
         ax.text(-6_000, i + 0.27, ranks[i], va="center", ha="right", fontsize=18, color="#5A5A5A")
     ax.invert_yaxis(); ax.set_xlim(0, 225_000); ax.axis("off")
-    ax.text(0, -0.62, "CEC 2022 score, higher is better", fontsize=20, color=GRAY, ha="left", va="bottom")
+    ax.text(0, -0.62, "CEC 2022 score, the higher the better", fontsize=20, color=GRAY, ha="left", va="bottom")
     fig.savefig(OUT / "biedrzycki.png", bbox_inches=None, transparent=True)
     plt.close(fig)
 
@@ -2456,9 +2456,9 @@ def _cma_draw(a, k, big, G):
         for p0, p1 in zip(ms_[:-1], ms_[1:]):
             _arrow(a, p0, p1, DARK, lw=2.8 if big else 1.4, ms=18 if big else 8)
         if big:
-            a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps keep the\nsame direction", color=DARK, ha="center",
+            a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps in the\nsame direction", color=DARK, ha="center",
                    va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
-            a.text(0.95, 0.95, r"$\sigma$ grows", transform=a.transAxes, color=BLUE, ha="right", va="top", **lab)
+            a.text(0.95, 0.95, r"Larger $\sigma$", transform=a.transAxes, color=BLUE, ha="right", va="top", **lab)
 
 
 def _cma_real_run(gens=60):
@@ -2644,7 +2644,7 @@ def de_tuning():
         a.set_ylabel(M("F"), fontsize=22, rotation=0, labelpad=26, va="center")
         a.set_title(name, fontsize=21, color=DARK, pad=10)
     # what the numbers are, read before the maps (a figure title, not a caption under the figure)
-    fig.text(0.5, 1.0, "Error after 20,000 evaluations. Darker is better, and the frame marks the best.", ha="center",
+    fig.text(0.5, 1.0, "Error after 20,000 evaluations, darker for lower, a frame on the best", ha="center",
              va="top", fontsize=18, color=GRAY)
     fig.savefig(OUT / "de_tuning.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2676,7 +2676,7 @@ def shade_memory_run():
             a.text(max(ends) + 1500, 0.965, name, fontsize=18, color=col, va="center", ha="left")
         else:
             a.text(46500, 0.52, name, fontsize=18, color=col, va="center", ha="left", clip_on=False)
-    a.text(36500, 0.6, "Rises again late in the run", fontsize=18, color=VERM, ha="right", va="center")
+    a.text(36500, 0.6, "Second rise late in the run", fontsize=18, color=VERM, ha="right", va="center")
     for dx, c_ in ((0, VERM), (1500, "#3A3A3A")):            # what the end dots mean, in both colours
         a.plot(46600 + dx, 0.3, "o", ms=7, color=c_, mec="white", clip_on=False)
     a.text(49000, 0.3, "Error below " + M(r"10^{-8}"), fontsize=18, color="#4A4A4A", va="center", ha="left",
@@ -2755,11 +2755,11 @@ def cma_de_table():
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
     x0, c1, c2, w = 0.1, 2.35, 7.15, 4.65         # row headers, then the two columns
-    rows = [("Keeps", "One normal distribution", "A population of points"),
+    rows = [("State", "One normal distribution", "A population of points"),
             ("New points", "Drawn from the distribution", "Built from differences of points"),
-            ("Step size", r"$\sigma$, set by the path of the mean", "Follows the spread of the points"),
-            ("Learns", r"Covariance $C$, the shape of the valley", r"$F$ and $CR$, in SHADE"),
-            ("Strong on", "Elongated valleys,\nin any direction", "Many local minima,\nindependent variables"),
+            ("Step size", r"$\sigma$, set by the path of the mean", "Spread of the points"),
+            ("Learned", r"Covariance $C$, the shape of the valley", r"$F$ and $CR$, in SHADE"),
+            ("Strengths", "Elongated valleys,\nin any direction", "Many local minima,\nindependent variables"),
             ("Faster on BBOB", None, None)]
     top = 3.75
     rhs = [0.55, 0.55, 0.55, 0.55, 0.9, 0.55]     # the landscape row is taller, so its pictures read
@@ -2780,12 +2780,12 @@ def cma_de_table():
     for i, (head, a, b) in enumerate(rows):
         y = (edges[i] + edges[i + 1]) / 2
         ax.text(x0, y, head, ha="left", va="center", fontsize=19, color=DARK, fontweight="bold")
-        if head == "Strong on":                  # a thumbnail of the landscape, as in the background
+        if head == "Strengths":                  # a thumbnail of the landscape, as in the background
             for cx_, (ff, lim, lg) in ((c1, (rotated_valley(theta=35, cond=30)[0], 2.7, True)),
                                        (c2, (Rastrigin(), 1.6, False))):
                 th = fig.add_axes([cx_ / FW, (y - 0.38) / FH, 0.76 / FW, 0.76 / FH])
                 landscape(th, ff, lim, n_levels=6 if not lg else 12, log=lg, star=False, res=160)
-        dx = 0.95 if head == "Strong on" else 0.0
+        dx = 0.95 if head == "Strengths" else 0.0
         if a is not None:
             ax.text(c1 + dx, y, a, ha="left", va="center", fontsize=18, color=DARK, linespacing=1.15)
             ax.text(c2 + dx, y, b, ha="left", va="center", fontsize=18, color=DARK, linespacing=1.15)
@@ -2880,7 +2880,7 @@ def reward_kinds():
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
             x += rad + 0.14
-    ax.text(0.15, 0.6, "Filled = improved, size = improvement", ha="left", va="center", fontsize=18, color="#4A4A4A")
+    ax.text(0.15, 0.6, "Filled = improvement, size = its amount", ha="left", va="center", fontsize=18, color="#4A4A4A")
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
             ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
@@ -2939,7 +2939,7 @@ def rule_kinds(bars_only=False):
             a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.65, lw=1.5)
             best = int(np.argmax(q + bonus))
             a.text(-0.35, 1.12, "Hatched = bonus", ha="left", va="center", fontsize=18, color=GRAY)
-            a.text(best, q[best] + bonus[best] + 0.02, "Picked", ha="center", va="bottom", fontsize=18, color=DARK,
+            a.text(best, q[best] + bonus[best] + 0.02, "Selection", ha="center", va="bottom", fontsize=18, color=DARK,
                    fontweight="bold")
             a.set_ylim(0, 1.2)
         a.set_xticks([])                         # names on one baseline (tick labels align by their tops)
@@ -3288,9 +3288,9 @@ def _cma_extra(fig, ax0, focus, area, G):
         a.tick_params(labelsize=18, pad=2)
         a.set_ylabel(r"$\sigma$", fontsize=22, rotation=0, labelpad=4, va="center")
         a.set_xlabel("Generation", fontsize=18, color="#4A4A4A", labelpad=0)
-        a.text(k + 3.5, s_[k] * 1.6, "Grows while\nfar away", ha="left", va="bottom", fontsize=18, color="#4A4A4A",
+        a.text(k + 3.5, s_[k] * 1.6, "Growth far from\nthe optimum", ha="left", va="bottom", fontsize=18, color="#4A4A4A",
                linespacing=1.05)
-        ax0.text(x0 + 3.35, y0 + 0.62, "Shrinks near\nthe optimum", ha="left", va="bottom", fontsize=18,
+        ax0.text(x0 + 3.35, y0 + 0.62, "Decrease near\nthe optimum", ha="left", va="bottom", fontsize=18,
                  color="#4A4A4A", linespacing=1.05)
 
 
