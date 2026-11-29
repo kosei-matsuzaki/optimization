@@ -55,10 +55,10 @@
 }]
 {\noindent\Large\bfseries\rmfamily Abstract\par}\vspace{6pt}
 \noindent No single algorithm is best on every continuous black-box problem.
-On the 24 BBOB functions, IPOP-CMA-ES is faster on 18 and L-SHADE on 5, and neither reaches the target on the last one.
+On the 24 BBOB functions in 10 variables, IPOP-CMA-ES is faster on 18 and L-SHADE with restarts on 5, and neither reaches the target on the last one.
 This survey looks at methods that combine such algorithms within one run, organized by one question, namely who receives the next function evaluation and on what signal.
 We first explain the two building blocks, CMA-ES and differential evolution (DE) with SHADE and L-SHADE, through their update rules and runs of our own.
-We then divide the combining methods into those that fix the allocation before the run and those that learn it during the run, and show that the choice of reward and the rule that turns rewards into probabilities change which component gets the evaluations.
+We then divide the combining methods into those that fix the allocation before the run and those that learn it during the run, and illustrate how the choice of reward and the rule that turns rewards into probabilities change which component gets the evaluations.
 We describe the allocation rules of recent competition winners and look at LSHADE-SPACMA in detail.
 Last, we review a 2026 analysis of the CEC 2022 winner, in which two of its four components scored higher than all four, and list open problems.
 
@@ -165,7 +165,7 @@ CMA-ES は 4 世代目には分布が谷の向きに伸び，18 世代目には�
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.58\textwidth]{../build/figs/cma_vs_iso_strip.png}
-  \caption{Two runs of pycma~\cite{hansen2019pycma} on an elongated valley in 2 variables, 10 points per generation and the same seed. In the top row covariance learning is switched off, so the distribution stays a circle. The bottom row is CMA-ES. The line is the path of the mean.}
+  \caption{Two runs of pycma~\cite{hansen2019pycma} on an elongated valley in 2 variables, 10 points per generation and the same seed. In the top row, Circle only, covariance learning is switched off, so the distribution stays a circle. The bottom row is CMA-ES. The line is the path of the mean.}
   \label{fig:cmaiso}
 \end{figure*}
 
@@ -205,7 +205,7 @@ Fig.~\ref{fig:tuning} は筆者の実装の DE/rand/1/bin を 10 変数，50 点
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.58\textwidth]{../build/figs/de_run_strip.png}
-  \caption{DE/rand/1/bin with 30 points, $F = 0.5$ and $CR = 0.9$, and pycma with its default 6 points per generation, on the Rastrigin function in 2 variables. Columns are the evaluations used. For CMA-ES the ellipse is the distribution and the line is the path of its mean. The star is the optimum. The counts on the left are the runs out of 100 whose best point came within 0.5 of the optimum.}
+  \caption{DE/rand/1/bin with 30 points, $F = 0.5$ and $CR = 0.9$, and pycma with its default 6 points per generation, on the Rastrigin function in 2 variables. Columns are the evaluations used. For CMA-ES the ellipse is the distribution and the line is the path of its mean. The star is the optimum. The counts on the left, Near the optimum, are the runs out of 100 whose best point came within 0.5 of the optimum.}
   \label{fig:derun}
 \end{figure*}
 
@@ -243,7 +243,7 @@ Rastrigin 関数では解いている途中に 0.1 近くまで下がり，回�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.57\textwidth]{../build/figs/shade_memory_run.png}
+  \includegraphics[width=0.53\textwidth]{../build/figs/shade_memory_run.png}
   \caption{Mean of SHADE's memory $M_{CR}$ during 5 runs on each function, $D=10$, 100 points, our re-implementation. The curves labelled many local minima are on the Rastrigin function and those labelled elongated in a diagonal direction on the rotated ellipsoid, as in Fig.~\ref{fig:tuning}. Dashed lines are the best fixed $CR$ of Fig.~\ref{fig:tuning}. A dot in the line's colour marks where the error fell below $10^{-8}$.}
   \label{fig:shade}
 \end{figure*}
@@ -260,12 +260,12 @@ L-SHADE は進化計算の国際会議 IEEE CEC の競技会で 2014 年に優�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.56\textwidth]{../build/figs/lshade_effect.png}
+  \includegraphics[width=0.52\textwidth]{../build/figs/lshade_effect.png}
   \caption{Population size, top, and error of the best point, bottom, of SHADE with a fixed 20 or 180 points and of L-SHADE, which shrinks from 180 to 4 points, on the rotated Rastrigin function. $D=10$, 100,000 evaluations, median of 7 runs of our re-implementation.}
   \label{fig:lshade}
 \end{figure*}
 
-Fig.~\ref{fig:dependence} と Fig.~\ref{fig:derun} で見たように CMA-ES と DE は得意な問題がほぼ逆であり，以下の手法の多くはこの二つを組み合わせる．
+Fig.~\ref{fig:dependence} と Fig.~\ref{fig:derun} で見たように CMA-ES と DE は得意な問題が異なり，以下の手法の多くはこの二つを組み合わせる．
 DE では集団そのものが探索の形を担い，CMA-ES も集団の良い点から平均と共分散を学べる．
 そのため，一つの集団を共有すれば二つの部品を同じ点の上で動かせる．
 次章で見る手法の多くは，実際に一つの集団を共有している．
@@ -331,7 +331,7 @@ Fig.~\ref{fig:fixed} は三つの考え方を，新しい点のうち各演算�
 \subsection{配分を実行中に学ぶ手法と成功の測り方}
 配分を実行中に変える手法は，成功した演算子に多く配る．
 何を成功とみなすかで四つに分かれる．
-\begin{itemize}
+\begin{itemize}\raggedright   % narrow column: no stretched letters around long method names
   \setlength{\itemsep}{0pt}
   \item \textbf{成功率や成功回数}．\textbf{SaDE}~\cite{qin2009} は 4 つの DE 戦略を持ち，直近 50 世代の学習期間に戦略 $k$ の試行点が親を置き換えた割合を成功率として，選択確率をそれに比例させる．後で見る EA4eig は成功回数を数える．
   \item \textbf{生き残った点の数}．\textbf{AMALGAM-SO}~\cite{vrugt2009} は CMA-ES，遺伝的アルゴリズム，粒子群最適化などの点を一つの集団に混ぜて選択し，次の集団に残った点の数で配分を決める．
@@ -384,6 +384,7 @@ Fig.~\ref{fig:rules} の例では，報酬は最も小さいが使用回数も�
   \caption{The success rates of Fig.~\ref{fig:reward}, shown left, used as rewards and turned into probabilities by the three rules, an illustration with $K = 3$ and $p_{\min} = 0.1$. Adaptive pursuit is shown after many steps with the same rewards. For UCB the hatched part is the bonus for operators used less often, and the operator with the largest sum is picked.}
   \label{fig:rules}
 \end{figure*}
+
 探索が進むと良い演算子が変わり，報酬が非定常になる．
 そのため直近の窓だけで統計を取る工夫が加えられている~\cite{fialho2010}．
 
@@ -459,7 +460,7 @@ CMA-ES の平均と共分散は，L-SHADE が作った点も含めた共有の�
 
 Fig.~\ref{fig:fcp} は，この仕組みを再実装して 10 変数で走らせたときの FCP の推移である．
 CMA-ES の部分のステップ幅だけは，成功した点の割合が 1/5 より多ければ大きくし少なければ小さくする簡単な規則にした．
-多峰の Rastrigin 関数ではほぼずっと FCP が上限の 0.8 に張りつき，L-SHADE が大半を占める．
+多峰の Rastrigin 関数では序盤のあと長い間 FCP が上限の 0.8 に張りつき，L-SHADE が大半を占める．終盤には CMA-ES の取り分が少し戻る．
 斜めに細長い谷では序盤に CMA-ES の取り分が増えて FCP が下限の 0.2 まで下がり，谷の形を学んだ後は L-SHADE に移る．
 この再実装では範囲の端に張りつく時間が長く，上限と下限の値が配分を大きく左右している．
 FCP は改善量の合計で決まるので，大きく進める段階の方法に多く配られる．
@@ -467,8 +468,8 @@ FCP は改善量の合計で決まるので，大きく進める段階の方法�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.52\textwidth]{../build/figs/spacma_fcp.png}
-  \caption{Share of new points made by L-SHADE, which is FCP, in orange and by CMA-ES in blue, in our re-implementation of LSHADE-SPACMA, $D=10$, mean of 5 runs. Dashed lines are the limits 0.2 and 0.8. The left panel is the Rastrigin function and the right panel the rotated ellipsoid with condition number $10^4$.}
+  \includegraphics[width=0.48\textwidth]{../build/figs/spacma_fcp.png}
+  \caption{Share of new points made by L-SHADE, which is FCP, in orange and by CMA-ES in blue, in our re-implementation of LSHADE-SPACMA with a simplified step-size rule for CMA-ES, $D=10$, 30,000 evaluations, mean of 5 runs. Dashed lines are the limits 0.2 and 0.8. The left panel is the Rastrigin function and the right panel the rotated ellipsoid with condition number $10^4$.}
   \label{fig:fcp}
 \end{figure*}
 
@@ -510,10 +511,10 @@ Year & Winner & Type & Components \\
 \midrule
 2014 & L-SHADE~\cite{tanabe2014} & single DE & \\
 2017 & EBOwithCMAR~\cite{kumar2017} & combined & DE-like, CMA-ES \\
-2018 & HSES~\cite{zhang2018hses} & combined & univariate stages, CMA-ES \\
+2018 & HSES~\cite{zhang2018hses} & combined & per variable, CMA-ES \\
 2020 & IMODE~\cite{sallam2020imode} & combined & three DE operators \\
 2021 & NL-SHADE-RSP~\cite{stanovov2021} & single DE & \\
-2022 & EA4eig~\cite{bujok2022}$^\dagger$ & combined & four algorithms \\
+2022 & EA4eig~\cite{bujok2022}$^\dagger$ & combined & 3 DEs, CMA-ES \\
 2024 & L-SRTDE~\cite{stanovov2024} & single DE & \\
 \bottomrule
 \end{tabularx}
@@ -526,7 +527,7 @@ Year & Winner & Type & Components \\
 \section{おわりに}
 
 本稿では，一つの実行の中で複数の手法を組み合わせる方法を，次の評価を誰に配るかという問いで整理した．
-部品の CMA-ES と DE は得意な地形がほぼ逆であり，組合せの手法は共有の集団と，配分を決める規則でこれらをつなぐ．
+部品の CMA-ES と DE は得意な地形が異なり，組合せの手法は共有の集団と，配分を決める規則でこれらをつなぐ．
 配分は実行前に決めるか，実行中の報酬から学ぶ．
 学ぶ手法では，報酬の測り方と確率への変え方で，多く配られる部品が変わる．
 ただし部品を足せば良くなるとは限らず，CEC 2022 の優勝手法 EA4eig では 4 つの部品のうち 2 つだけの構成の方が高い得点だった．
@@ -534,7 +535,7 @@ Year & Winner & Type & Components \\
 \begin{itemize}
   \setlength{\itemsep}{0pt}
   \item \textbf{部品の寄与}．部品の多い手法ほど不具合や不要な部品が隠れやすい~\cite{biedrzycki2026}．部品を外した比較を標準にする必要がある．
-  \item \textbf{報酬の測り方}．改善量は短期的で雑音を含み，探索の段階で良い演算子も変わる~\cite{fialho2010}．大きく進める段階の方法にも偏りやすい．Fig.~\ref{fig:reward} では測り方で一番が変わった．Fig.~\ref{fig:fcp} の細長い谷で序盤に CMA-ES へ多く配られたのも，大きく進める段階に偏る例である．
+  \item \textbf{報酬の測り方}．改善量は短期的で雑音を含み，探索の段階で良い演算子も変わる~\cite{fialho2010}．大きく進める段階の方法にも偏りやすい．Fig.~\ref{fig:reward} では測り方で一番が変わった．Fig.~\ref{fig:fcp} の細長い谷で序盤に CMA-ES へ多く配られたのも，大きく進める段階に偏る例と読める．
   \item \textbf{公平な比較}．調整の有無や順位付けの方法で結論が変わる~\cite{biedrzycki2024ranking}．同じ予算で調整した強い基準手法と比べる必要がある．
 \end{itemize}
 

@@ -338,3 +338,12 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 35 枚目: From L-SHADE の矢印を 3 本・太めに。
 - 4 枚目: 勾配の段を星の手前で止め、最後の矢じりが星に潰れないように。
 - 8 枚目: Combining のカードの説明を短く（4 行でカードの下端に接していた）。
+
+## 2026-11-29 配布資料の改善点（10 回目、約 13 件）
+
+- Abstract: BBOB の比較に 10 変数と「再スタート付きの L-SHADE」を明記。例示に基づく部分を show → illustrate。
+- 本文: 「得意な問題がほぼ逆」を「異なる」に（BBOB では CMA-ES が 24 関数中 18 関数で速く、逆ではない。2 章末とおわりに）。FCP の推移の「ほぼずっと上限」を実際の推移に。おわりにの CMA-ES への偏りを「例と読める」に。図の直後で段落が続いていた箇所（非定常の報酬）を新しい段落に。
+- キャプション: Fig. 3 に Circle only、Fig. 5 に Near the optimum（スライドの図のラベルに合わせる）。Fig. 14 に評価回数 30,000 と CMA-ES の簡略化したステップ幅。
+- Table 4: HSES を per variable, CMA-ES（Fig. 10 の Each variable に合わせる）、EA4eig を 3 DEs, CMA-ES（four algorithms を部品の中身に）。
+- 3.2 の箇条書きを左揃えに（長い手法名の前後で文字間が開いていた）。
+- 10 ページに収めるため Fig. 7・8・14 の幅を詰めた。
