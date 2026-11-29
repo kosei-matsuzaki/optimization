@@ -347,3 +347,8 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Table 4: HSES を per variable, CMA-ES（Fig. 10 の Each variable に合わせる）、EA4eig を 3 DEs, CMA-ES（four algorithms を部品の中身に）。
 - 3.2 の箇条書きを左揃えに（長い手法名の前後で文字間が開いていた）。
 - 10 ページに収めるため Fig. 7・8・14 の幅を詰めた。
+
+## 2026-11-30 配布資料の AI っぽい文（11 回目、約 25 件）
+
+- Abstract: 冒頭の一般論 No single algorithm is best… を削除（次の文の数字が同じことを言う）、namely の言い回し、runs of our own、Last, we を平易に。
+- 本文: 一般論・大げさな語（広く使われてきた、源流、担い、埋め込んだ設計、欠かせない、試す価値、済ませている、見つけている）を具体的な記述に。DE/rand/1/bin の名前の意味を rand・1・bin ごとに。「座標ごとの交叉の弱点は，設定の選び方に表れる」のような前振りの文、図の説明の直後の繰り返し（同じ新しい点でも…、Fig. 11 では測り方で一番が変わった）、4 章末の締めの一文を削除。3.3 の導入 3 文を 2 文に。「まず…次に…最後に」の列挙をやめる。本文の太字の強調（一つの実行の中で…）をやめる。おわりにの「必要がある」2 か所を何で確かめられるかの記述に。
