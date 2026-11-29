@@ -296,3 +296,11 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 30 枚目: 凡例に白抜きの Others。32 枚目: 手法名の行に Used by、棒の近くへ。34 枚目: 行の帯をやめ罫線に、チップを全行同じ色に。37 枚目: 右の図の目盛りの線を消す。41 枚目: カードの上に Also found in the same study、棒の名前を全部太字に。
 - ノート: 4・5 枚目の先回りの結論を次のスライドへの接続に、42 枚目の年の説明の矛盾、45 枚目の締めを具体的に。
 - 配布資料: Abstract、定理の言い回し、他の選び方に文献、章の案内に SHADE、記号表に r_j・j_rand・p・Δf_k、DE/rand/1/bin の段落の順、Cauchy の記号、current-to-pbest/1、第 3 章の年の記述、Fig. 9 を Table 2 の前に、Fig. 10 に手法名（fixed_shares_named.png）、スライドへの言及を削除、下限の記述を EA4eig に合わせる、Fig. 13 を図だけの 1 段組に（ea4_reset_plot.png）、3.5 の重複文、第 4 章の比較の対象と理由の主語、おわりにの Fig. 14 の説明、キャプション 4 つ、10 ページに収めるため図を 4 つ縮小。
+
+## 2026-11-29 改善点 30 個ずつ（6 回目）
+
+- 語の統一: 新しい点を trials・samples と呼ばない（32 枚目 New points of one generation、35 枚目 From L-SHADE / From CMA-ES）。EA4eig の 4 つは components（39 枚目の題と記号の意味、ノートも「部品」）。
+- 5 枚目: 局所解に止まる経路に矢じり（終わりの区間が短く、線だけになっていた）。7 枚目: Rice の文献を Approach に。11 枚目: m のラベルを点と重ならない位置に自動で置く。20 枚目: competes only with its own trial。22 枚目: 図の下に枠の意味。28 枚目: 表の下の行を the 24 BBOB functions に。29 枚目: 報酬の棒の目盛りの線を消す。
+- ノート: g と演算子と UCB の C と CEC と BBOB と回転した Rastrigin の説明、共分散の p_c の項と SHADE のアーカイブ、24 枚目の CR が再び上がる理由を記録どおりに、30 枚目の白抜き、41 枚目の順位の位置、44 枚目の重複、12・25 枚目の図の変更点。
+- 34 枚目の「by improvement」は 2 行に折り返したので戻した。
+- 配布資料: 一般論の文を削除、演算子・CEC を初出で説明、CMA-ES の「局所探索的」の言い換え、重みの例、DE の輪の説明、SHADE の記憶に入る値、Fig. 11 と本文の trials を新しい点に、UCB の C の説明と記号表、Fig. 2・4・6・7・8 のキャプション、EBO の説明、EA4eig の部品、第 4 章の「同じ方向」と重複した結論、表 4 の注、10 ページに収めるため図 5 つと文献の行間を調整。

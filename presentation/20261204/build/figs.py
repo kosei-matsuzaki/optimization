@@ -984,7 +984,7 @@ def slope_fails():
                                           (axes[1], val, pb, True, 3.0, "Elongated in a diagonal direction")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-        k = int(np.searchsorted(seg, (0.82 if not log else 0.9) * seg[-1]))
+        k = int(np.searchsorted(seg, (seg[-1] - 0.3) if not log else 0.9 * seg[-1]))   # a head long enough to show
         ax.plot(*path[:k + 1].T, color=PATH, lw=3.2, zorder=7, solid_joinstyle="round")
         _arrow(ax, path[k], path[-1], PATH, lw=3.2, ms=24)      # one arrowhead, at the end point
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
@@ -1757,6 +1757,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
             a.set_ylim(0, 1.15); a.set_xlim(-0.6, len(ops) - 0.4)
             a.set_xticks(range(len(ops))); a.set_xticklabels(labels, fontsize=17)
             a.set_yticks([]); clean(a); a.spines["left"].set_visible(False)
+            a.tick_params(length=0)                  # names only, no tick marks above them
             a.set_facecolor("none")
         ax.text(px + P_ / 2, y0 + P_ + 0.12, titles[k], ha="center", va="bottom", fontsize=21, color=DARK)
         if k < 3:
@@ -2169,7 +2170,9 @@ def cma_strip(stage):
             if big:
                 a.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
                 a.annotate("", xy=m + np.array([2 * sig, 0]), xytext=m, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2.4))
-                a.text(m[0] - 0.2, m[1] + 0.25, r"$m$", color=DARK, ha="right", **lab)
+                cands = [np.array(d) for d in [(-0.45, 0.45), (-0.55, -0.1), (0.0, 0.6), (-0.4, -0.6), (0.0, -0.65)]]
+                off = max(cands, key=lambda d: np.min(np.linalg.norm(X - (m + d), axis=1)))   # the clearest spot
+                a.text(*(m + off), r"$m$", color=DARK, ha="center", va="center", **lab)
                 a.text(m[0] + sig, m[1] - 0.45, r"$\sigma$", color=BLUE, ha="center", **lab)
         elif k == 1:
             a.scatter(*X[order[len(w):]].T, s=40 if big else 10, color="white", alpha=0.7, lw=0, zorder=6)
@@ -2408,7 +2411,9 @@ def _cma_draw(a, k, big, G):
         if big:
             a.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
             a.annotate("", xy=m + np.array([2 * sig, 0]), xytext=m, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2.4))
-            a.text(m[0] - 0.2, m[1] + 0.25, r"$m$", color=DARK, ha="right", **lab)
+            cands = [np.array(d) for d in [(-0.45, 0.45), (-0.55, -0.1), (0.0, 0.6), (-0.4, -0.6), (0.0, -0.65)]]
+            off = max(cands, key=lambda d: np.min(np.linalg.norm(X - (m + d), axis=1)))   # the clearest spot
+            a.text(*(m + off), r"$m$", color=DARK, ha="center", va="center", **lab)
             a.text(m[0] + sig, m[1] - 0.45, r"$\sigma$", color=BLUE, ha="center", **lab)
     elif k == 1:
         a.scatter(*X[order[len(w):]].T, s=40 if big else 10, color="white", alpha=0.7, lw=0, zorder=6)
@@ -2635,7 +2640,7 @@ def de_tuning():
         a.set_xlabel(M("CR"), fontsize=22, labelpad=4)
         a.set_ylabel(M("F"), fontsize=22, rotation=0, labelpad=26, va="center")
         a.set_title(name, fontsize=21, color=DARK, pad=10)
-    fig.text(0.5, 0.0, "Error after 20,000 evaluations, darker is better", ha="center", va="bottom", fontsize=18,
+    fig.text(0.5, 0.0, "Error after 20,000 evaluations. Darker is better, and the frame marks the best.", ha="center", va="bottom", fontsize=18,
              color="#4A4A4A")
     fig.savefig(OUT / "de_tuning.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2789,7 +2794,7 @@ def cma_de_table():
                         color=col, fontweight="bold")
         ax.plot([x0, c2 + w], [edges[i + 1]] * 2, color="#D5DBE1", lw=1)
     ax.text(x0, edges[-1] - 0.28,
-            r"Squares are BBOB $f_1$ to $f_{24}$ in 10 variables, IPOP-CMA-ES against L-SHADE with restarts",
+            r"Squares are the 24 BBOB functions in 10 variables, IPOP-CMA-ES against L-SHADE with restarts",
             ha="left", va="center", fontsize=18, color="#4A4A4A")
     fig.savefig(OUT / "cma_de_table.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2858,7 +2863,7 @@ def reward_kinds():
     FW, FH = 12.0, 4.0
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    ax.text(0.15, 3.47, "Trials of one generation", ha="left", va="center", fontsize=19, color=DARK)
+    ax.text(0.15, 3.47, "New points of one generation", ha="left", va="center", fontsize=19, color=DARK)
     for r_, (nm, col) in enumerate(OPS3):
         y = 3.05 - r_ * 0.78
         ax.text(0.15, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
@@ -3322,7 +3327,7 @@ def de_wheel(stage):
             2: (r"Keep the better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
                 [(r"u", "Trial point from step 2"), (r"f", "Value to minimize")],
-                "Each point meets only its own trial"),
+                "Each point competes only with its own trial"),
         }[focus]
         area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22)
         _de_extra(fig, ax0, focus, area, S)
@@ -3610,7 +3615,7 @@ def spacma_page(stage):
                           [(r"\mathrm{FCP}", "Share of points for L-SHADE"),
                            (r"m,\ C", "From the best of all points")],
                           "Each method makes its own points", eq_fs=18)
-        axes = _minis_in(fig, area, 2, ["L-SHADE trials", "CMA-ES samples"], gap=0.8)
+        axes = _minis_in(fig, area, 2, ["From L-SHADE", "From CMA-ES"], gap=0.8)
         for a, de in zip(axes, (True, False)):
             landscape(a, f, 4.0, n_levels=10, log=False)
             points(a, pop, LIGHT, s=18, z=6)
@@ -3691,9 +3696,9 @@ def ea4_page(stage):
         a.add_patch(plt.Polygon([[0, 1.03], [-0.1, 1.24], [0.1, 1.24]], color=DARK))
         a.set_xlim(-1.75, 1.75); a.set_ylim(-1.45, 1.55); a.set_aspect("equal"); a.axis("off")
         ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ to run the next generation", ha="center", va="top", fontsize=19, color=DARK)
-        area = _card_step(ax0, HYB, "Four algorithms take turns",
+        area = _card_step(ax0, HYB, "Four components take turns",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
-                          [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of algorithm $h$")],
+                          [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of component $h$")],
                           "IDEbd ran and made 4 successes")
         a = fig.add_axes([(area[0] + 0.15) / WFW, (area[1] + 0.35) / WFH, (area[2] - area[0] - 0.3) / WFW,
                           (area[3] - area[1] - 0.45) / WFH])
