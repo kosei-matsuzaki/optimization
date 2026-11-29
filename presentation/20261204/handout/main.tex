@@ -20,7 +20,7 @@
 \captionsetup{labelformat=sp,labelsep=period}
 \renewcommand{\refname}{参考文献}
 \usepackage{etoolbox}
-\AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
+\AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\linespread{0.94}\selectfont}
 
 \raggedbottom
 \setlength{\textfloatsep}{10pt plus 2pt minus 2pt}   % keep figure gaps tight so the text fits on ten pages
@@ -108,10 +108,14 @@ Symbol & Meaning \\
 $f$, $D$ & objective to minimize, number of variables \\
 $\lambda$, $\mu$ & new points per generation, good points kept (CMA-ES) \\
 $\m$, $\sigma$, $\bm{C}$ & mean, step size and covariance of the normal distribution (CMA-ES) \\
-$w_i$, $\bm{p}_\sigma$ & weight of the $i$-th best point, accumulated path of the mean (CMA-ES) \\
+$w_i$, $\bm{y}_k$ & weight of the $i$-th best point, step of a new point divided by $\sigma$ (CMA-ES) \\
+$\bm{p}_c$, $\bm{p}_\sigma$ & accumulated paths of the mean, for $\bm{C}$ and for $\sigma$ (CMA-ES) \\
+$c_1$, $c_\mu$, $c_\sigma$, $d_\sigma$ & learning rates and damping of the updates (CMA-ES) \\
 $N$, $\xx_i$ & population size, the $i$-th point of the population (DE) \\
+$\bm{v}$, $\bm{u}$ & mutant and trial point (DE) \\
 $F$, $CR$ & scale factor and crossover rate (DE) \\
 $M_F$, $M_{CR}$, $H$ & memories of successful $F$ and $CR$, their number of slots (SHADE) \\
+$\mathit{nfe}$, $N_{\mathrm{init}}$, $N_{\min}$ & evaluations used, first and last population size (L-SHADE) \\
 $q_k$, $p_k$ & reward and selection probability of operator $k$ \\
 $K$, $p_{\min}$, $p_{\max}$, $\beta$ & number of operators, lowest and highest probability, step of adaptive pursuit \\
 FCP, $\Delta_1$, $\Delta_2$ & share of points for L-SHADE, gains of the two components (LSHADE-SPACMA) \\
@@ -151,21 +155,21 @@ CMA-ES は 4 世代目には分布が谷の向きに伸び，18 世代目には�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.74\textwidth]{../build/figs/cma_wheel_intro.png}
-  \caption{One CMA-ES generation on an elongated valley, the same picture as on the slides. Left, the five steps of a generation, clockwise from the top. Right, the distribution with its mean $\bm{m}$, step size $\sigma$ and covariance $\bm{C}$.}
+  \includegraphics[width=0.7\textwidth]{../build/figs/cma_wheel_intro.png}
+  \caption{One CMA-ES generation on an elongated valley. Left, the five steps of a generation, clockwise from the top. Right, the distribution with its mean $\bm{m}$, step size $\sigma$ and covariance $\bm{C}$.}
   \label{fig:cma}
 \end{figure*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.72\textwidth]{../build/figs/cma_vs_iso_strip.png}
-  \caption{Two runs of pycma on an elongated valley in 2 variables, 10 points per generation and the same seed. In the top row covariance learning is switched off, so the distribution stays a circle. The bottom row is CMA-ES. The line is the path of the mean.}
+  \includegraphics[width=0.64\textwidth]{../build/figs/cma_vs_iso_strip.png}
+  \caption{Two runs of pycma~\cite{hansen2019pycma} on an elongated valley in 2 variables, 10 points per generation and the same seed. In the top row covariance learning is switched off, so the distribution stays a circle. The bottom row is CMA-ES. The line is the path of the mean.}
   \label{fig:cmaiso}
 \end{figure*}
 
 \subsection{DE}
 \textbf{DE}~\cite{storn1997} は $N$ 点の集団を持ち，各点 $\xx_i$ について次の 3 段で新しい点を作る．
-Fig.~\ref{fig:de} はこの 3 段を 1 点について描いたものである．
+Fig.~\ref{fig:de} はこの 3 段を世代の繰り返しとして描いたものである．
 まず互いに異なる 3 点を選んで変異点 $\bm{v}$ を作り，次に座標ごとに変異点と元の点を混ぜて試行点 $\bm{u}$ を作り，最後に良い方を残す．
 \begin{align}
   \bm{v} &= \xx_{r1} + F\,(\xx_{r2} - \xx_{r3}), \\
@@ -176,13 +180,16 @@ $F$ は差の倍率，$CR$ は変異点から受け継ぐ座標の割合，$r_j$
 ランダムに選んだ座標 $j_{\mathrm{rand}}$ は必ず変異点から取るので，$\bm{u}$ は元の点と必ず異なる．
 差を使うので，集団が広がっているうちは大きく，集まると小さく動く．
 集団全体の情報を使うので，近くを試すだけの方法より局所解に閉じ込められにくい．
-Fig.~\ref{fig:derun} は多峰の Rastrigin 関数での例で，散らばった集団が一つの局所解に留まらずに最適解のまわりへ集まっていく．
+Fig.~\ref{fig:derun} は多峰の Rastrigin 関数で，DE と既定の設定の CMA-ES を同じ評価回数だけ走らせた例である．
+DE では散らばった集団が一つの局所解に留まらずに最適解のまわりへ集まっていく．
+CMA-ES は 1 世代 6 点の分布がすぐに縮み，最適解の隣の局所解に止まった．
+100 回ずつ走らせると，930 回の評価までに最良の点が最適解の谷に入ったのは DE が 96 回，CMA-ES が 28 回だった．
 一方，座標ごとの交叉は座標系に依存するので，$CR$ が小さいと回転した問題に弱い．
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.68\textwidth]{../build/figs/de_step.png}
-  \caption{One DE step for one point. Mutation adds a scaled difference to a third point, crossover mixes its coordinates with the current point, and selection keeps the better of the two.}
+  \includegraphics[width=0.7\textwidth]{../build/figs/de_wheel_intro.png}
+  \caption{The three steps that DE repeats for every point, clockwise from the top. Mutation adds a scaled difference of two points to a third point, crossover mixes the coordinates of the mutant $\bm{v}$ with the current point $\bm{x}_i$ into the trial point $\bm{u}$, and selection keeps the better of $\bm{u}$ and $\bm{x}_i$. Right, the population of $N$ points.}
   \label{fig:de}
 \end{figure*}
 
@@ -195,21 +202,25 @@ Fig.~\ref{fig:tuning} は筆者の実装の DE/rand/1/bin を 10 変数，50 点
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.85\textwidth]{../build/figs/de_run_strip.png}
-  \caption{A run of DE/rand/1/bin on the Rastrigin function in 2 variables, 30 points, $F = 0.5$, $CR = 0.9$, at generations 0, 3, 10 and 30. The star is the optimum.}
+  \includegraphics[width=0.68\textwidth]{../build/figs/de_run_strip.png}
+  \caption{DE/rand/1/bin with 30 points, $F = 0.5$ and $CR = 0.9$, and pycma with its default 6 points per generation, on the Rastrigin function in 2 variables. Columns are the evaluations used. For CMA-ES the ellipse is the distribution and the line is the path of its mean. The star is the optimum. The counts on the left are the runs out of 100 whose best point came within 0.5 of the optimum.}
   \label{fig:derun}
 \end{figure*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.6\textwidth]{../build/figs/de_tuning.png}
+  \includegraphics[width=0.56\textwidth]{../build/figs/de_tuning.png}
   \caption{Error of DE/rand/1/bin after 20,000 evaluations for nine settings of $F$ and $CR$, $D=10$, 50 points, median of 5 runs of our implementation. Darker is better, and the frame marks the best cell. The left map is the Rastrigin function and the right map the rotated ellipsoid. The best $CR$ is 0.1 on one and 0.9 on the other.}
   \label{fig:tuning}
 \end{figure*}
 
 \subsection{SHADE と L-SHADE}
 \textbf{SHADE}~\cite{tanabe2013} は $F$ と $CR$ を固定せず，うまくいった値を $H$ 個ためる記憶 $M_F, M_{CR}$ から点ごとに引く．
-点ごとに記憶の席 $r$ をランダムに選び，$F_i \sim \mathrm{Cauchy}(M_{F,r}, 0.1)$，$CR_i \sim \N(M_{CR,r}, 0.1)$ とする．
+点ごとに記憶の席 $r$ をランダムに選び，
+\begin{equation}
+  F_i \sim \mathrm{C}(M_{F,r}, 0.1), \quad CR_i \sim \N(M_{CR,r}, 0.1)
+\end{equation}
+とする．$\mathrm{C}$ はコーシー分布で，ときどき大きな値が出る．
 $F_i$ が 0 以下なら引き直し，1 を超えたら 1 にする．$CR_i$ は $[0,1]$ に収める．
 変異は上位の点の一つ $\xx_{\mathrm{pbest}}$ に向かう形に変える．$\xx_{\mathrm{pbest}}$ は集団の上位 $100p\%$ からランダムに選び，$p$ は点ごとに $[2/N, 0.2]$ から引く．
 \begin{equation}
@@ -230,7 +241,7 @@ Rastrigin 関数では解いている途中に 0.1 近くまで下がり，回�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.75\textwidth]{../build/figs/shade_memory_run.png}
+  \includegraphics[width=0.68\textwidth]{../build/figs/shade_memory_run.png}
   \caption{Mean of SHADE's memory $M_{CR}$ during 5 runs on each function, $D=10$, 100 points, our re-implementation. Many local minima is the Rastrigin function and elongated in a diagonal direction is the rotated ellipsoid, as in Fig.~\ref{fig:tuning}. Dashed lines are the best fixed $CR$ of Fig.~\ref{fig:tuning}. A dot marks where the error fell below $10^{-8}$.}
   \label{fig:shade}
 \end{figure*}
@@ -247,12 +258,12 @@ L-SHADE は CEC 2014 で優勝し，その後の DE 系の優勝手法の多く�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.6\textwidth]{../build/figs/lshade_effect.png}
+  \includegraphics[width=0.64\textwidth]{../build/figs/lshade_effect.png}
   \caption{Population size and error of SHADE with a fixed 20 or 180 points and of L-SHADE, which shrinks from 180 to 4 points, on the rotated Rastrigin function. $D=10$, 100,000 evaluations, median of 7 runs of our re-implementation.}
   \label{fig:lshade}
 \end{figure*}
 
-Fig.~\ref{fig:dependence} で見たように CMA-ES と DE は得意な問題がほぼ逆であり，以下の手法の多くはこの二つを組み合わせる．
+Fig.~\ref{fig:dependence} と Fig.~\ref{fig:derun} で見たように CMA-ES と DE は得意な問題がほぼ逆であり，以下の手法の多くはこの二つを組み合わせる．
 DE では集団そのものが探索の形を担い，CMA-ES も集団の良い点から平均と共分散を学べる．
 そのため，一つの集団を共有すれば二つの部品を同じ点の上で動かせる．
 次章で見る手法の多くは，実際に一つの集団を共有している．
@@ -291,12 +302,12 @@ Learned & success rate or count & SaDE 2009~\cite{qin2009}, EA4eig 2022$^\ast$~\
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.6\textwidth]{../build/figs/loop_flow.png}
+\includegraphics[width=0.64\textwidth]{../build/figs/loop_flow.png}
 \caption{The loop shared by methods that combine operators within one run. (1) Assign each point to an operator with probability $p_k$, (2) each operator makes its new points, (3) a new point replaces its parent if better, (4) the reward $q_k$ of each operator gives the new probabilities. Fixed methods never change $p_k$. Learned methods differ in the reward $q_k$ and in the rule that turns it into $p_k$.}
 \label{fig:loop}
 \end{figure*}
 
-\subsection{配分を実行前に決める}
+\subsection{配分を実行前に決める手法}
 最も単純なのは，配分を実行前に決めて変えない方法である．
 考え方は三つある．
 \textbf{アルゴリズムポートフォリオ} PAP~\cite{peng2010} は，複数の手法に別々の集団と評価回数の予算を事前に割り当てて並列に走らせ，定期的に良い点をやり取りする．
@@ -310,11 +321,11 @@ Fig.~\ref{fig:fixed} は三つの考え方を，新しい点のうち各演算�
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.68\textwidth]{../build/figs/fixed_shares.png}
-  \caption{Three ways to fix the allocation before the run, drawn as the share of new points that each operator makes over the evaluations. PAP gives each method its own population and budget and exchanges points at the arrows. CoDE makes one trial with every operator for each point, so it spends three evaluations per point. HSES runs stages in a fixed order. The shares are an illustration, not values from the papers.}
+  \caption{Three ways to fix the allocation before the run, drawn as the share of new points that each operator makes over the evaluations. From left to right they are PAP, CoDE and HSES. PAP gives each method its own population and budget and exchanges good points at the arrows. CoDE makes one trial with every operator for each point, so it spends three evaluations per point. HSES runs stages in a fixed order. The shares are an illustration, not values from the papers.}
   \label{fig:fixed}
 \end{figure*}
 
-\subsection{実行中に学ぶ手法と成功の測り方}
+\subsection{配分を実行中に学ぶ手法と成功の測り方}
 配分を実行中に変える手法は，成功した演算子に多く配る．
 何を成功とみなすかで四つに分かれる．
 \begin{itemize}
@@ -332,7 +343,7 @@ Fig.~\ref{fig:reward} は同じ 1 世代の試行を三つの測り方で数え�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.7\textwidth]{../build/figs/reward_kinds.png}
+  \includegraphics[width=0.74\textwidth]{../build/figs/reward_kinds.png}
   \caption{One generation's trials of three operators, scored three ways. The trials are an illustration. Filled circles are trials that improved, and their size is the improvement. Success rate and survivors favor DE 1, while summed improvement favors ES.}
   \label{fig:reward}
 \end{figure*}
@@ -366,8 +377,8 @@ Fig.~\ref{fig:rules} の例では，報酬は最も小さいが使用回数も�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.72\textwidth]{../build/figs/rule_bars.png}
-  \caption{The success rates of Fig.~\ref{fig:reward} as rewards, turned into probabilities by the three rules, an illustration with $K = 3$ and $p_{\min} = 0.1$. Adaptive pursuit is shown after many steps with the same rewards. For UCB the hatched part is the bonus for operators used less often, and the operator with the largest sum is picked.}
+  \includegraphics[width=0.8\textwidth]{../build/figs/rule_bars.png}
+  \caption{The success rates of Fig.~\ref{fig:reward}, left, as rewards, turned into probabilities by the three rules, an illustration with $K = 3$ and $p_{\min} = 0.1$. Adaptive pursuit is shown after many steps with the same rewards. For UCB the hatched part is the bonus for operators used less often, and the operator with the largest sum is picked.}
   \label{fig:rules}
 \end{figure*}
 探索が進むと良い演算子が変わり，報酬が非定常になる．
@@ -379,10 +390,10 @@ Fig.~\ref{fig:rules} の例では，報酬は最も小さいが使用回数も�
 Table~\ref{tab:rules} にまとめる．
 
 \begin{table*}[t]
-\centering\small
+\centering\footnotesize
 \caption{Allocation rules of top-ranked algorithms in IEEE CEC single-objective competitions. All except IMODE share one population, or two coupled sub-populations, between DE-type operators and an ES component. IMODE uses DE operators only.}
 \label{tab:rules}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}Y@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}Y@{}}
 \toprule
 Algorithm & Components & Reward & Rule \\
 \midrule
@@ -426,7 +437,7 @@ CMA-ES の平均は共有集団の上位半分から取るので，他の部品�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.72\textwidth]{../build/figs/ea4_page_reset.png}
+  \includegraphics[width=0.6\textwidth]{../build/figs/ea4_page_reset.png}
   \caption{EA4eig's reset rule run for 60 generations with assumed success rates, not with its real components. Each band is the chance $p_h$ of one component, and a triangle marks a reset. Right, whenever one chance falls below $1/20$, every count returns to 2.}
   \label{fig:ea4}
 \end{figure*}
@@ -446,15 +457,16 @@ CMA-ES の平均と共分散は，L-SHADE が作った点も含めた共有の�
 Fig.~\ref{fig:fcp} は，この仕組みを再実装して 10 変数で走らせたときの FCP の推移である．
 CMA-ES の部分は，共有の集団の良い点から平均と共分散を学ぶ．
 ステップ幅だけは，成功した点の割合が 1/5 より多ければ大きくし少なければ小さくする簡単な規則にした．
-多峰の Rastrigin 関数ではほぼずっと L-SHADE が上限近くを占める．
-斜めに細長い谷では序盤に CMA-ES の取り分が増え，谷の形を学んだ後は L-SHADE に移る．
+多峰の Rastrigin 関数ではほぼずっと FCP が上限の 0.8 に張りつき，L-SHADE が大半を占める．
+斜めに細長い谷では序盤に CMA-ES の取り分が増えて FCP が下限の 0.2 まで下がり，谷の形を学んだ後は L-SHADE に移る．
+この再実装では範囲の端に張りつく時間が長く，上限と下限の値が配分を大きく左右している．
 FCP は改善量の合計で決まるので，大きく進める段階の方法に多く配られる．
 原著の実装とは細部が違うので，傾向として見る必要がある．
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.66\textwidth]{../build/figs/spacma_fcp.png}
-  \caption{Share of L-SHADE trials, which is FCP, in orange and of CMA-ES samples in blue over a run of our re-implementation of LSHADE-SPACMA, $D=10$, mean of 5 runs. The left panel is the Rastrigin function and the right panel the rotated ellipsoid with condition number $10^4$.}
+  \includegraphics[width=0.52\textwidth]{../build/figs/spacma_fcp.png}
+  \caption{Share of L-SHADE trials, which is FCP, in orange and of CMA-ES samples in blue in our re-implementation of LSHADE-SPACMA, $D=10$, mean of 5 runs. Dashed lines are the limits 0.2 and 0.8. The left panel is the Rastrigin function and the right panel the rotated ellipsoid with condition number $10^4$.}
   \label{fig:fcp}
 \end{figure*}
 
@@ -475,7 +487,7 @@ Biedrzycki~\cite{biedrzycki2026} は CEC 2022 の優勝手法 EA4eig を詳し�
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{../build/figs/biedrzycki.png}
+  \includegraphics[width=0.88\linewidth]{../build/figs/biedrzycki.png}
   \caption{CEC 2022 scores of EA4eig configurations in 10-D and 20-D over 30 runs, from Table 2 of Biedrzycki~\cite{biedrzycki2026}. Higher is better. The rank is among the 17 combinations of components compared there. Two components beat all four.}
   \label{fig:biedr}
 \end{figure}
@@ -516,7 +528,7 @@ Year & Winner & Type & Components \\
 配分は実行前に決めるか，実行中の報酬から学ぶ．
 学ぶ手法では，報酬の測り方と確率への変え方で，多く配られる部品が変わる．
 ただし部品を足せば良くなるとは限らず，CEC 2022 の優勝手法 EA4eig では 4 つの部品のうち 2 つだけの構成の方が高い得点だった．
-一方で残された課題は三つある．
+残された課題は三つある．
 \begin{itemize}
   \setlength{\itemsep}{0pt}
   \item \textbf{部品の寄与}．部品の多い手法ほど不具合や不要な部品が隠れやすい~\cite{biedrzycki2026}．部品を外した比較を標準にする必要がある．

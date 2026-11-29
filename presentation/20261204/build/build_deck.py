@@ -310,6 +310,8 @@ def method_strip(s, name, who, img, keys, col):
     pic = s.shapes.add_picture(str(FIG / img), 0, 0, width=SW)
     pic.top = (BODY_T - I(0.05) + bottom - pic.height) // 2
     pic.name = "chrome"                      # same place on every page of the strip, not re-centred per slide
+    tree = s.shapes._spTree                  # the strip is opaque white, so it goes behind every other shape
+    tree.remove(pic._element); tree.insert(2, pic._element)
 
 
 def method_intro(s, name, who, img, keys, col=INK, maxh=I(4.85), note=None):
@@ -622,7 +624,7 @@ def s_rules():
             ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement", "0.1"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "Per generation, successes", "1/20")]
-    cw = [I(2.75), I(3.95), I(3.4), CW - I(10.1)]
+    cw = [I(2.75), I(4.07), I(3.4), CW - I(10.22)]
     top = BODY_T - I(0.1); hh, h = I(0.55), I(0.86)
     heads = ["Algorithm", "Components", "How probabilities are set", "Lower bound"]
     x = MX
@@ -693,20 +695,29 @@ def s_winners():
     s = content("Combined methods and single DEs take turns winning",
                 "競技会 CEC の優勝手法を年の順に並べました。"
                 "朱色の丸は一つの DE を磨いた手法、灰色の丸は複数の手法や演算子を組み合わせた手法です。"
+                "名前の下の箱が部品で、組み合わせた手法は 2 つから 4 つの部品を持ちます。"
                 "2017 年から 2022 年は組み合わせた手法が多く勝っていますが、2021 年と 2024 年は一つの DE が勝ちました。"
                 "2022 年の EA4eig は、不具合を直して計算し直すと 2 位になります。"
                 "組み合わせることが常に有利とは言えません。"
                 "載せていない年は形式が違うので外しました。")
-    rows = [("2014", "L-SHADE", "tanabe2014", False), ("2017", "EBOwithCMAR", "kumar", True),
-            ("2018", "HSES", "zhang2018", True), ("2020", "IMODE", "sallam", True),
-            ("2021", "NL-SHADE-RSP", "stanovov2021", False), ("2022", "EA4eig*", "bujok", True),
-            ("2024", "L-SRTDE", "stanovov2024", False)]
+    D_, E_, U_ = (TINT_DE, VERM), (TINT_ES, BLUE), (TINT_DARK, INK)
+    one = [("Single DE", D_)]
+    rows = [("2014", "L-SHADE", "tanabe2014", False, one),
+            ("2017", "EBOwithCMAR", "kumar", True, [("DE-like", D_), ("CMA-ES", E_)]),
+            ("2018", "HSES", "zhang2018", True, [("Univariate", U_), ("CMA-ES", E_)]),
+            ("2020", "IMODE", "sallam", True, [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)]),
+            ("2021", "NL-SHADE-RSP", "stanovov2021", False, one),
+            ("2022", "EA4eig*", "bujok", True, [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)]),
+            ("2024", "L-SRTDE", "stanovov2024", False, one)]
+    from PIL import ImageFont
+    font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160)
     n = len(rows); cw_ = int(CW / n)
-    y_line = BODY_T + I(1.55)
+    y_line = BODY_T + I(1.0)
     ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX + cw_ // 2, y_line, MX + CW - cw_ // 2, y_line)
     ln.line.color.rgb = LINE; ln.line.width = Pt(2)
     d = I(0.42)
-    for k, (yr, nm, key, comb) in enumerate(rows):
+    ch, cg = I(0.36), I(0.08)                        # chip height and the gap between stacked chips
+    for k, (yr, nm, key, comb, parts) in enumerate(rows):
         cx = MX + int(cw_ * (k + 0.5))
         text(s, cx - cw_ // 2, y_line - I(0.95), cw_, I(0.4), yr, size=T_BODY, bold=True, color=MUTED,
              align=PP_ALIGN.CENTER)
@@ -715,9 +726,14 @@ def s_winners():
         text(s, cx - cw_ // 2 - I(0.25), y_line + I(0.4), cw_ + I(0.5), I(0.4),
              [[B(nm, col, size=16), R(" " + mark([key]), MUTED, size=12, base=30000)]], size=16,
              align=PP_ALIGN.CENTER)
-        text(s, cx - cw_ // 2, y_line + I(0.8), cw_, I(0.4), "Combined" if comb else "Single DE", size=16,
-             color=MUTED, align=PP_ALIGN.CENTER)
-    keys = [k for _, _, k, _ in rows]
+        for j, (t_, (fill, tc)) in enumerate(parts):
+            w_ = I(font.getlength(t_) / 160 * 15 / 72 + 0.24)
+            y_ = y_line + I(0.95) + j * (ch + cg)
+            box(s, cx - w_ // 2, y_, w_, ch, fill=fill)
+            tb = text(s, cx - w_ // 2, y_, w_, ch, t_, size=15, bold=True, color=tc, align=PP_ALIGN.CENTER,
+                      anchor=MSO_ANCHOR.MIDDLE)
+            tb.text_frame.word_wrap = False
+    keys = [r[2] for r in rows]
     source(s, sorted(set(keys + ["biedrzycki"]), key=cite), f"* 2nd after a bug fix {mark(['biedrzycki'])}.",
            headline=False)
 
@@ -913,6 +929,7 @@ def s_summary():
                 "背景で立てた問いに、今日見たことで答えます。"
                 "左の列は背景で立てた問題と方針と、部品が効いているかという問い、右の列はこの調査で分かったことです。"
                 "一つ目、地形ごとに合う探し方が違うという問題には、CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合うという答えでした。"
+                "同じ評価回数で走らせると、小さな谷がたくさんある地形で最適解の谷に入ったのは DE が 100 回中 96 回、CMA-ES が 28 回でした。"
                 "BBOB では CMA-ES が 18 関数、L-SHADE が 5 関数で速く、どちらか一つでは足りません。"
                 "二つ目、うまくいく探し方に評価を多く配るという方針は、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
                 "学ぶ手法では、配分が地形に合わせて動きます。右の図は LSHADE-SPACMA の再実装で、細長い谷では序盤に CMA-ES が増えます。"
@@ -921,10 +938,11 @@ def s_summary():
              [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
             ([B("Approach")], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
              [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
-            ([B("Do components help?")], "Remove each one and compare", "icon_parts.png", "sum_found3.png",
+            ([B("Do components help?")], "Remove one and compare", "icon_parts.png", "sum_found3.png",
              [R("Not always. Two of EA4eig's four components beat all four")])]
     top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
-    xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.7), MX + I(6.25), MX + I(8.75)
+    xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.85), MX + I(6.35), MX + I(8.6)
+    tw = I(2.1)                                      # both thumbnails of a row get the same box, so the same height
     text(s, xl, BODY_T - I(0.12), I(5.0), I(0.4), "Asked in the background", size=T_SEC, color=MUTED, bold=True)
     text(s, xt2, BODY_T - I(0.12), I(5.0), I(0.4), "Found in this survey", size=T_SEC, color=MUTED, bold=True)
     for r_, (head, ask, t1, t2, found) in enumerate(rows):
@@ -932,10 +950,10 @@ def s_summary():
         box(s, MX, y, CW, rh, fill=TINT)
         text(s, xl, y, I(3.4), rh, [head, {"runs": [R(ask, MUTED, size=T_SEC)], "gap": 4}], size=T_BODY,
              anchor=MSO_ANCHOR.MIDDLE)
-        pic = picture_fit(s, t1, xt1, y + I(0.15), I(1.9), rh - I(0.3)); pic.left = xt1
+        pic = picture_fit(s, t1, xt1, y + I(0.15), tw, rh - I(0.3)); pic.left = xt1
         arrow(s, xar, y + rh // 2, xar + I(0.4), y + rh // 2, color=MUTED, weight=2.5)
         if t2:
-            pic = picture_fit(s, t2, xt2, y + I(0.15), I(2.3), rh - I(0.3)); pic.left = xt2
+            pic = picture_fit(s, t2, xt2, y + I(0.15), tw, rh - I(0.3)); pic.left = xt2
             text(s, xr, y, SW - MX - xr - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
         else:
             text(s, xt2, y, SW - MX - xt2 - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
@@ -1048,7 +1066,7 @@ def s_ea():
                 "上の段は集団が世代ごとに変わる様子で、散らばった点が★の谷に集まっていきます。"
                 "矢印 1 本が 1 世代です。"
                 "下の枠は最初の矢印の中身で、良い半分を選び、そのまわりに新しい点を試し、良い 10 点を残します。"
-                "新しい点の作り方が手法ごとに違い、次から代表的な CMA-ES と DE を見ます。")
+                "新しい点の作り方は手法ごとに違います。次のスライドで、なぜ一つの作り方では足りないかを見ます。")
     picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), w=CW)
 
 def _early(headline, note, items):
@@ -1078,8 +1096,8 @@ def s_map():
                 "次の 3 枚で、上の段、下の段の成功の測り方、確率への変え方の順に見ます。")
     groups = [("Fixed", INK, TINT, [
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
-                  ("Every operator, each point", [("CoDE", 2011, "wang2011", False, "r")]),
-                  ("Fixed order of stages", [("HSES", 2018, "zhang2018", True, "r")])]),
+                  ("Every operator on each point", [("CoDE", 2011, "wang2011", False, "r")]),
+                  ("Stages in a fixed order", [("HSES", 2018, "zhang2018", True, "r")])]),
               ("Learned", INK, TINT_DARK, [
                   ("Success rate or count", [("SaDE", 2009, "qin2009", False, "r"), ("EA4eig", 2022, "bujok", True, "l")]),
                   ("Survivors", [("AMALGAM-SO", 2009, "vrugt2009", False, "r")]),
@@ -1097,7 +1115,7 @@ def s_map():
         text(s, MX + I(0.15), y, I(1.1), gh, [[B(gname, gcol)]], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         for r_, (idea, items) in enumerate(rows):
             ry = y + pad + r_ * rh
-            text(s, MX + I(1.3), ry, I(3.3), rh, idea, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+            text(s, MX + I(1.3), ry, I(3.8), rh, idea, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
             for nm, yr, key, win, side in items:
                 cx, d = X(yr), I(0.18)
                 shape(s, MSO_SHAPE.OVAL, cx - d // 2, ry + (rh - d) // 2, d, d, fill=gcol if win else WHITE,
@@ -1112,11 +1130,14 @@ def s_map():
         y += gh + gap
     ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, xa, y, xb, y)
     ln.line.color.rgb = LINE; ln.line.width = Pt(1.2)
+    for yr in range(2009, 2023):                     # a tick every year, a label every four
+        tk = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, X(yr), y, X(yr), y + I(0.1 if yr % 4 == 2 else 0.06))
+        tk.line.color.rgb = LINE; tk.line.width = Pt(1.2)
     for yr in (2010, 2014, 2018, 2022):
-        text(s, X(yr) - I(0.5), y + I(0.04), I(1.0), I(0.3), str(yr), size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
+        text(s, X(yr) - I(0.5), y + I(0.1), I(1.0), I(0.3), str(yr), size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
     d = I(0.18)
-    shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.1), d, d, fill=INK, line=INK, lw=2.0)
-    text(s, MX + I(1.58), y + I(0.02), I(2.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
+    shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.16), d, d, fill=INK, line=INK, lw=2.0)
+    text(s, MX + I(1.58), y + I(0.08), I(2.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
     source(s, sorted(set(used), key=used.index), headline=False)
 
 
@@ -1167,9 +1188,9 @@ def s_rule():
     s = content("A rule turns the rewards into probabilities",
                 "報酬が決まったら、それを選択確率に変える規則が要ります。"
                 "報酬には前のスライドの成功率を使います。同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
-                "確率一致は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
-                "adaptive pursuit は、いま最良の演算子の確率を上限に向けて β ずつ近づけ、他は下限に近づけます。"
-                "UCB は、平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。"
+                "Probability matching は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
+                "Adaptive pursuit は、いま最良の演算子の確率を上限に向けて β ずつ近づけ、他は下限に近づけます。"
+                "UCB bandit は、平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。"
                 "ここでは使った回数の少ない ES が選ばれました。"
                 "q_k は演算子 k の報酬、K は演算子の数、p_min と p_max は確率の下限と上限です。")
     picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=CW)
@@ -1228,7 +1249,7 @@ def s_ea4_reset():
                 "成功回数の戻し方です。"
                 "どれかの手法の確率が 20 分の 1 を下回ると、全員の成功回数を初期値の 2 に戻します。"
                 "一度うまくいかなかった手法にも、また試す機会が回ってきます。"
-                "左は、この規則を作り話の成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
+                "左は、この規則を仮定した成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
                 "成功率の高い手法の確率が育ち、低い手法が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。"
                 "次のスライドで、この 4 つの部品が本当に必要だったかを調べた研究を紹介します。")
     ea4_page(s, "reset")
@@ -1375,14 +1396,18 @@ def s_cma_sigma():
     cma_page(s, "sigma")
 
 def s_de_run():
-    s = content("On many local minima, DE gathers near the optimum",
-                "背景で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で DE を走らせました。"
-                "点は他の点との差を使って動くので、離れた谷の情報も新しい点に入ります。"
-                "左から世代 0、3、10、30 の集団です。"
-                "最初は全体に散らばっていた集団が、一つの局所解に閉じ込められずに、中央の最適解のまわりの谷へ集まっていきます。"
-                "点が集まると差も小さくなり、自然に細かい探索に移ります。")
-    picture_centered(s, "de_run_strip.png", SW // 2, BODY_T + I(0.2), w=CW)
-    source(s, "Our run of DE/rand/1/bin, 2 variables, 30 points, F = 0.5, CR = 0.9.")
+    s = content("DE gets past local minima more often than CMA-ES",
+                "背景で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で、DE と CMA-ES を同じ評価回数だけ走らせました。"
+                "列は評価回数で、左から 30、120、330、930 回です。"
+                "上の段の DE は 30 点の集団で、点は他の点との差を使って動きます。"
+                "離れた谷の情報も新しい点に入るので、散らばった集団が中央の最適解のまわりの谷へ集まっていきます。"
+                "下の段の CMA-ES は既定の 1 世代 6 点です。"
+                "分布はすぐに縮み、120 回の評価で最適解の隣の局所解に止まっています。線は分布の平均が通った道です。"
+                "100 回ずつ走らせると、最良の点が最適解の谷に入ったのは DE が 96 回、CMA-ES が 28 回でした。"
+                "CMA-ES はこの弱点を、集団を大きくして再スタートする IPOP-CMA-ES などで補います。")
+    picture_centered(s, "de_run_strip.png", SW // 2, BODY_T, w=CW)
+    source(s, "Our runs in 2 variables. DE/rand/1/bin, 30 points, F = 0.5, CR = 0.9. pycma, 6 points. "
+              "Found means the best point is within 0.5 of the optimum.")
 
 def s_shade():
     s = content("SHADE learns a different CR for each problem",
@@ -1415,7 +1440,7 @@ def s_lshade_effect():
                 "20 点と小さいと最初は速く進みますが、早く一か所に集まって止まります。"
                 "180 点と大きいと広く探せますが、評価回数を使い切るまで詰め切れません。"
                 "L-SHADE は 180 点から始めて 4 点まで減らすので、前半は広く、後半は細かく探せます。"
-                "回転したラストリギン関数、10 変数で 7 回ずつ走らせ、誤差の中央値を描きました。"
+                "回転した Rastrigin 関数、10 変数で 7 回ずつ走らせ、誤差の中央値を描きました。"
                 "右の数字が最後の誤差で、L-SHADE が一番小さくなりました。")
     picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
     source(s, "Our runs of SHADE with three population sizes, rotated Rastrigin, 10 variables, median of 7 runs.")
@@ -1444,7 +1469,7 @@ def s_cma_eq():
     pic = picture_centered(s, "cma_steps.png", SW // 2, BODY_T - I(0.1), w=CW)
     pw = pic.width // 3; y = pic.top + pic.height + I(0.25)
     eqs = [(r"x_k = m + \sigma\, y_k", 0), (r"m \leftarrow \sum_{i=1}^{\mu} w_i\, x_{i:\lambda}", 1),
-           (r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda} y_{i:\lambda}^{\top}", 2)]
+           (r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu} w_i\, y_{i:\lambda}\, {y_{i:\lambda}}^{\top}", 2)]
     for e, k in eqs:
         math(s, e, pic.left + k * pw + pw // 2, y + I(0.35), size=T_SEC + 2, anchor="center", cy=True)
 
@@ -1481,8 +1506,9 @@ def s_spacma_run():
     s = content("CMA-ES gets most points early on the elongated valley",
                 "LSHADE-SPACMA の仕組みを再実装して 10 変数で走らせ、FCP の推移を見ました。"
                 "CMA-ES の部分は共有の集団の良い点から平均と共分散を学びます。ステップ幅だけ簡単な規則にしています。"
-                "左の小さな谷がたくさんある地形では、ほぼずっと L-SHADE が上限近くを占めます。"
-                "右の斜め方向に細長い地形では、序盤に CMA-ES の選択確率が増え、谷の形を学んだあとは L-SHADE に移ります。"
+                "点線は FCP の上限 0.8 と下限 0.2 です。"
+                "左の小さな谷がたくさんある地形では、ほぼずっと L-SHADE が上限に張りついています。"
+                "右の斜め方向に細長い地形では、序盤に CMA-ES の取り分が増えて FCP が下限まで下がり、谷の形を学んだあとは L-SHADE に移ります。"
                 "FCP は改善量の合計で決まるので、大きく進める段階の方法に多く配られます。"
                 "原著の実装とは細部が違うので、傾向として見てください。")
     picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))
@@ -1507,6 +1533,18 @@ if not NOCENTER and OFFSETS.exists():
         for sh in prs.slides[int(k)].shapes:
             if sh.name not in ("chrome", "source"):
                 sh.top = sh.top + int(I(dy))
+
+# Connectors take the theme's effect style, which LibreOffice and PowerPoint draw as a soft shadow under every
+# rule and arrow. The deck uses no shadows, so every line gets an empty effect list like the other shapes.
+for sl in prs.slides:
+    for sh in sl.shapes:
+        if sh._element.tag == qn("p:cxnSp"):
+            spPr = sh._element.spPr
+            if spPr.find(qn("a:effectLst")) is None:
+                spPr.append(spPr.makeelement(qn("a:effectLst"), {}))
+            ref = sh._element.find(qn("p:style") + "/" + qn("a:effectRef"))
+            if ref is not None:
+                ref.set("idx", "0")
 
 out = (HERE / "render" / "20261204_static.pptx") if STATIC else (HERE.parent / "20261204.pptx")
 out.parent.mkdir(exist_ok=True)
