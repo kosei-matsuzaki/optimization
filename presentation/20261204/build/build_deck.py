@@ -243,22 +243,31 @@ def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
 
 
 # ── chrome ─────────────────────────────────────────────────────────────────
+def text_width(t, size, bold=False):
+    """Width in inches of one line of Arial at `size` pt."""
+    from PIL import ImageFont
+    f = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial" + (" Bold" if bold else "") + ".ttf",
+                           int(size * 10))
+    return f.getlength(t) / 10 / 72
+
+
 def nav(s, current):
     """Table of contents across the top; the current section is bold and marked below."""
-    pad = 8                                   # characters of space after each label
-    total = sum(len(n) + pad for n in NAV)
-    widths = [int(CW * (len(n) + pad) / total) for n in NAV]
+    # labels at their measured (bold) widths with equal gaps, the last one ending at the right margin;
+    # the bar under the current section is as wide as its label
+    tw = [int(I(text_width(n, T_SMALL, True))) for n in NAV]
+    gap = (CW - sum(tw)) // (len(NAV) - 1)
     y_line = NAV_T + I(0.36)
     line_ = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y_line, MX + CW, y_line)
     line_.line.color.rgb = LINE; line_.line.width = Pt(1)
     x = MX
-    for k, (name, w) in enumerate(zip(NAV, widths)):
+    for k, (name, w) in enumerate(zip(NAV, tw)):
         on = k == current
-        text(s, x, NAV_T, w - I(0.05), I(0.3), name, size=T_SMALL, bold=on,
-             color=INK if on else FOOT)
+        text(s, x, NAV_T, w + I(0.1), I(0.3), name, size=T_SMALL, bold=on,
+             color=INK if on else FOOT).text_frame.word_wrap = False
         if on:
-            box(s, x, y_line - I(0.03), w - I(0.3), I(0.06), fill=INK)
-        x += w
+            box(s, x, y_line - I(0.03), w, I(0.06), fill=INK)
+        x += w + gap
 
 
 def section_index():
@@ -306,8 +315,8 @@ def method_strip(s, name, who, img, keys, col):
     the slide's full width so the steps beside the enlarged one can run off the edges."""
     method_head(s, name, who, col)
     source(s, keys, headline=False)
-    bottom = min(sh.top for sh in s.shapes if sh.name == "source") - I(0.1)
-    pic = s.shapes.add_picture(str(FIG / img), 0, 0, width=SW)
+    bottom = I(7.27 - 2 * 0.18 - 0.1)       # above a two-line source, the same on every strip page, so the
+    pic = s.shapes.add_picture(str(FIG / img), 0, 0, width=SW)   # ring and card sit still across methods
     pic.top = (BODY_T - I(0.05) + bottom - pic.height) // 2
     pic.name = "chrome"                      # same place on every page of the strip, not re-centred per slide
     tree = s.shapes._spTree                  # the strip is opaque white, so it goes behind every other shape
@@ -499,7 +508,7 @@ def s_dependence():
                 "CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも解けていません。"
                 "どちらか一つでは足りないので、1 回の実行の中で両方を使う方法が出てきました。")
     picture_centered(s, "cma_de_table.png", SW // 2, BODY_T + I(0.05), w=CW)
-    source(s, ["coco"])
+    source(s, ["coco"], "Each square is one of the 24 BBOB functions in 10 variables, IPOP-CMA-ES against L-SHADE with restarts.")
 
 def s_question():
     s = content("So who gets the next evaluation, and based on what?",
@@ -615,7 +624,7 @@ def s_rules():
                 "LSHADE-SPACMA は改善量の比で点ごとの確率を動かします。"
                 "EBOwithCMAR は良さと広がりで部分集団ごとに採点します。"
                 "IMODE は改善量に比例して配り、EA4eig は成功回数でルーレットを回します。"
-                "右の列が確率の下限です。"
+                "右の列 Minimum が、各演算子の確率の下限です。"
                 "どの規則も確率に下限を置くか、下がりすぎたら戻すので、どの部品にも評価が残ります。"
                 "EA4eig は 2022 年に 1 位でしたが、不具合を直して計算し直すと 2 位になります。")
     D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
@@ -624,9 +633,9 @@ def s_rules():
             ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement", "0.1"),
             ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "Per generation, successes", "1/20")]
-    cw = [I(2.75), I(4.07), I(3.4), CW - I(10.22)]
+    cw = [I(2.85), I(4.3), I(3.45), CW - I(10.6)]     # measured: longest name, four chips, longest rule
     top = BODY_T - I(0.1); hh, h = I(0.55), I(0.86)
-    heads = ["Algorithm", "Components", "How probabilities are set", "Lower bound"]
+    heads = ["Algorithm", "Components", "How probabilities are set", "Minimum"]
     x = MX
     for c, t_ in enumerate(heads):
         text(s, x + (I(0.15) if c == 0 else I(0.1)), top, cw[c], hh, t_, size=T_SEC, bold=True, color=MUTED,
@@ -641,22 +650,24 @@ def s_rules():
         key = {"LSHADE-SPACMA": "mohamed", "EBOwithCMAR": "kumar", "IMODE": "sallam", "EA4eig": "bujok"}[nm]
         text(s, MX + I(0.15), y, cw[0] - I(0.15), h,
              [[B(nm), R(" " + mark([key]), MUTED, size=14, base=30000)],
-              {"runs": [R(res, MUTED, size=16)], "gap": 2}], size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+              {"runs": [R(res, MUTED, size=16)], "gap": 2}], size=T_SEC,
+             anchor=MSO_ANCHOR.MIDDLE).text_frame.word_wrap = False
         cx = MX + cw[0] + I(0.1)
         for t_, (fill, col) in parts:
-            cwid = I(font.getlength(t_) / 720 + 0.22)          # text width plus the same margin on both sides
+            cwid = I(font.getlength(t_) / 720 + 0.26)          # text width plus the same margin on both sides
             box(s, cx, y + I(0.2), cwid, h - I(0.4), fill=fill)
             tb = text(s, cx, y + I(0.2), cwid, h - I(0.4), t_, size=16, bold=True, color=col,
                       align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
             tb.text_frame.word_wrap = False
-            cx += cwid + I(0.08)
+            cx += cwid + I(0.12)                                # at least 0.1 in between boxes
         x = MX + cw[0] + cw[1]
         text(s, x + I(0.1), y, cw[2] - I(0.1), h, how, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
         x += cw[2]
-        pic = math(s, low, x + I(0.1), y + h // 2, size=T_BODY, cy=True)
-        if nm == "EA4eig":
-            text(s, pic.left + pic.width + I(0.1), y, I(1.0), h, "then reset", size=16, color=MUTED,
-                 anchor=MSO_ANCHOR.MIDDLE)
+        if nm == "EA4eig":                                   # the bound, and under it what happens below it
+            math(s, low, x + I(0.1), y + I(0.1), size=T_SEC + 2)
+            text(s, x + I(0.1), y + I(0.47), I(1.3), I(0.3), "then reset", size=16, color=MUTED)
+        else:
+            math(s, low, x + I(0.1), y + h // 2, size=T_SEC + 2, cy=True)   # the size of the row's text
     yb = top + hh + len(rows) * h
     rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
     rl.line.color.rgb = INK; rl.line.width = Pt(1.5)
@@ -676,7 +687,7 @@ def s_shares():
 
 # ── Do parts help? ─────────────────────────────────────────────────────────
 def s_biedrzycki():
-    s = content("Two of EA4eig's four components outperform all four",
+    s = content("Two of EA4eig’s four components outperform all four",
                 "CEC 2022 の優勝手法 EA4eig を詳しく調べた研究です。"
                 "4 つの部品すべてを使うより、IDEbd と jSO の 2 つだけの方がずっと良い成績でした。"
                 "範囲外の点を評価する不具合を直すと EA4eig は 2 位に下がります。"
@@ -685,7 +696,7 @@ def s_biedrzycki():
                 "名前の下の順位は、比べた 17 通りの部品の組合せの中での順位です。右の 3 つは同じ研究で分かったことです。")
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
     x = I(8.3); w = SW - MX - x; h, gp = I(0.92), I(0.2)   # title and cards span the chart, its title to the last rank
-    text(s, x, BODY_T - I(0.11), w, I(0.4), "Also found in the same study", size=20, color=MUTED,
+    text(s, x, BODY_T - I(0.17), w, I(0.4), "Also found in the same study", size=20, color=MUTED,
          anchor=MSO_ANCHOR.MIDDLE)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", INK),
                                     ("Key settings were never tuned", INK)]):
@@ -721,7 +732,7 @@ def s_winners():
     ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX + cw_ // 2, y_line, MX + CW - cw_ // 2, y_line)
     ln.line.color.rgb = LINE; ln.line.width = Pt(2)
     d = I(0.42)
-    ch, cg = I(0.36), I(0.08)                        # chip height and the gap between stacked chips
+    ch, cg = I(0.46), I(0.12)                        # chip height and the gap between stacked chips (>= 0.1 in)
     for k, (yr, nm, key, comb, parts) in enumerate(rows):
         cx = MX + int(cw_ * (k + 0.5))
         text(s, cx - cw_ // 2, y_line - I(0.95), cw_, I(0.4), yr, size=T_BODY, bold=True, color=MUTED,
@@ -732,10 +743,10 @@ def s_winners():
              [[B(nm, col, size=16), R(" " + mark([key]), MUTED, size=12, base=30000)]], size=16,
              align=PP_ALIGN.CENTER)
         for j, (t_, (fill, tc)) in enumerate(parts):
-            w_ = I(font.getlength(t_) / 160 * 15 / 72 + 0.24)
+            w_ = I(font.getlength(t_) / 160 * 16 / 72 + 0.3)   # 16 pt, the size of the chips on the table slide
             y_ = y_line + I(0.95) + j * (ch + cg)
             box(s, cx - w_ // 2, y_, w_, ch, fill=fill)
-            tb = text(s, cx - w_ // 2, y_, w_, ch, t_, size=15, bold=True, color=tc, align=PP_ALIGN.CENTER,
+            tb = text(s, cx - w_ // 2, y_, w_, ch, t_, size=16, bold=True, color=tc, align=PP_ALIGN.CENTER,
                       anchor=MSO_ANCHOR.MIDDLE)
             tb.text_frame.word_wrap = False
     keys = [r[2] for r in rows]
@@ -943,7 +954,7 @@ def s_summary():
             ([B("Approach")], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
              [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
             ([B("Do components help?")], "Remove one and compare", "icon_parts.png", "sum_found3.png",
-             [R("Not always. Two of EA4eig's four components beat all four")])]
+             [R("Not always. Two of EA4eig’s four components beat all four")])]
     top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
     xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.85), MX + I(6.35), MX + I(8.6)
     tw = I(2.1)                                      # both thumbnails of a row get the same box, so the same height
@@ -988,9 +999,18 @@ def s_refs():
     items = [f"[{k + 1}] {REFS[key]}" for k, key in enumerate(ORDER)]
     half = (len(items) + 1) // 2
     s = content("References", "参考文献です。スライドの番号に対応しています。")
-    gap = I(0.4); w = (CW - gap) // 2
-    for c, col in enumerate((items[:half], items[half:])):
-        text(s, MX + c * (w + gap), BODY_T - I(0.1), w, I(5.2), col, size=15, gap=5).name = "chrome"
+    # numbers in their own right-aligned column, so every entry starts on one line; the block sits in the
+    # middle of the body, and the right column ends at the right margin
+    nums = [[f"[{k + 1}]" for k in range(len(ORDER))][:half], [f"[{k + 1}]" for k in range(len(ORDER))][half:]]
+    ents = [[REFS[key] for key in ORDER][:half], [REFS[key] for key in ORDER][half:]]
+    nw = I(text_width("[26]", 15) + 0.02); lh = I(15 * 1.05 / 72 + 5 / 72)
+    hgt = half * lh; top = (I(1.45) + I(6.85)) // 2 - hgt // 2
+    right_w = I(max(text_width(e, 15) for e in ents[1]) + 0.1)
+    xs = [MX, SW - MX - right_w - nw - I(0.08)]
+    for c in range(2):
+        text(s, xs[c], top, nw, hgt, nums[c], size=15, gap=5, color=MUTED, align=PP_ALIGN.RIGHT).name = "chrome"
+        text(s, xs[c] + nw + I(0.08), top, right_w if c else xs[1] - xs[0] - nw - I(0.3), hgt, ents[c], size=15,
+             gap=5).name = "chrome"
 
 def s_examples():
     sec("Background")
@@ -1014,8 +1034,10 @@ def s_examples():
         x = MX + lab_w + k * w
         picture_fit(s, icon, x + I(0.3), top, w - I(0.6), I(1.05))
         key = ["loshchilov", "hornby", "salimans"][k]
-        text(s, x, top + I(1.15), w, I(0.45), [[B(nm), R(" " + mark([key]), MUTED, size=18, base=30000)]],
-             align=PP_ALIGN.CENTER).text_frame.word_wrap = False
+        # the name is centred on the column (as the values below it are); the marker hangs after it
+        nw = I(text_width(nm, T_BODY, True))
+        text(s, x + (w - nw) // 2, top + I(1.15), nw + I(0.6), I(0.45),
+             [[B(nm), R(" " + mark([key]), MUTED, size=18, base=30000)]]).text_frame.word_wrap = False
     for r_, lab in enumerate(rows):
         y = top + hh + r_ * rh
         ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
@@ -1071,7 +1093,7 @@ def s_ea():
                 "矢印 1 本が 1 世代で、g は世代の番号です。"
                 "下の枠は最初の矢印の中身で、良い半分を選び、そのまわりに新しい点を試し、良い 10 点を残します。"
                 "新しい点の作り方は手法ごとに違います。次のスライドで、なぜ一つの作り方では足りないかを見ます。")
-    picture_centered(s, "ea_cycle.png", SW // 2, BODY_T - I(0.1), w=CW)
+    picture_centered(s, "ea_cycle.png", SW // 2, BODY_T, h=I(4.95))      # leaves air under the headline and above the page number
 
 def _early(headline, note, items):
     """Three early methods as large cards: icon, name and year with its reference, one-line rule."""
@@ -1102,7 +1124,7 @@ def s_map():
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
                   ("Every operator on each point", [("CoDE", 2011, "wang2011", False, "r")]),
                   ("Stages in a fixed order", [("HSES", 2018, "zhang2018", True, "r")])]),
-              ("Learned", INK, TINT_DARK, [
+              ("Learned", INK, TINT, [            # one box type: both groups take the same tint
                   ("Success rate or count", [("SaDE", 2009, "qin2009", False, "r"), ("EA4eig", 2022, "bujok", True, "l")]),
                   ("Survivors", [("AMALGAM-SO", 2009, "vrugt2009", False, "r")]),
                   ("Improvement", [("MOS", 2010, "latorre2010", False, "r"),
@@ -1178,14 +1200,14 @@ def s_reward():
                 "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。")
     picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=CW)
     y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) - I(0.2)
-    xs = [5.35, 7.65, 9.95]
+    xs = [5.25, 7.55, 9.85]
     sc_ = CW / I(12.0)
-    text(s, MX + int(I(0.15) * sc_), y, I(2.6), I(0.4), "Used by", size=T_SEC, color=MUTED)
+    text(s, MX + int(I(0.2) * sc_), y, I(2.6), I(0.4), "Used by", size=T_SEC, color=MUTED)   # under the labels above
     who = [([("SaDE, EA4eig", ["qin2009", "bujok"])], None), ([("AMALGAM-SO", ["vrugt2009"])], None),
            ([("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])], None)]
     sc = CW / I(12.0)
     for x, (lines, _) in zip(xs, who):
-        cx = MX + int(I(x + 0.875) * sc)
+        cx = MX + int(I(x + 0.975) * sc)
         paras = [{"runs": [R(ln, MUTED, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
                  for ln, keys in lines]
         text(s, cx - I(1.3), y, I(2.6), I(0.75), paras, align=PP_ALIGN.CENTER)
@@ -1431,7 +1453,7 @@ def s_shade():
 
 
 def s_de_tuning():
-    s = content("DE's best F and CR depend on the problem",
+    s = content("DE’s best F and CR depend on the problem",
                 "DE には F と CR の 2 つの設定があります。"
                 "背景で見た 2 種類の地形で、9 通りの組み合わせを試しました。"
                 "数字は 2 万回評価したあとの誤差で、濃いほど良い結果です。"

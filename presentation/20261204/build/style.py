@@ -39,16 +39,31 @@ def landscape(ax, f, lim, n_levels=14, center=(0.0, 0.0), log=True, star=True, r
     levels = np.linspace(Z.min(), Z.max(), n_levels)
     ax.contourf(X, Y, Z, levels=levels, cmap=LAND)
     # white contour lines, leaving out the tiny closed rings around local peaks and dips: at slide size
-    # they look like hollow points, which the figures use as markers
+    # they look like hollow points, which the figures use as markers. The small islands of colour inside
+    # the rings around peaks look like faded points, so they are painted over in the colour of the band around.
+    from matplotlib.path import Path as MPath
+    from matplotlib.patches import Polygon
     cs = ax.contour(X, Y, Z, levels=levels, colors="none")
     small = 0.09 * 2 * lim
-    for path in cs.get_paths():
+    band = lambda i: LAND((0.5 * (levels[i] + levels[i + 1]) - levels[0]) / (levels[-1] - levels[0]))
+    painted = []
+    for li, path in enumerate(cs.get_paths()):
+        path.should_simplify = False         # to_polygons would otherwise thin the line in data units
         for poly in path.to_polygons(closed_only=False):
             if len(poly) < 2:
                 continue
             ext = np.ptp(poly, axis=0).max()
             closed = np.allclose(poly[0], poly[-1])
             if closed and ext < small:
+                c = poly.mean(axis=0)
+                if any(p.contains_point(c) for p in painted):
+                    continue                 # inside an island already painted over
+                j = np.clip(np.searchsorted(g + cx, c[0]), 0, res - 1), np.clip(np.searchsorted(g + cy, c[1]), 0, res - 1)
+                if Z[j[1], j[0]] <= levels[li]:
+                    continue                 # a dip: its darker core shows a local minimum, so it stays
+                i = min(max(li - 1, 0), len(levels) - 2)
+                ax.add_patch(Polygon(poly, closed=True, fc=band(i), ec=band(i), lw=0.8, zorder=1.2))
+                painted.append(MPath(poly))
                 continue
             ax.plot(poly[:, 0], poly[:, 1], color="white", lw=0.9, zorder=1.5, solid_capstyle="round")
     cs.remove()
