@@ -485,7 +485,7 @@ def s_problem():
                 "同じ点で分かるのは f の値が一つだけで、どちらに進めば下るのかは分かりません。"
                 "分かるのは実際に点を試して値を比べたときだけです。"
                 "しかも 1 回の評価には時間がかかるので、むやみに試せません。"
-                "そこで点の集まりを賢く動かす進化計算を使います。")
+                "値だけで探す方法として、まず思いつくものを次に見ます。")
     picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 def s_dependence():
@@ -557,7 +557,7 @@ def s_lpsr_gif():
                 "L-SHADE は 2014 年の競技会 CEC で優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
     method_intro(s, "L-SHADE", "Tanabe & Fukunaga, 2014",
                                   "lpsr_strip.png", ["tanabe2014"], col=VERM,
-                 note="Our run of L-SHADE, 2 variables, 800 evaluations.")
+                 note="Our run of L-SHADE, 2 variables, 80 to 4 points, 800 evaluations.")
 
 def s_loop():
     s = content("Methods that combine operators share one loop",
@@ -636,8 +636,8 @@ def s_rules():
     font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160)
     for k, (nm, res, parts, how, low) in enumerate(rows):
         y = top + hh + k * h
-        if k % 2 == 0:
-            box(s, MX, y, CW, h, fill=TINT)
+        rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
+        rl.line.color.rgb = INK if k == 0 else LINE; rl.line.width = Pt(1.5 if k == 0 else 1.0)
         key = {"LSHADE-SPACMA": "mohamed", "EBOwithCMAR": "kumar", "IMODE": "sallam", "EA4eig": "bujok"}[nm]
         text(s, MX + I(0.15), y, cw[0] - I(0.15), h,
              [[B(nm), R(" " + mark([key]), MUTED, size=14, base=30000)],
@@ -645,7 +645,7 @@ def s_rules():
         cx = MX + cw[0] + I(0.1)
         for t_, (fill, col) in parts:
             cwid = I(font.getlength(t_) / 720 + 0.22)          # text width plus the same margin on both sides
-            box(s, cx, y + I(0.2), cwid, h - I(0.4), fill=fill if k % 2 else WHITE)
+            box(s, cx, y + I(0.2), cwid, h - I(0.4), fill=fill)
             tb = text(s, cx, y + I(0.2), cwid, h - I(0.4), t_, size=16, bold=True, color=col,
                       align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
             tb.text_frame.word_wrap = False
@@ -657,6 +657,9 @@ def s_rules():
         if nm == "EA4eig":
             text(s, pic.left + pic.width + I(0.1), y, I(1.0), h, "then reset", size=16, color=MUTED,
                  anchor=MSO_ANCHOR.MIDDLE)
+    yb = top + hh + len(rows) * h
+    rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
+    rl.line.color.rgb = INK; rl.line.width = Pt(1.5)
     keys = sorted(["mohamed", "kumar", "sallam", "bujok", "biedrzycki"], key=cite)
     source(s, keys, f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
 
@@ -681,10 +684,12 @@ def s_biedrzycki():
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
                 "左の棒の下の数字は、比べた 17 通りの部品の組合せの中での順位です。")
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
-    x = I(8.3); w = SW - MX - x; h, gp = I(1.09), I(0.2)   # the cards span the chart, its title to the last rank
+    x = I(8.3); w = SW - MX - x; h, gp = I(0.92), I(0.2)   # title and cards span the chart, its title to the last rank
+    text(s, x, BODY_T - I(0.11), w, I(0.4), "Also found in the same study", size=20, color=MUTED,
+         anchor=MSO_ANCHOR.MIDDLE)
     for k, (t_, col) in enumerate([("A bug fix drops EA4eig to 2nd", INK), ("IDEbd alone wins after its fix", INK),
                                     ("Key settings were never tuned", INK)]):
-        y = BODY_T - I(0.05) + k * (h + gp)
+        y = BODY_T + I(0.45) + k * (h + gp)
         box(s, x, y, w, h, fill=TINT)
         text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
         text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=col, anchor=MSO_ANCHOR.MIDDLE)
@@ -696,7 +701,7 @@ def s_winners():
                 "競技会 CEC の優勝手法を年の順に並べました。"
                 "朱色の丸は一つの DE を磨いた手法、灰色の丸は複数の手法や演算子を組み合わせた手法です。"
                 "名前の下の箱が部品で、組み合わせた手法は 2 つから 4 つの部品を持ちます。"
-                "2017 年から 2022 年は組み合わせた手法が多く勝っていますが、2021 年と 2024 年は一つの DE が勝ちました。"
+                "2017 年から 2020 年は組み合わせた手法が勝ちました。2021 年は一つの DE、2022 年は再び組み合わせた手法、2024 年は一つの DE です。"
                 "2022 年の EA4eig は、不具合を直して計算し直すと 2 位になります。"
                 "組み合わせることが常に有利とは言えません。"
                 "載せていない年は形式が違うので外しました。")
@@ -967,7 +972,7 @@ def s_open():
                 "改善量は短期的で雑音を含み、大きく進める段階の方法に偏ります。"
                 "三つ目は公平な比較です。"
                 "調整の手間や順位の付け方で結論が変わります。"
-                "最後に、組み合わせた手法を見るときは、各部品が何を足しているかと、次の評価を誰に配るかを決めているものは何かを問うてください。")
+                "どの課題も、部品を外した比較と、同じ予算での調整で確かめられます。")
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.35)
     for k, (icon, hd, d, key) in enumerate([
             ("icon_parts.png", "Component effects", "Bugs hide in large combinations, so compare with components removed",
@@ -1033,7 +1038,7 @@ def s_hard():
                 "左の小さな谷がたくさんある地形では、近くの局所解に入ると周りはすべて悪いので、そこから出られません。"
                 "右の斜め方向に細長い地形では、良くなる向きが谷の向きとずれているので、左右に振れながら少しずつしか進めません。"
                 "しかもどちらの地形かは外からは分かりません。"
-                "そこで、点の集まりを使い、試し方を工夫する進化計算を使います。")
+                "次に、一点ではなく点の集まりで探す方法を見ます。")
     picture_centered(s, "slope_fails.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 
@@ -1137,7 +1142,9 @@ def s_map():
         text(s, X(yr) - I(0.5), y + I(0.1), I(1.0), I(0.3), str(yr), size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
     d = I(0.18)
     shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.16), d, d, fill=INK, line=INK, lw=2.0)
-    text(s, MX + I(1.58), y + I(0.08), I(2.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
+    text(s, MX + I(1.58), y + I(0.08), I(1.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
+    shape(s, MSO_SHAPE.OVAL, MX + I(3.2), y + I(0.16), d, d, fill=WHITE, line=INK, lw=2.0)
+    text(s, MX + I(3.48), y + I(0.08), I(1.1), I(0.34), "Others", size=T_SEC, color=MUTED)
     source(s, sorted(set(used), key=used.index), headline=False)
 
 
@@ -1171,8 +1178,10 @@ def s_reward():
                 "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
                 "同じ試行でも、何を成功とみなすかで多く配る演算子が変わります。")
     picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=CW)
-    y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) + I(0.05)
+    y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) - I(0.2)
     xs = [5.35, 7.65, 9.95]
+    sc_ = CW / I(12.0)
+    text(s, MX + int(I(0.15) * sc_), y, I(2.6), I(0.4), "Used by", size=T_SEC, color=MUTED)
     who = [([("SaDE, EA4eig", ["qin2009", "bujok"])], None), ([("AMALGAM-SO", ["vrugt2009"])], None),
            ([("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])], None)]
     sc = CW / I(12.0)
@@ -1406,8 +1415,8 @@ def s_de_run():
                 "100 回ずつ走らせると、最良の点が最適解の谷に入ったのは DE が 96 回、CMA-ES が 28 回でした。"
                 "CMA-ES はこの弱点を、集団を大きくして再スタートする IPOP-CMA-ES などで補います。")
     picture_centered(s, "de_run_strip.png", SW // 2, BODY_T, w=CW)
-    source(s, "Our runs in 2 variables. DE/rand/1/bin, 30 points, F = 0.5, CR = 0.9. pycma, 6 points. "
-              "Found means the best point is within 0.5 of the optimum.")
+    source(s, "Our runs in 2 variables, 100 per method. DE/rand/1/bin, 30 points, F = 0.5, CR = 0.9. pycma, 6 points. "
+              "Found within 0.5 of the optimum.")
 
 def s_shade():
     s = content("SHADE learns a different CR for each problem",
