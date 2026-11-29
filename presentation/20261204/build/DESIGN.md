@@ -327,3 +327,14 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 見出しを図の範囲に: 21 DE escaped these local minima、22 depend on the landscape、24 SHADE’s memory finds a different CR on each landscape、37 most new points、41 は Summary と同じ動詞 beat。
 - 用語: 背景の「rule」を「search」に（33 枚目以降の配分の規則と衝突していた。7 枚目の見出し、Approach、図の題、44 枚目）。8 枚目 new points。15 枚目 Circle only。42 枚目 Univariate → Each variable（31 枚目と同じ語）。14 枚目のカードの見出しを σ の増減の両方を含む Set σ by how straight the path is に。21 枚目 Optimum found → Near the optimum（0.5 以内の判定に合わせる）。3 枚目の表の値を先頭大文字に。33 枚目 Bonus if rarely used。
 - ノート: 4 枚目を図（7 点の値）に合わせる、6 枚目の 10 点・5 点・2 点ずつの数、10 枚目 λ を初出で定義、16 枚目 L-SHADE の説明、22 枚目 10 変数、29 枚目の報酬は図では改善量、33 枚目の adaptive pursuit の棒は行き着く値、37 枚目「ほぼずっと」を実際の推移に、45 枚目の締めの一般化を修正、手法名の略語を初出で説明（PAP、CoDE、HSES、SaDE、AMALGAM-SO、MOS、EBOwithCMAR、IMODE、SPA、EA4eig の部品、NL-SHADE-RSP、L-SRTDE）、長い文を 1 文 1 内容に分割（11 か所）、相対参照「前の前」を名前に、表記の統一（分かりやすさ、組み合わせ）。
+
+## 2026-11-29 図の改善点（9 回目、約 10 件）
+
+- 31 枚目: CoDE の帯を ES・DE 2・DE 1 から DE 1・DE 2・DE 3 に（CoDE は 3 つの DE の戦略を組み合わせる。ES は含まない）。配布資料の fixed_shares_named も同じ。
+- 15 枚目: 点を小さくし、分布の楕円を点の上に（円のままの段で分布が点に埋もれていた）。線を細く。
+- 18 枚目: 差のベクトルの点線の写しを削除（v の先に短い切れ端だけが見えていた）。v のラベルを丸から離す。Gathered の点の塊を星の横に（星が隠れていた）。
+- 29 枚目: 手順 2 の元の点を、色を薄めた濁った点から灰色の点に（落とした点と同じ描き方）。
+- 32 枚目: 改善の丸を大きさに合わせて並べ、ES の大きな丸が隣に接しないように。
+- 35 枚目: From L-SHADE の矢印を 3 本・太めに。
+- 4 枚目: 勾配の段を星の手前で止め、最後の矢じりが星に潰れないように。
+- 8 枚目: Combining のカードの説明を短く（4 行でカードの下端に接していた）。

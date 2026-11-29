@@ -932,7 +932,7 @@ def s_agenda():
     w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(3.9)
     cards = [("CMA-ES", "flow_cma_update.png", "Learns the covariance of a normal distribution", BLUE),
              ("DE", "flow_de_mut.png", "Builds new points from differences in the population", VERM),
-             ("Combining", "agenda_comb.png", "Allocates new points among methods, fixed or learned", INK),
+             ("Combining", "agenda_comb.png", "Allocates new points, fixed or learned", INK),
              ("Do components help?", "agenda_parts.png", "Tests each component by removing it", INK)]
     for k, (nm, icon, what, col) in enumerate(cards):
         x = MX + k * (w + I(0.3))

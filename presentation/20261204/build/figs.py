@@ -717,7 +717,7 @@ def blackbox():
         path.append(path[-1] - 0.12 * grad(path[-1]))
     path = np.array(path)
     seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-    steps = path[[int(np.searchsorted(seg, t * seg[-1])) for t in (0, 0.36, 0.64, 0.84)]]
+    steps = path[[int(np.searchsorted(seg, t * seg[-1])) for t in (0, 0.33, 0.6, 0.8)]]
     view = (x0 + f.c) / 2; lim = 2.4                 # zoom onto the descent so the steps read large
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     ax = axes[0]
@@ -1749,7 +1749,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
         if k == 0:
             a.scatter(*P.T, s=70, c=cols, edgecolors="white", linewidths=1.3, zorder=8)
         elif k == 1:
-            a.scatter(*P.T, s=45, c=cols, alpha=0.4, lw=0, zorder=6)
+            a.scatter(*P.T, s=30, color="#8E99A4", alpha=0.75, lw=0, zorder=6)   # parents, in the grey of left-out points
             a.scatter(*U.T, s=70, facecolors="white", edgecolors=cols, linewidths=2.4, zorder=8)
         elif k == 2:
             K = np.where(win[:, None], U, P)
@@ -2491,14 +2491,12 @@ def _de_draw(a, k, big, S, sc):
     if k == 0:
         points(a, pop, VERM_SOFT, s=50 * sc, z=6, alpha=0.8)
         _arrow(a, r3, r2, DARK, lw=2.4 * sc, ms=18 * sc)
-        if big:                                  # the same difference, copied to x_r1
-            a.plot(*np.c_[r1, r1 + (r2 - r3)], color=DARK, lw=1.8, ls=(0, (4, 3)), alpha=0.6, zorder=6)
         _arrow(a, r1, v, VERM, lw=3.2 * sc, ms=20 * sc)
         points(a, np.vstack([r1, r2, r3]), VERM, s=110 * sc, z=8)
         a.plot(*v, "o", ms=13 * sc, mfc="white", mec=VERM, mew=2.8 * sc, zorder=9)
         if big:
             for p_, t, dx, dy in [(r1, r"$x_{r1}$", 0.0, -0.85), (r2, r"$x_{r2}$", 0.0, 0.5),
-                                  (r3, r"$x_{r3}$", 0.65, -0.6), (v, r"$v$", 0.55, -0.1)]:
+                                  (r3, r"$x_{r3}$", 0.65, -0.6), (v, r"$v$", -0.5, 0.4)]:   # v clear of its circle
                 a.text(p_[0] + dx, p_[1] + dy, t, **lab)
     elif k == 1:
         a.plot([xi[0], v[0], v[0], xi[0], xi[0]], [xi[1], xi[1], v[1], v[1], xi[1]], color="white",
@@ -2832,8 +2830,8 @@ def fixed_shares(named=False):
                 a.annotate("", xy=(xm, 0.97), xytext=(xm, 0.03),
                            arrowprops=dict(arrowstyle="<|-|>", color=DARK, lw=1.8, mutation_scale=14))
             a.text(0.39, lows[0] + shares[0] / 2, "Exchange", ha="right", va="center", fontsize=18, color=DARK)
-        elif k == 1:                             # CoDE: three trials for every point, the best one is kept
-            for j, (nm, col) in enumerate(OPS3):
+        elif k == 1:                             # CoDE: three DE strategies make a trial for every point
+            for j, (nm, col) in enumerate([("DE 1", VERM_SOFT), ("DE 2", VERM), ("DE 3", "#8A3B0A")]):
                 a.fill_between(e, j / 3, (j + 1) / 3, color=col, lw=0)
                 a.text(0.5, (j + 0.5) / 3, nm, ha="center", va="center", fontsize=18,
                        color="white" if j else DARK, fontweight="bold")
@@ -2873,12 +2871,15 @@ def reward_kinds():
     for r_, (nm, col) in enumerate(OPS3):
         y = 3.05 - r_ * 0.78
         ax.text(0.15, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+        x = 1.08
         for j, g in enumerate(trials[nm]):
-            x = 1.15 + j * 0.36
+            rad = 0.07 + 0.07 * np.sqrt(g / 0.4) if g > 0 else 0.08
+            x += rad                                 # each circle starts 0.14 after the last one ends
             if g > 0:
                 ax.add_patch(Circle((x, y), 0.07 + 0.07 * np.sqrt(g / 0.4), color=col, zorder=3))
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
+            x += rad + 0.14
     ax.text(0.15, 0.6, "Filled = improved, size = improvement", ha="left", va="center", fontsize=18, color="#4A4A4A")
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
@@ -3041,8 +3042,8 @@ def cma_vs_iso_strip():
             path = np.array([run[j][0] for j in range(g + 1)])
             a.plot(*path.T, color=DARK, lw=2.0, alpha=0.7, zorder=5)
             m, s_, C, X = run[g]
-            _ellipse(a, m, s_ * s_ * C, col, lw=3.0)
-            points(a, X, col, s=40, z=8)
+            points(a, X, col, s=16, z=8)
+            _ellipse(a, m, s_ * s_ * C, col, lw=2.2, z=9)          # over the points, so small circles still show
             if r_ == 0:
                 a.set_title(M(f"g = {g}"), fontsize=21, color=DARK, pad=6)
             if k < 3:
@@ -3349,8 +3350,8 @@ def _de_extra(fig, ax0, focus, area, S):
         rng = np.random.default_rng(2); F = 0.8
         cases = [("Spread out", rng.uniform(-3.3, 3.3, (14, 2)),
                   np.array([-2.8, -2.4]), np.array([2.4, 1.6]), np.array([1.0, -2.6])),
-                 ("Gathered", f.c + 0.55 * rng.standard_normal((14, 2)),
-                  f.c + np.array([-0.55, -0.35]), f.c + np.array([0.6, 0.55]), f.c + np.array([0.05, 0.15]))]
+                 ("Gathered", f.c + np.array([-1.3, 1.0]) + 0.5 * rng.standard_normal((14, 2)),
+                  f.c + np.array([-1.85, 0.65]), f.c + np.array([-0.7, 1.55]), f.c + np.array([-1.25, 1.15]))]
         axes = _minis_in(fig, area, 2, [c[0] for c in cases], gap=0.8)
         for a, (_, pop, a1, a2, a3) in zip(axes, cases):
             landscape(a, f, 4.0, n_levels=10, log=False)
@@ -3626,8 +3627,8 @@ def spacma_page(stage):
             landscape(a, f, 4.0, n_levels=10, log=False)
             points(a, pop, LIGHT, s=18, z=6)
             if de:
-                for p0, p1 in trials[:5]:
-                    _arrow(a, p0, p1, VERM, lw=1.6, ms=10)
+                for p0, p1 in trials[:3]:
+                    _arrow(a, p0, p1, VERM, lw=2.2, ms=13)
             else:
                 _ellipse(a, m, C, BLUE, lw=2); points(a, samples, BLUE, s=26, z=8)
     else:
