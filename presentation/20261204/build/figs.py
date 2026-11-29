@@ -968,25 +968,37 @@ def slope_fails():
     """Slide 4 (A): plain slope-following on the two kinds of landscape."""
     PATH = "#2F3A45"                    # neutral ink: this path is not DE, and vermillion means DE
     ras = Rastrigin()
-    val, R = rotated_valley(theta=35, cond=15)
-    H = val.H
+    val, R = rotated_valley(theta=35, cond=60)
 
-    def gd(grad, x0, lr, n):
-        p = [np.array(x0, float)]
-        for _ in range(n):
-            p.append(p[-1] - lr * grad(p[-1]))
+    def compass(f, x0, step, evals, shrink=0.5):
+        """Try the four neighbours along the axes; move to the first better one, else halve the step.
+        This is the "try nearby, move if better" search the slide talks about (no gradient). Stops after
+        `evals` evaluations, the same budget on both landscapes."""
+        x = np.array(x0, float); fx = f(x); p = [x.copy()]; n = 1
+        while n < evals:
+            for d in (np.array([1, 0]), np.array([0, 1]), np.array([-1, 0]), np.array([0, -1])):
+                y = x + step * d; n += 1
+                if f(y) < fx:
+                    x, fx = y, f(y); p.append(x.copy()); break
+                if n >= evals:
+                    break
+            else:
+                step *= shrink
         return np.array(p)
-    rg = lambda x: 2 * x + 20 * np.pi * np.sin(2 * np.pi * x)
-    pa = gd(rg, [-0.56, 0.6], 0.0015, 160)
-    pb = gd(lambda x: 2 * H @ x, -2.6 * R[:, 0] + 0.7 * R[:, 1], 0.0617, 7)
+    pa = compass(ras, [-0.56, 0.6], 0.15, 100)
+    pb = compass(val, -2.6 * R[:, 0] + 0.7 * R[:, 1], 0.45, 100)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "Many local minima"),
                                           (axes[1], val, pb, True, 3.0, "Elongated in a diagonal direction")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-        k = int(np.searchsorted(seg, (seg[-1] - 0.3) if not log else 0.9 * seg[-1]))   # a head long enough to show
-        ax.plot(*path[:k + 1].T, color=PATH, lw=3.2, zorder=7, solid_joinstyle="round")
-        _arrow(ax, path[k], path[-1], PATH, lw=3.2, ms=24)      # one arrowhead, at the end point
+        # the whole path as searched (steps along the axes), and a head at the end pointing the way it went
+        ax.plot(*path.T, color=PATH, lw=3.2, zorder=7, solid_joinstyle="round", solid_capstyle="round")
+        need = 0.3 if not log else 0.6
+        k = max(i for i in range(len(path)) if np.linalg.norm(path[-1] - path[i]) >= need)
+        d = path[-1] - path[k]
+        ax.plot(*path[-1], marker=(3, 0, np.degrees(np.arctan2(d[1], d[0])) - 90), ms=16, color=PATH,
+                mec="none", zorder=8)
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
         ax.set_title(title, fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
@@ -1962,7 +1974,7 @@ def p7_body():
     xb = APPROACH_X - 0.2                          # the bars start under the Approach header
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
     bw, gap = 1.1, (FW - APPROACH_X - 3 * 1.1) / 2
-    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per rule on\nthe elongated landscape", ha="center", va="bottom",
+    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per search on\nthe elongated landscape", ha="center", va="bottom",
              fontsize=20, color=DARK, linespacing=1.1)
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
         x = xb + 0.2 + k * (bw + gap)
@@ -2565,7 +2577,7 @@ def de_run_strip(runs=100):
         y = FH - 0.55 - (r_ + 1) * P - r_ * 0.25
         fig.text(0.1 / FW, (y + P / 2 + 0.22) / FH, name, ha="left", va="center", fontsize=21, color=col,
                  fontweight="bold")
-        fig.text(0.1 / FW, (y + P / 2 - 0.25) / FH, f"Optimum found\nin {ok} of {runs} runs", ha="left",
+        fig.text(0.1 / FW, (y + P / 2 - 0.25) / FH, f"Near the optimum\nin {ok} of {runs} runs", ha="left",
                  va="top", fontsize=18, color="#4A4A4A", linespacing=1.15)
         for k, e in enumerate(evals):
             a = fig.add_axes([(x0p + k * (P + Gp)) / FW, y / FH, P / FW, P / FH])
@@ -2911,7 +2923,7 @@ def rule_kinds(bars_only=False):
              ("Adaptive pursuit", ap, r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
               "Most to the current best", 6.05, 2.45),
              ("UCB bandit", None, r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
-              "Bonus for rarely used", 9.1, 2.45)]
+              "Bonus if rarely used", 9.1, 2.45)]
     for t, d, eq, what, x, w in specs:
         a = fig.add_axes([x / FW, yb / FH, w / FW, 1.75 / FH])
         if d is not None:
@@ -3014,7 +3026,7 @@ def cma_vs_iso_strip():
     f, R = rotated_valley()
     x0 = -4.0 * R[:, 0] + 0.25 * R[:, 1]
     G = 26
-    runs = [("Shape fixed", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0), "#5A5A5A"),   # dark enough on the valley
+    runs = [("Circle only", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_on=0), "#5A5A5A"),   # dark enough on the valley
             ("CMA-ES", _run_cma(f, x0, 0.25, G, seed=5, popsize=10, CMA_active=False), BLUE)]
     gens = [0, 4, 9, 18]
     FW, FH, P, Gp, L = 12.0, 4.75, 2.05, 0.3, 1.85
@@ -3215,7 +3227,7 @@ def cma_wheel(stage):
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, divided by $\sigma$"), (r"c_\mu", "Learning rate")],
                 "In a real run, zoomed to the distribution"),
-            4: (r"Grow $\sigma$ when steps keep one direction",
+            4: (r"Set $\sigma$ by how straight the path is",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", r"Recent steps of $m$, summed"),

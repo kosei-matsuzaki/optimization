@@ -319,3 +319,11 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 35 枚目: 凡例をカードから離す。36 枚目: 改善した点を四角から丸に（DE で四角は試行点 u）、Size = improvement を題の下に。37 枚目: 軸名と題を他の図と同じ大きさに、2 つの図の間を広げる。40 枚目: 題と凡例をグラフの中央に、グラフの上と右の枠線を消す、1/20 を棒から離す、矢印を棒の高さに。
 - 41 枚目: 順位を 18 pt、右の題の高さを左の図の題に合わせる。42 枚目: チップを 34 枚目と同じ 16 pt・左右 0.15 in、間を 0.12 in。45 枚目: Fair comparison のアイコンに基準線。46 枚目: 番号を右揃えの列にして書誌の左端をそろえ、全体を上下中央に。3 枚目: 例の名前を文献番号を除いて列の中央に。15 枚目: Shape fixed の点を濃い灰色に。
 - 配布資料: 図が高くなった Fig. 5・6 の幅を詰めて 10 ページに戻す。
+
+## 2026-11-29 内容の改善点（8 回目、約 70 件）
+
+- 正確さ: 5 枚目の経路を勾配降下から「縦横に一歩ずつ試し、だめなら歩幅を半分」の探索に（本文の「近くを試して良ければ移る」と一致させる）。両方 100 回の評価で、細長い谷では最適解に届かない。25 枚目の出典行を「F と CR を固定した DE に L-SHADE の集団の減らし方」に（図は L-SHADE そのものではなかった）。26 枚目の出典行に固定 2 通りと L-SHADE を区別。28 枚目のノートで比較相手を再スタート付きの L-SHADE と明記。
+- 例示の数値は出典行で明示: 31（割合）、32（新しい点）、33（下限 0.1 と UCB の回数）、36（著者のコードの規則、点と改善量は例）、39（回数は例）、40（成功率は仮定）。
+- 見出しを図の範囲に: 21 DE escaped these local minima、22 depend on the landscape、24 SHADE’s memory finds a different CR on each landscape、37 most new points、41 は Summary と同じ動詞 beat。
+- 用語: 背景の「rule」を「search」に（33 枚目以降の配分の規則と衝突していた。7 枚目の見出し、Approach、図の題、44 枚目）。8 枚目 new points。15 枚目 Circle only。42 枚目 Univariate → Each variable（31 枚目と同じ語）。14 枚目のカードの見出しを σ の増減の両方を含む Set σ by how straight the path is に。21 枚目 Optimum found → Near the optimum（0.5 以内の判定に合わせる）。3 枚目の表の値を先頭大文字に。33 枚目 Bonus if rarely used。
+- ノート: 4 枚目を図（7 点の値）に合わせる、6 枚目の 10 点・5 点・2 点ずつの数、10 枚目 λ を初出で定義、16 枚目 L-SHADE の説明、22 枚目 10 変数、29 枚目の報酬は図では改善量、33 枚目の adaptive pursuit の棒は行き着く値、37 枚目「ほぼずっと」を実際の推移に、45 枚目の締めの一般化を修正、手法名の略語を初出で説明（PAP、CoDE、HSES、SaDE、AMALGAM-SO、MOS、EBOwithCMAR、IMODE、SPA、EA4eig の部品、NL-SHADE-RSP、L-SRTDE）、長い文を 1 文 1 内容に分割（11 か所）、相対参照「前の前」を名前に、表記の統一（分かりやすさ、組み合わせ）。

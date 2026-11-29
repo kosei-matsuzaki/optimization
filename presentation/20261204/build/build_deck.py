@@ -310,11 +310,11 @@ def method_head(s, name, who, col):
     r = p.add_run(); r.text = f"  ({who})"; _run(r, {}, T_BODY, False, MUTED)
 
 
-def method_strip(s, name, who, img, keys, col):
+def method_strip(s, name, who, img, keys, col, note=None):
     """A page of a method's step-by-step strip. Every page keeps the method's headline; the strip is drawn at
     the slide's full width so the steps beside the enlarged one can run off the edges."""
     method_head(s, name, who, col)
-    source(s, keys, headline=False)
+    source(s, keys, note, headline=False)
     bottom = I(7.27 - 2 * 0.18 - 0.1)       # above a two-line source, the same on every strip page, so the
     pic = s.shapes.add_picture(str(FIG / img), 0, 0, width=SW)   # ring and card sit still across methods
     pic.top = (BODY_T - I(0.05) + bottom - pic.height) // 2
@@ -431,8 +431,8 @@ def title_slide():
          ["Kosei Matsuzaki", "M1, Iba Laboratory, The University of Tokyo"],
          size=T_SEC, color=MUTED, gap=4)
     s.notes_slide.notes_text_frame.text = (
-        "連続ブラックボックス最適化で、一つの実行の中で複数の進化計算の手法を組み合わせる方法を調べたサーベイです。"
-        "次の評価をどの手法に配るか、という問いで全体を整理します。")
+        "連続ブラックボックス最適化で、一つの実行の中で複数の進化計算の手法を組み合わせる方法を調べました。"
+        "全体を、次の評価をどの手法に配るかという問いで整理します。")
 
 
 def s_toc(current=0):
@@ -456,7 +456,7 @@ def s_toc(current=0):
                    "1 世代の手順を一つずつ見たあと、実際に走らせた様子を見ます。",
                 2: "二つ目の部品、DE です。"
                    "集団の中の点の差を使って新しい点を作ります。"
-                   "手順を見たあと、設定の選び方の難しさと、それを自動で決める SHADE と L-SHADE を紹介します。",
+                   "手順を見たあと、設定の選び方の難しさと、設定を自動で決める SHADE、集団を小さくしていく L-SHADE を紹介します。",
                 3: "ここから本題の組み合わせ方です。"
                    "まず二つの手法の得意な地形を比べ、組み合わせる手法に共通のループを示します。"
                    "次に、配分を実行前に決める手法と実行中に学ぶ手法に分けて見ます。"
@@ -491,8 +491,8 @@ def s_problem():
                 "左は式が分かっている場合です。"
                 "微分すれば下る方向が分かるので、勾配降下法で矢印に沿って最適解まで下れます。"
                 "右がブラックボックスの場合です。"
-                "同じ点で分かるのは f の値が一つだけで、どちらに進めば下るのかは分かりません。"
-                "分かるのは実際に点を試して値を比べたときだけです。"
+                "いくつか点を試しても、分かるのはそれぞれの点の値だけです。"
+                "どちらに進めば下るのかは、値を比べて推し量るしかありません。"
                 "しかも 1 回の評価には時間がかかるので、むやみに試せません。"
                 "値だけで探す方法として、まず思いつくものを次に見ます。")
     picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
@@ -504,7 +504,8 @@ def s_dependence():
                 "CMA-ES は分布を一つ持ち、その形 C を谷に合わせて学びます。"
                 "DE は点の集団を持ち、点どうしの差で新しい点を作ります。"
                 "得意な地形も違い、CMA-ES は斜めに細長い谷、DE は変数が独立で小さな谷がたくさんある地形に強くなります。"
-                "最後の行は、連続最適化の標準のテスト関数群 BBOB の 24 関数で、IPOP-CMA-ES と L-SHADE の公開データのどちらが速いかを比べたものです。"
+                "最後の行は、連続最適化の標準のテスト関数群 BBOB の 24 関数での比較です。"
+                "IPOP-CMA-ES と、再スタートを付けた L-SHADE の公開データで、どちらが速く解いたかを四角の色で示しました。"
                 "CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも解けていません。"
                 "どちらか一つでは足りないので、1 回の実行の中で両方を使う方法が出てきました。")
     picture_centered(s, "cma_de_table.png", SW // 2, BODY_T + I(0.05), w=CW)
@@ -560,13 +561,15 @@ def s_lpsr_gif():
                 "L-SHADE は SHADE に、集団を小さくしていく仕組みを足したものです。"
                 "評価回数に比例して、点の数を最初の数から 4 個まで線形に減らします。原著の最初の数は変数の数 D の 18 倍です。"
                 "この 2 変数の実行では、集まっていく様子が見えるよう 80 点から始めました。"
+                "図は集団の減らし方だけを L-SHADE と同じにして、F と CR は固定しています。"
                 "上の 3 枚は実際の実行の途中の集団で、下の線のどの時点かを点線で示しています。下の線はこの実行の点の数で、世代ごとに階段状に減ります。"
                 "最初は 80 点で広く探し、半ばでは良い谷のまわりに集まり、終わりは少ない点で一つの谷を詰めます。"
                 "減らすときは悪い点から捨てます。"
-                "L-SHADE は、進化計算の国際会議 CEC が毎年開く競技会で 2014 年に優勝し、その後の DE 系の優勝手法の多くの土台になりました。")
+                "L-SHADE は、進化計算の国際会議 CEC が毎年開く競技会で 2014 年に優勝しました。"
+                "その後の DE 系の優勝手法の多くは、これを土台にしています。")
     method_intro(s, "L-SHADE", "Tanabe & Fukunaga, 2014",
                                   "lpsr_strip.png", ["tanabe2014"], col=VERM,
-                 note="Our run of L-SHADE, 2 variables, 80 to 4 points, 800 evaluations.")
+                 note="Our run of DE with L-SHADE’s population reduction, F = 0.5, CR = 0.9, 2 variables, 80 to 4 points.")
 
 def s_loop():
     s = content("Methods that combine operators share one loop",
@@ -576,7 +579,7 @@ def s_loop():
                 "1 では、集団の各点をその選択確率に応じて演算子に割り当てます。色が担当の演算子です。"
                 "2 では、各演算子が自分のやり方で新しい点を作ります。"
                 "3 では、新しい点が元の点より良ければ置き換えます。"
-                "4 では、演算子ごとの改善量を報酬 q_k として測ります。"
+                "4 では、演算子ごとの成果を報酬 q_k として測ります。この図では改善量です。"
                 "その報酬から次の選択確率を決めて上に戻します。"
                 "手法ごとに違うのは、報酬の測り方と、選択確率への変え方です。"
                 "配分を固定する手法は、4 から上に戻る矢印がない特別な場合です。")
@@ -622,8 +625,8 @@ def s_rules():
     s = content("Top competition entries share the loop but not the rule",
                 "競技会の上位手法も同じループで、配分の規則だけが違います。"
                 "LSHADE-SPACMA は改善量の比で点ごとの確率を動かします。"
-                "EBOwithCMAR は良さと広がりで部分集団ごとに採点します。"
-                "IMODE は改善量に比例して配り、EA4eig は成功回数でルーレットを回します。"
+                "EBOwithCMAR は、蝶の行動をもとにした EBO に、CMA-ES を使う段階を加えた手法です。良さと広がりで部分集団ごとに採点します。"
+                "IMODE は Improved Multi-Operator DE の略で、改善量に比例して配ります。EA4eig は成功回数でルーレットを回します。"
                 "右の列 Minimum が、各演算子の確率の下限です。"
                 "どの規則も確率に下限を置くか、下がりすぎたら戻すので、どの部品にも評価が残ります。"
                 "EA4eig は 2022 年に 1 位でしたが、不具合を直して計算し直すと 2 位になります。")
@@ -687,13 +690,13 @@ def s_shares():
 
 # ── Do parts help? ─────────────────────────────────────────────────────────
 def s_biedrzycki():
-    s = content("Two of EA4eig’s four components outperform all four",
+    s = content("Two of EA4eig’s four components beat all four",
                 "CEC 2022 の優勝手法 EA4eig を詳しく調べた研究です。"
                 "4 つの部品すべてを使うより、IDEbd と jSO の 2 つだけの方がずっと良い成績でした。"
                 "範囲外の点を評価する不具合を直すと EA4eig は 2 位に下がります。"
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
                 "最も効くパラメータ 2 つはコードに直接書かれていて調整されていませんでした。"
-                "名前の下の順位は、比べた 17 通りの部品の組合せの中での順位です。右の 3 つは同じ研究で分かったことです。")
+                "名前の下の順位は、比べた 17 通りの部品の組み合わせの中での順位です。右の 3 つは同じ研究で分かったことです。")
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
     x = I(8.3); w = SW - MX - x; h, gp = I(0.92), I(0.2)   # title and cards span the chart, its title to the last rank
     text(s, x, BODY_T - I(0.17), w, I(0.4), "Also found in the same study", size=20, color=MUTED,
@@ -713,6 +716,7 @@ def s_winners():
                 "朱色の丸は一つの DE を磨いた手法、灰色の丸は複数の手法や演算子を組み合わせた手法です。"
                 "名前の下の箱が部品で、組み合わせた手法は 2 つから 4 つの部品を持ちます。"
                 "2017 年から 2020 年は組み合わせた手法が勝ちました。2021 年は一つの DE、2022 年は再び組み合わせた手法、2024 年は一つの DE です。"
+                "2021 年の NL-SHADE-RSP と 2024 年の L-SRTDE は、どちらも L-SHADE を改良した DE です。"
                 "2022 年の EA4eig は、不具合を直して計算し直すと 2 位になります。"
                 "組み合わせることが常に有利とは言えません。"
                 "載せていない年は形式が違うので外しました。")
@@ -720,7 +724,7 @@ def s_winners():
     one = [("Single DE", D_)]
     rows = [("2014", "L-SHADE", "tanabe2014", False, one),
             ("2017", "EBOwithCMAR", "kumar", True, [("DE-like", D_), ("CMA-ES", E_)]),
-            ("2018", "HSES", "zhang2018", True, [("Univariate", U_), ("CMA-ES", E_)]),
+            ("2018", "HSES", "zhang2018", True, [("Each variable", U_), ("CMA-ES", E_)]),
             ("2020", "IMODE", "sallam", True, [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)]),
             ("2021", "NL-SHADE-RSP", "stanovov2021", False, one),
             ("2022", "EA4eig*", "bujok", True, [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)]),
@@ -928,7 +932,7 @@ def s_agenda():
     w = (CW - 3 * I(0.3)) / 4; top = BODY_T - I(0.05); h = I(3.9)
     cards = [("CMA-ES", "flow_cma_update.png", "Learns the covariance of a normal distribution", BLUE),
              ("DE", "flow_de_mut.png", "Builds new points from differences in the population", VERM),
-             ("Combining", "agenda_comb.png", "Allocates points among methods, fixed or learned", INK),
+             ("Combining", "agenda_comb.png", "Allocates new points among methods, fixed or learned", INK),
              ("Do components help?", "agenda_parts.png", "Tests each component by removing it", INK)]
     for k, (nm, icon, what, col) in enumerate(cards):
         x = MX + k * (w + I(0.3))
@@ -944,14 +948,16 @@ def s_summary():
     s = content("Summary",
                 "背景で立てた問いに、今日見たことで答えます。"
                 "左の列は背景で立てた問題と方針と、部品が効いているかという問い、右の列はこの調査で分かったことです。"
-                "一つ目、地形ごとに合う探し方が違うという問題には、CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合うという答えでした。"
+                "一つ目は、地形ごとに合う探し方が違うという問題です。"
+                "CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合いました。"
                 "BBOB でも CMA-ES が 18 関数、L-SHADE が 5 関数で速く、どちらか一つでは足りません。"
-                "二つ目、うまくいく探し方に評価を多く配るという方針は、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
+                "二つ目は、うまくいく探し方に評価を多く配るという方針です。"
+                "これは、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
                 "学ぶ手法では、配分が地形に合わせて動きます。右の図は LSHADE-SPACMA の再実装で、細長い谷では序盤に CMA-ES が増えます。"
-                "三つ目、部品を足せば良くなるとは限りません。EA4eig では 4 つの部品より 2 つの部品の方が強い結果でした。")
+                "三つ目は、部品が効いているかという問いです。部品を足せば良くなるとは限りません。EA4eig では 4 つの部品より 2 つの部品の方が強い結果でした。")
     rows = [([B("Problem")], "Each landscape needs a different search", "sum_problem.png", "sum_found1.png",
              [B("CMA-ES", BLUE), R(" fits elongated valleys, "), B("DE", VERM), R(" fits many local minima")]),
-            ([B("Approach")], "More evaluations to the rule that works", "sum_approach.png", "sum_found2.png",
+            ([B("Approach")], "More evaluations to the better search", "sum_approach.png", "sum_found2.png",
              [R("Fixed in advance, or "), B("learned from success"), R(" to follow the landscape")]),
             ([B("Do components help?")], "Remove one and compare", "icon_parts.png", "sum_found3.png",
              [R("Not always. Two of EA4eig’s four components beat all four")])]
@@ -982,7 +988,8 @@ def s_open():
                 "改善量は短期的で雑音を含み、大きく進める段階の方法に偏ります。"
                 "三つ目は公平な比較です。"
                 "調整の手間や順位の付け方で結論が変わります。"
-                "どの課題も、部品を外した比較と、同じ予算での調整で確かめられます。")
+                "一つ目と三つ目は、部品を外した比較と、同じ予算での調整で確かめられます。"
+                "二つ目には、改善の大きさではなく順位で測るなど、雑音に強い報酬が提案されています。")
     w = (CW - 2 * I(0.4)) / 3; top = BODY_T - I(0.05); h = I(3.35)
     for k, (icon, hd, d, key) in enumerate([
             ("icon_parts.png", "Component effects", "Bugs hide in large combinations, so compare with components removed",
@@ -1022,11 +1029,11 @@ def s_examples():
                 "アンテナでは針金の長さと角度を選び、電磁界シミュレーションで仕様に合うかを測ります。"
                 "こうして設計したアンテナが 2006 年に NASA の ST5 衛星に載りました。"
                 "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
-                "Salimans らは進化戦略で人型ロボットを歩かせました。"
-                "どれも f は動かすことしかできず、中の式は見えません。しかも 1 回ごとに時間がかかります。")
-    cols = [("Tune a network", "ex_nn.png", ["training settings", "validation error", "5 to 30 min of training"]),
-            ("Design an antenna", "ex_antenna.png", ["wire shape", "match to the specification", "an antenna simulation"]),
-            ("Make a robot walk", "ex_robot.png", ["controller weights", "distance walked", "a physics simulation"])]
+                "Salimans らは進化戦略で、シミュレーションの中の人型ロボットを歩かせました。"
+                "どれも試せば値は返ってきますが、中の式は見えません。")
+    cols = [("Tune a network", "ex_nn.png", ["Training settings", "Validation error", "5 to 30 min of training"]),
+            ("Design an antenna", "ex_antenna.png", ["Wire shape", "Match to the specification", "An antenna simulation"]),
+            ("Make a robot walk", "ex_robot.png", ["Controller weights", "Distance walked", "A physics simulation"])]
     rows = ["Variables", "Objective", "One evaluation"]
     lab_w = I(2.15); w = (CW - lab_w) / 3
     top = BODY_T - I(0.05); hh = I(1.75); rh = I(0.62)
@@ -1056,42 +1063,46 @@ def s_examples():
 def s_hard():
     s = content("Local search gets stuck in local minima or slows down",
                 "勾配がないとき、まず思いつくのは、今の点の近くを試して良ければ移るという方法です。"
+                "図は縦横に一歩ずつ試し、良くならなければ歩幅を半分にする方法で、どちらも 100 回評価しました。"
                 "左の小さな谷がたくさんある地形では、近くの局所解に入ると周りはすべて悪いので、そこから出られません。"
-                "右の斜め方向に細長い地形では、良くなる向きが谷の向きとずれているので、左右に振れながら少しずつしか進めません。"
+                "右の斜め方向に細長い地形では、試す向きが谷の向きとずれています。"
+                "そのため階段のように細かく進むしかなく、100 回では最適解に届きません。"
                 "しかもどちらの地形かは外からは分かりません。"
                 "次に、一点ではなく点の集まりで探す方法を見ます。")
     picture_centered(s, "slope_fails.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 
 def s_purpose():
-    s = content("No single search rule fits every landscape",
+    s = content("No single way of searching fits every landscape",
                 "近くを試す方法がうまくいかなかった 2 つの地形をもう一度見ます。"
                 "局所解がたくさんある地形では、点を広く散らして探す必要があります。"
                 "斜め方向に細長い地形では、その向きに沿って進む必要があります。"
                 "一つの探し方で両方をうまくこなすのは難しく、しかも新しい問題がどちらの地形かは事前に分かりません。"
                 "全部の探し方を試すと、評価の予算を使い切ってしまいます。"
                 "そこで、いくつかの探し方を用意し、うまくいっている探し方に多くの評価を配ります。"
-                "これを自動で行うのが、この分野の目的です。"
+                "これを実行の中で自動で行うのが、今日扱う手法の目的です。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
     top = BODY_T - I(0.05)
     pic = picture(s, "p7_body.png", MX, top + I(0.85), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
     text(s, MX, top, I(6.0), I(0.45), [[B("Problem")]])
-    text(s, MX, top + I(0.45), I(6.5), I(0.45), "Each needs a different search, unknown in advance",
+    text(s, MX, top + I(0.45), I(7.1), I(0.45), "Each landscape needs a different search, unknown in advance",
          size=T_SEC, color=MUTED)
     from figs import APPROACH_X
     xr = pic.left + int(I(APPROACH_X) * sc)
     text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach"), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
-    text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the rule that works",
+    text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the better search",
          size=T_SEC, color=MUTED)
     source(s, ["rice"], headline=False)
 
 def s_ea():
     s = content("Evolutionary algorithms improve a population of points",
                 "近くを試すだけでは閉じ込められるので、点の集まりで探す進化計算を使います。"
-                "上の段は集団が世代ごとに変わる様子で、散らばった点が★の谷に集まっていきます。"
+                "上の段は集団が世代ごとに変わる様子で、散らばった点が星の印の最適解のまわりに集まっていきます。"
                 "矢印 1 本が 1 世代で、g は世代の番号です。"
-                "下の枠は最初の矢印の中身で、良い半分を選び、そのまわりに新しい点を試し、良い 10 点を残します。"
+                "下の枠は最初の矢印の中身です。集団は 10 点です。"
+                "良い半分の 5 点を選び、それぞれのまわりに 2 点ずつ新しい点を試します。"
+                "元の 10 点と新しい 10 点を合わせた中から、良い 10 点を残します。"
                 "新しい点の作り方は手法ごとに違います。次のスライドで、なぜ一つの作り方では足りないかを見ます。")
     picture_centered(s, "ea_cycle.png", SW // 2, BODY_T, h=I(4.95))      # leaves air under the headline and above the page number
 
@@ -1172,10 +1183,10 @@ def s_map():
 def s_fixed():
     s = content("Fixed methods set the allocation before the run",
                 "実行前に配分を決める手法の 3 つの考え方を、新しい点のうち各演算子が作る割合の推移で描きました。"
-                "PAP は手法ごとに別の集団と評価回数の予算を持たせ、ときどき良い点をやり取りします。"
-                "CoDE は 1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。"
+                "PAP は Population-based Algorithm Portfolio の略です。手法ごとに別の集団と評価回数の予算を持たせ、ときどき良い点をやり取りします。"
+                "CoDE は Composite DE の略です。1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。"
                 "毎回 3 倍の評価回数を使います。"
-                "HSES は変数ごとに探す段階、CMA-ES の段階、もう一度変数ごとに探す段階を、決まった順に行います。"
+                "HSES は Hybrid Sampling Evolution Strategy の略です。変数ごとに探す段階、CMA-ES の段階、もう一度変数ごとに探す段階を、決まった順に行います。"
                 "どれも実行中の結果を見て割合を変えることはありません。"
                 "図の割合は考え方を示すためのもので、論文の値ではありません。")
     pic = picture_centered(s, "fixed_shares.png", SW // 2, BODY_T + I(0.45), w=CW)
@@ -1187,16 +1198,18 @@ def s_fixed():
         text(s, cx - I(1.6), pic.top - I(0.45), I(3.2), I(0.4),
              [[B(nm, size=T_BODY), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]],
              align=PP_ALIGN.CENTER)
-    source(s, [k for _, _, k in names], headline=False)
+    source(s, [k for _, _, k in names], "Shares are an illustration of each idea, not values from the papers.",
+           headline=False)
 
 
 def s_reward():
     s = content("What counts as success changes the top operator",
                 "実行中に学ぶ手法は、演算子ごとの成功を報酬として測り、それで次の割合を決めます。"
                 "左は 1 世代に作った新しい点の例で、塗りつぶした丸が改善した点、大きさが改善量です。"
-                "成功率で測ると DE 1 が一番で、SaDE がこの測り方です。EA4eig は成功の回数を数えます。"
-                "次の集団に生き残った点の数で測っても DE 1 で、AMALGAM-SO がこの測り方です。"
-                "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
+                "成功率で測ると DE 1 が一番です。自己適応型の DE である SaDE がこの測り方です。EA4eig は成功の回数を数えます。"
+                "次の集団に生き残った点の数で測っても DE 1 です。複数の手法で一つの集団を進める AMALGAM-SO がこの測り方です。"
+                "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。"
+                "Multiple Offspring Sampling の MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
                 "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。")
     picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=CW)
     y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) - I(0.2)
@@ -1211,7 +1224,8 @@ def s_reward():
         paras = [{"runs": [R(ln, MUTED, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
                  for ln, keys in lines]
         text(s, cx - I(1.3), y, I(2.6), I(0.75), paras, align=PP_ALIGN.CENTER)
-    source(s, ["qin2009", "bujok", "vrugt2009", "latorre2010", "mohamed", "sallam"], headline=False)
+    source(s, ["qin2009", "bujok", "vrugt2009", "latorre2010", "mohamed", "sallam"], "The new points are an illustration.",
+           headline=False)
 
 
 def s_rule():
@@ -1220,11 +1234,12 @@ def s_rule():
                 "報酬には前のスライドの成功率を使います。同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
                 "Probability matching は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
                 "Adaptive pursuit は、いま最良の演算子の確率を上限に向けて β ずつ近づけ、他は下限に近づけます。"
+                "図の棒は、同じ報酬が続いたときに行き着く値です。"
                 "UCB bandit は、平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。"
                 "ここでは使った回数の少ない ES が選ばれました。"
                 "q_k は演算子 k の報酬、K は演算子の数、p_min と p_max は確率の下限と上限です。UCB の C はボーナスの重みを決める定数で、CMA-ES の共分散とは別のものです。")
     picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=CW)
-    source(s, ["thierens", "fialho"])
+    source(s, ["thierens", "fialho"], "The lower bound is 0.1. The use counts behind the UCB bonus are an illustration.")
 
 def s_early():
     _early("The first methods fixed the allocation in advance",
@@ -1259,7 +1274,8 @@ def s_imode():
 
 
 def ea4_page(s, stage):
-    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_page_{stage}.png", ["bujok"], HYB)
+    note = {"intro": "Counts are an illustration.", "reset": "Success rates are assumed, not measured."}[stage]
+    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_page_{stage}.png", ["bujok"], HYB, note)
 
 
 def s_ea4eig():
@@ -1267,8 +1283,10 @@ def s_ea4eig():
     s = content("EA4eig",
                 "CEC 2022 の優勝手法 EA4eig です。"
                 "CoBiDE、IDEbd、CMA-ES、jSO の 4 つの部品が、一つの集団を交代で進めます。"
+                "CoBiDE、IDEbd、jSO はどれも DE の改良版です。"
                 "毎世代、成功回数 s_h に比例した確率でルーレットを回し、当たった部品が 1 世代を進めます。"
-                "成功は、DE 系の 3 つでは試行点が親に勝つたび、CMA-ES では生成した点が集団の最悪の点に勝つたびに 1 と数えます。"
+                "DE 系の 3 つでは、試行点が親に勝つたびに成功を 1 と数えます。"
+                "CMA-ES では、生成した点が集団の最悪の点に勝つたびに 1 と数えます。"
                 "右下は IDEbd が当たって 4 回成功した例で、回数が 9 から 13 に増え、次に当たる確率が上がります。"
                 "図の回数は説明のための例です。")
     ea4_page(s, "intro")
@@ -1377,7 +1395,8 @@ def s_shade_draw():
     s = content("SHADE",
                 "SHADE は、F と CR を問題ごとに手で決めなくてよいようにした DE です。"
                 "輪は DE と同じで、枠で囲んだ 3 つの手順が DE から変わったところです。"
-                "1 では、うまくいった値を H 個ためた記憶から席 r をランダムに選び、その値のまわりから点ごとに F と CR を引きます。"
+                "1 では、うまくいった値を H 個ためた記憶から、席 r をランダムに選びます。"
+                "その席の値のまわりから、点ごとに F と CR を引きます。"
                 "F はコーシー分布なのでときどき大きな値が出て、CR は正規分布です。"
                 "2 の変異は、上位の点の一つに向かう current-to-pbest という形に変わっています。"
                 "式の x_r2 は、集団と、選択で負けた親をためたアーカイブの両方から選びます。5 では、親より良くなった試行点で使った値だけを改善量で重みづけして平均し、記憶の次の席に書き込みます。"
@@ -1410,7 +1429,8 @@ def s_cma_cov():
                 "平均から良い点へのステップを σ で割ったものを y_i:λ とします。"
                 "このステップの向きに分布が伸びるよう、共分散 C を更新します。"
                 "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
-                "式では省きましたが、実際の CMA-ES は平均が進んだ道を累積した p_c の向きにも C を伸ばします。拡大図はわかりやすさのため学習率を大きくしています。"
+                "式では省きましたが、実際の CMA-ES は平均が進んだ道を累積した p_c の向きにも C を伸ばします。"
+                "拡大図は分かりやすさのため学習率を大きくしています。"
                 "右下は同じ谷で実際に CMA-ES を走らせたときの分布で、各世代の分布に合わせて拡大しています。"
                 "世代 0 では円ですが、6 世代で谷の向きに傾き、20 世代では谷と同じ細長さになります。")
     cma_page(s, "cov")
@@ -1426,7 +1446,7 @@ def s_cma_sigma():
     cma_page(s, "sigma")
 
 def s_de_run():
-    s = content("DE gets past local minima more often than CMA-ES",
+    s = content("DE escaped these local minima more often than CMA-ES",
                 "背景で近くを試す方法が閉じ込められた、小さな谷がたくさんある地形で、DE と CMA-ES を同じ評価回数だけ走らせました。"
                 "列は評価回数で、左から 30、120、330、930 回です。"
                 "上の段の DE は 30 点の集団で、点は他の点との差を使って動きます。"
@@ -1440,8 +1460,9 @@ def s_de_run():
               "Found within 0.5 of the optimum.")
 
 def s_shade():
-    s = content("SHADE learns a different CR for each problem",
-                "F と CR の良い値が地形で逆になったスライドと同じ 2 つの地形で、SHADE を 5 回ずつ走らせ、記憶にある CR の平均を描きました。"
+    s = content("SHADE’s memory finds a different CR on each landscape",
+                "F と CR を 9 通り試したスライドと同じ 2 つの地形を使います。"
+                "SHADE を 5 回ずつ走らせ、記憶にある CR の平均を描きました。"
                 "点線は、F と CR を固定した DE で一番良かった CR です。"
                 "小さな谷がたくさんある地形では、解いている途中の CR が 0.1 近くまで下がります。"
                 "実行の後半には再び上がります。記憶は直近に改善した値を追うので、一つの値に留まるとは限りません。"
@@ -1453,9 +1474,9 @@ def s_shade():
 
 
 def s_de_tuning():
-    s = content("DE’s best F and CR depend on the problem",
+    s = content("DE’s best F and CR depend on the landscape",
                 "DE には F と CR の 2 つの設定があります。"
-                "背景で見た 2 種類の地形で、9 通りの組み合わせを試しました。"
+                "背景で見た 2 種類の地形を 10 変数にして、9 通りの組み合わせを試しました。"
                 "数字は 2 万回評価したあとの誤差で、濃いほど良い結果です。"
                 "小さな谷がたくさんある地形では CR が 0.1 のときが良く、斜めに細長い谷では CR が 0.9 のときが良くなりました。"
                 "変数どうしが独立なら座標を少しずつ変えるのが良く、絡んでいるならまとめて変える必要があるためです。"
@@ -1473,7 +1494,7 @@ def s_lshade_effect():
                 "小さな谷がたくさんある地形を斜めに回した関数で、10 変数、7 回ずつ走らせ、誤差の中央値を描きました。"
                 "右の数字が最後の誤差で、L-SHADE が一番小さくなりました。")
     picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
-    source(s, "Our runs of SHADE with three population sizes, rotated Rastrigin, 10 variables, median of 7 runs.")
+    source(s, "Our runs of SHADE with 20 or 180 points fixed, and of L-SHADE from 180 to 4. Rotated Rastrigin, 10 variables, median of 7 runs.")
 
 
 def s_cma_flow():
@@ -1481,12 +1502,11 @@ def s_cma_flow():
     s = content("CMA-ES",
                 "CMA-ES は点の集まりではなく、正規分布を一つ持ちます。"
                 "分布は平均 m、ステップ幅 σ、共分散 C の三つで決まります。"
-                "毎世代、この分布から λ 個の点を生成し、評価します。"
-                "良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
+                "毎世代、この分布から λ 個の点を生成し、評価します。λ は 1 世代に作る点の数です。"
+                "そのうち良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
                 "左の輪が 1 世代の 5 つの手順で、上の 1 から時計回りに進みます。"
                 "右の図が分布で、十字が平均 m、矢印がステップ幅 σ、楕円の形が共分散 C です。"
-                "λ は 1 世代に作る点の数、μ はそのうち残す良い点の数です。"
-                "次の 4 枚では輪を回し、説明する手順を右に出して拡大します。")
+                                "次の 4 枚では輪を回し、説明する手順を右に出して拡大します。")
     cma_page(s, "intro")
 
 def s_cma_eq():
@@ -1505,13 +1525,16 @@ def s_cma_eq():
 
 
 def spacma_page(s, stage):
-    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_page_{stage}.png", ["mohamed"], HYB)
+    note = {"intro": None, "fcp": "Rule as in the authors’ code. Points and gains are an illustration."}[stage]
+    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_page_{stage}.png", ["mohamed"], HYB, note)
 
 
 def s_spacma_flow():
     s = content("LSHADE-SPACMA",
                 "競技会の上位手法から、L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
-                "組み合わせの章の最初に見た共通のループと同じで、演算子が L-SHADE と CMA-ES の二つ、選択確率が L-SHADE に回す割合 FCP です。"
+                "SPA は、F と CR の片方だけを先に適応させる半パラメータ適応のことです。"
+                "形は組み合わせの章の最初に見た共通のループと同じです。"
+                "演算子が L-SHADE と CMA-ES の二つで、選択確率は L-SHADE に回す割合 FCP です。"
                 "左は 1 世代の集団で、色がそれぞれの点の担当です。"
                 "L-SHADE に回った点は、上位の点に向かう変異と交叉で試行点を作ります。"
                 "CMA-ES に回った点は、正規分布から新しい点を引きます。"
@@ -1525,7 +1548,7 @@ def s_spacma_eq():
                 "FCP の更新です。"
                 "左は 1 世代のうち親より良くなった新しい点で、色が作った手法、大きさが改善量です。"
                 "L-SHADE の点の改善量の合計を Δ1、CMA-ES の点の合計を Δ2 とします。"
-                "その比に向けて、FCP を 2 割ずつ動かします。"
+                "FCP を、Δ1 が全体に占める割合に向けて 2 割だけ近づけます。"
                 "例えば Δ1 が 3、Δ2 が 1 なら、比は 0.75 で、FCP が 0.5 なら次は 0.55 になります。"
                 "どちらかに偏りすぎないよう、0.2 から 0.8 の範囲に収めます。"
                 "この規則は著者の公開コードから読み取りました。図の点と数値は説明のための例です。")
@@ -1533,12 +1556,13 @@ def s_spacma_eq():
 
 
 def s_spacma_run():
-    s = content("CMA-ES gets most points early on the elongated valley",
+    s = content("CMA-ES gets most new points early on the elongated valley",
                 "LSHADE-SPACMA の仕組みを再実装して 10 変数で走らせ、FCP の推移を見ました。"
                 "CMA-ES の部分は共有の集団の良い点から平均と共分散を学びます。ステップ幅だけ簡単な規則にしています。"
                 "点線は FCP の上限 0.8 と下限 0.2 です。"
-                "左の小さな谷がたくさんある地形では、ほぼずっと L-SHADE が上限に張りついています。"
-                "右の斜め方向に細長い地形では、序盤に CMA-ES の取り分が増えて FCP が下限まで下がり、谷の形を学んだあとは L-SHADE に移ります。"
+                "左の小さな谷がたくさんある地形では、序盤のあと長い間、L-SHADE が上限に張りついています。終盤には CMA-ES の取り分が少し戻ります。"
+                "右の斜め方向に細長い地形では、序盤に CMA-ES の取り分が増え、FCP が下限まで下がります。"
+                "谷の形を学んだあとは、L-SHADE に移ります。"
                 "FCP は改善量の合計で決まるので、大きく進める段階の方法に多く配られます。"
                 "原著の実装とは細部が違うので、傾向として見てください。")
     picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))
