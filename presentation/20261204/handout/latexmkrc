@@ -1,0 +1,3 @@
+# The handout PDF must carry this name (seminar rule): 261204_A_266441_KoseiMatsuzaki.pdf
+$jobname = '261204_A_266441_KoseiMatsuzaki';
+$pdf_mode = 4;   # lualatex

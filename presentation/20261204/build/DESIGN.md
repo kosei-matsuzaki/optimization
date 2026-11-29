@@ -352,3 +352,8 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 
 - Abstract: 冒頭の一般論 No single algorithm is best… を削除（次の文の数字が同じことを言う）、namely の言い回し、runs of our own、Last, we を平易に。
 - 本文: 一般論・大げさな語（広く使われてきた、源流、担い、埋め込んだ設計、欠かせない、試す価値、済ませている、見つけている）を具体的な記述に。DE/rand/1/bin の名前の意味を rand・1・bin ごとに。「座標ごとの交叉の弱点は，設定の選び方に表れる」のような前振りの文、図の説明の直後の繰り返し（同じ新しい点でも…、Fig. 11 では測り方で一番が変わった）、4 章末の締めの一文を削除。3.3 の導入 3 文を 2 文に。「まず…次に…最後に」の列挙をやめる。本文の太字の強調（一つの実行の中で…）をやめる。おわりにの「必要がある」2 か所を何で確かめられるかの記述に。
+
+## 2026-11-30 配布資料を輪講の規定に合わせる
+
+- PDF の名前を 261204_A_266441_KoseiMatsuzaki.pdf に（handout/latexmkrc で固定）。A4 で 8 ページ（10 → 8）。1 ページ目の上部に学生証番号・氏名・指導教員名。英文アブストラクトを 157 words に。
+- スライドの図を 14 → 4 枚（Fig. 2 円と CMA-ES、Fig. 3 DE と CMA-ES の実走、Fig. 4 SHADE の記憶、Fig. 6 FCP）。F と CR の結果、報酬と規則の例、EA4eig の構成の得点は表に、共通のループは TikZ の図に。CMA-ES と DE の輪、L-SHADE の集団の推移、固定する手法の割合、EA4eig のリセットの図は本文の記述に置き換えた。参考文献を scriptsize に。
