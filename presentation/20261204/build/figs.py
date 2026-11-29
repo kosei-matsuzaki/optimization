@@ -1256,7 +1256,7 @@ def ea_cycle():
         ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, yt - 0.05, by + bh], color=GRAY, lw=1.3, ls=(0, (4, 3)),
                  zorder=0)
     left = bx + 2.2; Gs = (bx + bw - 0.3 - left - 3 * S) / 2
-    titles = ["1  Pick the better half", "2  Try nearby", "3  Keep the best"]
+    titles = ["1  Better half", "2  New points nearby", "3  Best 10 of all"]
     for k in range(3):
         x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, (by + 0.25) / FH, S / FW, S / FH])
@@ -1738,7 +1738,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
         x += W * sh
     P_, G, y0 = 2.35, 0.62, 0.55
     x0 = (FW - 4 * P_ - 3 * G) / 2
-    titles = ["1  Assign operators", "2  Generate points", "3  Keep the better", f"4  Reward {credit_sym}"]
+    titles = ["1  Operator assignment", "2  New points", "3  Replacement", f"4  Reward {credit_sym}"]
     xs = []
     for k in range(4):
         px = x0 + k * (P_ + G); xs.append(px)
@@ -2146,7 +2146,7 @@ def cma_strip(stage):
     f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
     S2 = sig ** 2 * C2
     focus = {"intro": None, "sample": 0, "mean": 2, "cov": 3, "sigma": 4}[stage]
-    names = [r"1 Sample $\lambda$", r"2 Keep best $\mu$", r"3 Update $m$", r"4 Update $C$", r"5 Update $\sigma$"]
+    names = [r"1 Sampling $\lambda$", r"2 Best $\mu$", r"3 Mean $m$", r"4 Covariance $C$", r"5 Step size $\sigma$"]
     eqs = [r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)", None,
            r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
            r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
@@ -3188,13 +3188,13 @@ def cma_wheel(stage):
     G = _cma_generation()
     f, m, sig = G[0], G[1], G[2]
     focus = {"intro": None, "sample": 0, "mean": 2, "cov": 3, "sigma": 4}[stage]
-    names = [r"1 Sample $\lambda$", r"2 Keep best $\mu$", r"3 Update $m$", r"4 Update $C$", r"5 Update $\sigma$"]
+    names = [r"1 Sampling $\lambda$", r"2 Best $\mu$", r"3 Mean $m$", r"4 Covariance $C$", r"5 Step size $\sigma$"]
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     _cycle(fig, ax0, focus, GEOM_CMA_INTRO if focus is None else GEOM_CMA_STEP, names, BLUE,
            lambda a, k, big: _cma_draw(a, k, big, G), "Every\ngeneration")
     if focus is None:
-        _card(ax0, BLUE, "Points come from one distribution")
+        _card(ax0, BLUE, "One normal distribution")
         _formula_box(ax0, r"x_k \sim \mathcal{N}(m,\ \sigma^2 C)")
         P = 3.4 - 0.25 - (0.04 + PAD)
         a = fig.add_axes([(CX0 + PAD) / WFW, (0.04 + PAD) / WFH, P / WFW, P / WFH])
@@ -3216,23 +3216,23 @@ def cma_wheel(stage):
                         (r"\lambda", "New points"), (r"\mu", "Points kept")], CX0 + 3.3, 2.58, 0.45, dy=0.42)
     else:
         card = {
-            0: ("Draw new points from the distribution",
+            0: ("Sampling from the distribution",
                 r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)",
                 [(r"y_k", r"Random step, shaped by $C$")],
-                r"What $\sigma$ and $C$ change"),
-            2: (r"Move $m$ toward the best points",
+                r"Roles of $\sigma$ and $C$"),
+            2: (r"Mean $m$, toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
                 [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger when better")],
                 r"Weights $w_i$ of the $\mu = 6$ best points"),
-            3: (r"Stretch $C$ along the successful steps",
+            3: (r"Covariance $C$, along good steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, divided by $\sigma$"), (r"c_\mu", "Learning rate")],
-                "In a real run, zoomed to the distribution"),
-            4: (r"Set $\sigma$ by how straight the path is",
+                "A real run, zoomed to the distribution"),
+            4: (r"Step size $\sigma$, from the path of the mean",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", r"Recent steps of $m$, summed"),
-                 (r"E\|\mathcal{N}(0,I)\|", "Expected length if random")], "In a real run, over 45 generations"),
+                 (r"E\|\mathcal{N}(0,I)\|", "Expected length if random")], "A real run, 45 generations"),
         }[focus]
         area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22)
         _cma_extra(fig, ax0, focus, area, G)
@@ -3323,18 +3323,18 @@ def de_wheel(stage):
         ax0.plot(mk, 1.3, "s", ms=12, color=VERM, mec="white", mew=2, zorder=9)
     else:
         card = {
-            0: ("Add a scaled difference to a point",
+            0: ("A scaled difference of two points",
                 r"v = x_{r1} + F\,(x_{r2} - x_{r3})",
                 [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Three other points at random"), ("F", "Scale factor, such as 0.8")],
-                "Steps follow the spread of the points"),
-            1: (r"Mix the coordinates of $v$ and $x_i$",
+                "Step size and spread of the points"),
+            1: (r"Coordinates from $v$ or $x_i$",
                 r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ x_{i,j}",
                 [(r"r_j", r"Random number in $[0,\,1]$"), (r"CR", "Crossover rate, such as 0.9")],
                 r"Six coordinates with $CR = 0.6$"),
-            2: (r"Keep the better of $u$ and $x_i$",
+            2: (r"The better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
                 [(r"u", "Trial point from step 2"), (r"f", "Value to minimize")],
-                "Each point competes only with its own trial"),
+                "One-to-one comparison"),
         }[focus]
         area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22)
         _de_extra(fig, ax0, focus, area, S)
@@ -3382,8 +3382,8 @@ def _de_extra(fig, ax0, focus, area, S):
                          va="center", fontsize=18, color=VERM)   # one line: the rule the orange values follow
             yy -= ch + gy
     else:
-        cases = [(r"$u$ is better", np.array([-2.3, 1.7]), np.array([-0.3, 0.2]), True),
-                 (r"$u$ is worse", np.array([0.2, -1.6]), np.array([2.2, 2.0]), False)]   # clear of the edge
+        cases = [(r"Better $u$", np.array([-2.3, 1.7]), np.array([-0.3, 0.2]), True),
+                 (r"Worse $u$", np.array([0.2, -1.6]), np.array([2.2, 2.0]), False)]   # clear of the edge
         axes = _minis_in(fig, area, 2, [c[0] for c in cases], gap=0.8)
         for a, (_, xi, u, win) in zip(axes, cases):
             landscape(a, f, 4.0, n_levels=10, log=False)
@@ -3400,7 +3400,7 @@ def _de_extra(fig, ax0, focus, area, S):
 def shade_wheel():
     """SHADE = DE's ring with a memory of F and CR: the new and changed steps are framed."""
     S = _de_setup()
-    names = [r"1 Draw $F$, $CR$", "2 Mutation", "3 Crossover", "4 Selection", "5 Update\nmemory"]
+    names = [r"1 $F$, $CR$ from memory", "2 Mutation", "3 Crossover", "4 Selection", "5 Memory\nupdate"]
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     xs = np.linspace(0, 1, 300)
@@ -3428,7 +3428,7 @@ def shade_wheel():
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
     _cycle(fig, ax0, None, GEOM_CMA_INTRO, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
-    _card(ax0, VERM, r"A memory of $F$ and $CR$ that worked")
+    _card(ax0, VERM, r"A memory of successful $F$ and $CR$")
     from matplotlib.patches import FancyBboxPatch
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, 3.12), CX1 - CX0 - 2 * PAD, 1.25, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec="none", zorder=1))
@@ -3621,7 +3621,7 @@ def spacma_page(stage):
                           r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
                           [(r"\mathrm{FCP}", "Share of points for L-SHADE"),
                            (r"m,\ C", "From the best of all points")],
-                          "Each method makes its own points", eq_fs=18)
+                          "New points of each method", eq_fs=18)
         axes = _minis_in(fig, area, 2, ["From L-SHADE", "From CMA-ES"], gap=0.8)
         for a, de in zip(axes, (True, False)):
             landscape(a, f, 4.0, n_levels=10, log=False)
@@ -3645,7 +3645,7 @@ def spacma_page(stage):
             if g > 0:                                # circles: in DE the square is the trial point u
                 a.plot(*p, "o", ms=9 + 11 * np.sqrt(g / max(gain)), color=VERM if de else BLUE, mec="white",
                        mew=1.8, zorder=8 + 0.01 * z_)
-        ax0.text(0.75 + P / 2, WFH - 0.04, "New points that improved", ha="center", va="top", fontsize=19,
+        ax0.text(0.75 + P / 2, WFH - 0.04, "Improved new points", ha="center", va="top", fontsize=19,
                  color=DARK)
         ax0.text(0.75 + P / 2, WFH - 0.42, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)
         ax0.add_patch(FancyArrowPatch((4.65, ym + P / 2), (5.25, ym + P / 2), arrowstyle="-|>", mutation_scale=20,
@@ -3659,7 +3659,7 @@ def spacma_page(stage):
         for i, v in enumerate([3, 1]):
             b.text(i, v + 0.08, M(v), ha="center", va="bottom", fontsize=20, color=DARK)
         ax0.text(6.17, WFH - 0.04, "Total gain", ha="center", va="top", fontsize=19, color=DARK)
-        area = _card_step(ax0, HYB, "FCP moves toward the larger gain",
+        area = _card_step(ax0, HYB, "FCP update by the gains",
                           r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \frac{\Delta_1}{\Delta_1 + \Delta_2}",
                           [(r"\Delta_1", "Gain made by L-SHADE"), (r"\Delta_2", "Gain made by CMA-ES")],
                           r"Example with $\Delta_1 = 3$ and $\Delta_2 = 1$")
@@ -3702,11 +3702,11 @@ def ea4_page(stage):
             a0 = a1
         a.add_patch(plt.Polygon([[0, 1.03], [-0.1, 1.24], [0.1, 1.24]], color=DARK))
         a.set_xlim(-1.75, 1.75); a.set_ylim(-1.45, 1.55); a.set_aspect("equal"); a.axis("off")
-        ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ to run the next generation", ha="center", va="top", fontsize=19, color=DARK)
-        area = _card_step(ax0, HYB, "Four components take turns",
+        ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ of the next generation", ha="center", va="top", fontsize=19, color=DARK)
+        area = _card_step(ax0, HYB, "Four components in turn",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
                           [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of component $h$")],
-                          "IDEbd ran and made 4 successes")
+                          "IDEbd chosen, 4 successes")
         a = fig.add_axes([(area[0] + 0.15) / WFW, (area[1] + 0.35) / WFH, (area[2] - area[0] - 0.3) / WFW,
                           (area[3] - area[1] - 0.45) / WFH])
         _ea4_draw(a, 2, True)
@@ -3721,7 +3721,7 @@ def ea4_page(stage):
     else:
         Pr, resets = _ea4_sim(G=60)
         # title and key centred over the chart, as the title of the page before is over its roulette
-        ax0.text(1.25 + 5.6 / 2, WFH - 0.04, "The rule simulated with assumed success rates", ha="center", va="top",
+        ax0.text(1.25 + 5.6 / 2, WFH - 0.04, "Simulation with assumed success rates", ha="center", va="top",
                  fontsize=19, color=DARK)
         x = 0.8; rr = fig.canvas.get_renderer(); inv = ax0.transData.inverted(); key = []
         for nm, c in EA4:
@@ -3750,7 +3750,7 @@ def ea4_page(stage):
                 k_.set_xdata([v + dx for v in k_.get_xdata()])
             else:
                 k_.set_x(k_.get_position()[0] + dx)
-        area = _card_step(ax0, HYB, "A chance below 1/20 resets every count",
+        area = _card_step(ax0, HYB, "Reset of every count below 1/20",
                           r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
                           [(r"\min_h\, p_h", "The lowest chance of the four")],
                           "Before and after a reset")

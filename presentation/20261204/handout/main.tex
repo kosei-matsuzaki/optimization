@@ -126,7 +126,7 @@ $s_h$, $p_h$ & success count and probability of component $h$ (EA4eig) \\
 \end{table}
 
 % ======================================================================
-\section{部品となる二つの手法}
+\section{CMA-ES と DE}
 
 第 3 章で見る組合せの手法の多くは，CMA-ES と SHADE 系の DE を部品にする．
 本章ではこの二つを，更新式と筆者が走らせた結果で説明する．
@@ -260,7 +260,7 @@ DE は集団の点から直接新しい点を作り，CMA-ES も集団の良い�
 そのため二つは一つの集団を共有でき，次章の手法の多くもそうしている．
 
 % ======================================================================
-\section{一つの実行の中で評価を配分する}
+\section{評価の配分}
 
 本章の手法の多くは Fig.~\ref{fig:loop} の繰り返しの変種として書ける．
 まず一つの集団の各点を選択確率 $p_k$ に応じて演算子 $k$ に割り当てる (1)．
@@ -278,9 +278,9 @@ DE は集団の点から直接新しい点を作り，CMA-ES も集団の良い�
   box/.style={draw=black!55, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
   >={Stealth[length=2mm]}]
 \node[box, minimum width=34mm] (p) {probabilities $p_k$};
-\node[box, below left=7mm and -6mm of p] (a) {(1) assign points\\to operators};
-\node[box, right=5mm of a] (g) {(2) make\\new points};
-\node[box, below=5mm of g] (s) {(3) keep\\the better};
+\node[box, below left=7mm and -6mm of p] (a) {(1) operator\\assignment};
+\node[box, right=5mm of a] (g) {(2) new\\points};
+\node[box, below=5mm of g] (s) {(3) parent\\replacement};
 \node[box, left=5mm of s] (r) {(4) reward $q_k$\\per operator};
 \draw[->] (p.west) -| (a.north);
 \draw[->] (a) -- (g); \draw[->] (g) -- (s); \draw[->] (s) -- (r);
@@ -310,7 +310,7 @@ Learned & success rate or count & SaDE 2009~\cite{qin2009}, EA4eig 2022$^\ast$~\
 \end{tabularx}
 \end{table*}
 
-\subsection{配分を実行前に決める手法}
+\subsection{実行前の固定の配分}
 配分を実行前に決めて変えない手法には，三つの考え方がある．
 \textbf{アルゴリズムポートフォリオ} PAP~\cite{peng2010} は，複数の手法に別々の集団と評価回数の予算を事前に割り当てて並列に走らせ，定期的に良い点をやり取りする．
 \textbf{CoDE}~\cite{wang2011code} は各点について 3 種類の変異戦略で 1 つずつ試行点を作り，最も良いものを親と競わせる．
@@ -319,7 +319,7 @@ CEC 2018 で 1 位の \textbf{HSES}~\cite{zhang2018hses} は，変数ごとに�
 分離可能な構造を先に使い，変数どうしの依存は CMA-ES に任せる．
 
 
-\subsection{配分を実行中に学ぶ手法と成功の測り方}
+\subsection{実行中の学習による配分と成功の尺度}
 配分を実行中に変える手法は，成功した演算子に多く配る．
 何を成功とみなすかで四つに分かれる．
 \begin{itemize}\raggedright   % narrow column: no stretched letters around long method names
@@ -355,7 +355,7 @@ UCB, $\hat{q}_k$ + bonus & 0.66 & 0.56 & \textbf{0.83} \\
 \end{tabular}
 \end{table}
 
-\subsection{報酬を選択確率に変える規則}
+\subsection{報酬から選択確率への変換規則}
 報酬を次の選択確率に変える規則は，適応的演算子選択として研究されてきた~\cite{fialho2010}．
 代表的な規則は三つある．
 \textbf{Probability matching} は SaDE と同じく選択確率を報酬に比例させる．
@@ -435,7 +435,7 @@ CMA-ES の平均は共有集団の上位半分から取るので，他の部品�
 どの手法も選択確率に下限を設けるか，下がりすぎたら戻すので，全部品に評価が残る．
 
 
-\subsection{LSHADE-SPACMA を詳しく見る}
+\subsection{LSHADE-SPACMA の詳細}
 LSHADE-SPACMA~\cite{mohamed2017} は，L-SHADE と CMA-ES が一つの集団を共有する手法である．
 各点は確率 FCP で L-SHADE の変異と交叉に，残りは CMA-ES の分布からの生成に割り当てられる．
 CMA-ES の平均と共分散は，L-SHADE が作った点も含めた共有の集団の上位の点から学習される．
@@ -463,7 +463,7 @@ FCP は改善量の合計で決まるので，大きく進める段階の方法�
 \end{figure*}
 
 % ======================================================================
-\section{部品は本当に効いているか}
+\section{部品の寄与}
 
 部品の多い組合せの手法では，どの部品が性能に寄与しているかが分かりにくい．
 Biedrzycki~\cite{biedrzycki2026} は CEC 2022 の優勝手法 EA4eig を詳しく分析し，次のことを示した．
@@ -535,7 +535,7 @@ Year & Winner & Type & Components \\
   \item \textbf{公平な比較}．調整の有無や順位付けの方法で結論が変わる~\cite{biedrzycki2024ranking}．同じ予算で調整した強い基準手法との比較で確かめられる．
 \end{itemize}
 
-\section*{生成 AI の利用について}
+\section*{生成 AI の利用}
 本稿の作成では，文献の整理と構成の検討，本文の下書き，図を作るスクリプトの作成，参考文献の書誌情報の照合に，Anthropic 社の生成 AI である Claude を使った．
 本文の内容と数値は筆者が原典，COCO の公開データ，筆者の実験の記録に照らして確認しており，内容の責任は筆者にある．
 

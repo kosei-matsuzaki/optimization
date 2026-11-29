@@ -4,7 +4,7 @@
 
 | Rule | Value in this deck | Source |
 |---|---|---|
-| Headline is a full-sentence claim, left-aligned, one line where possible, same position on every slide | Arial bold 30 pt, top-left | Alley, Assertion–Evidence Instruction Set; Naegle 2021 Rule 3; Harvard slide checklist #3 |
+| Headline is a noun phrase without a verb (user, 2026-11-30; replaces the full-sentence claim), left-aligned, one line where possible, same position on every slide | Arial bold 30 pt, top-left | Alley, Assertion–Evidence Instruction Set; Naegle 2021 Rule 3; Harvard slide checklist #3 |
 | Visual evidence under the headline instead of bullet lists; short phrases only | figure / diagram / at most 4 phrases, each at most 2 lines | AE Instruction Set 5.3; Kosslyn et al. 2012 (four chunks); Mayer redundancy principle |
 | One idea per slide; nothing that is not discussed | 1 headline, at most about 6 elements | Naegle 2021 Rules 1, 4, 7 |
 | Sans-serif type with a fixed size scale | 44 title / 36 part numbers / 30 headline / 22 body / 18 secondary / 14 footer, sources, references | AE Instruction Set (28 / 18–24 pt); Harvard #10–12; Kosslyn (at least 20 pt) |
@@ -357,3 +357,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 
 - PDF の名前を 261204_A_266441_KoseiMatsuzaki.pdf に（handout/latexmkrc で固定）。A4 で 8 ページ（10 → 8）。1 ページ目の上部に学生証番号・氏名・指導教員名。英文アブストラクトを 157 words に。
 - スライドの図を 14 → 4 枚（Fig. 2 円と CMA-ES、Fig. 3 DE と CMA-ES の実走、Fig. 4 SHADE の記憶、Fig. 6 FCP）。F と CR の結果、報酬と規則の例、EA4eig の構成の得点は表に、共通のループは TikZ の図に。CMA-ES と DE の輪、L-SHADE の集団の推移、固定する手法の割合、EA4eig のリセットの図は本文の記述に置き換えた。参考文献を scriptsize に。
+
+## 2026-11-30 見出し・題を名詞句に（ユーザーの指示）
+
+- スライドの見出し 21 枚（例: Without a formula we cannot follow the gradient → No gradient without a formula、DE escaped these local minima more often than CMA-ES → DE and CMA-ES on many local minima）。章の名前 Combining → Combination、Do components help? → Component effects。Contents と 8 枚目のカードの説明、Summary の列名 Background / Findings。
+- 図: 輪の手順名（1 Sampling λ、2 Best μ、3 Mean m、4 Covariance C、5 Step size σ、SHADE の 1 F, CR from memory・5 Memory update）、6 枚目と 29 枚目の手順名、カードの見出しと小見出し、パネルの題（Better u / Worse u など）。
+- 配布資料: 章と節の見出し（CMA-ES と DE、評価の配分、実行前の固定の配分、実行中の学習による配分と成功の尺度、報酬から選択確率への変換規則、LSHADE-SPACMA の詳細、部品の寄与、生成 AI の利用）、Fig. 5 の手順名。8 ページのまま。
