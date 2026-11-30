@@ -3398,6 +3398,12 @@ def de_wheel(stage):
         points(a, pop, VERM_SOFT, s=60, z=6, alpha=0.9)
         a.plot(*xi, "o", ms=15, color="#3A3A3A", mec="white", mew=2, zorder=9)
         a.text(xi[0] - 0.1, xi[1] + 0.5, r"$x_i$", fontsize=22, color=DARK, ha="center", path_effects=_halo(), zorder=11)
+        # the mutant and the trial point of x_i, in the marks the ring uses, so every symbol of the key is drawn
+        a.plot(*v, "o", ms=14, mfc="white", mec=VERM, mew=2.8, zorder=9)
+        a.plot(*u, "s", ms=14, color=VERM, mec="white", mew=2, zorder=9)
+        for p_, t in ((v, r"$v$"), (u, r"$u$")):
+            a.text(p_[0], p_[1] - 0.6, t, fontsize=22, color=DARK, ha="center", va="center",
+                   path_effects=_halo(), zorder=11)
         _sym_rows(ax0, [("x_i", "Current"), ("v", "Mutant"), ("u", "Trial")], CX0 + 3.6, 2.3, 0.5, dy=0.5)
         mk = CX0 + 3.38                          # the marks the wheel uses for each symbol
         ax0.plot(mk, 2.3, "o", ms=13, color="#3A3A3A", mec="white", mew=2, zorder=9)
