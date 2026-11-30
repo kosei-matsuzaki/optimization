@@ -4,6 +4,7 @@ Diagrams made of boxes and arrows are drawn natively in build_deck.py; this file
 everything that needs data or geometry. All text in a figure is >= 18 pt at slide size.
 """
 import json
+import re
 
 import cma
 import matplotlib.pyplot as plt
@@ -2371,9 +2372,20 @@ def _put(ax0, x, y, s, **kw):
     return bb.y0
 
 
+def _badge(ax0, x, y, num, color, r=0.17):
+    """A step number in a filled circle: on the ring's panels and before the card's heading, so the two match."""
+    from matplotlib.patches import Circle as Circ
+    fig = ax0.figure                             # figure-level artists, drawn above the panels' axes
+    fig.add_artist(Circ((x, y), r, color=color, zorder=31, clip_on=False, transform=ax0.transData))
+    fig.text(x, y - 0.005, str(num), ha="center", va="center", fontsize=15 if r >= 0.17 else 13, color="white",
+             fontweight="bold", zorder=32, transform=ax0.transData)
+
+
 def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
-    """Draw each step's panel; the focused one gets a frame and a bold title, the others fade. Returns the
-    boxes of the panels and their titles, which the ring's triangles keep clear of."""
+    """Draw each step's panel with its number in a circle at the top-left corner. On the overview (no focus)
+    each step's name is its caption, below the panel. On a step page the panels carry the number only: the
+    focused one is framed and named by the card beside it, and the others fade. Returns the boxes of the
+    panels, badges and captions, which the ring's arrows keep clear of."""
     boxes = []
     rend = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
     for k, (x, y, sz) in enumerate(pos):
@@ -2389,13 +2401,16 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
         if big:
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, fill=False, ec=color, lw=3.5,
                                       clip_on=False, zorder=30))
-        above = big or y >= cy - 1e-6
-        t = ax0.text(x, y + sz / 2 + 0.12 if above else y - sz / 2 - 0.12, names[k], ha="center",   # clear of frames
-                     va="bottom" if above else "top", fontsize=21 if big else (19 if focus is None else 17),
-                     color=color if (big or k in marked) else ("#9A9A9A" if faded else DARK),
-                     fontweight="bold" if (big or k in marked) else "normal")
-        bb = t.get_window_extent(rend).transformed(inv)
-        boxes += [(bb.x0, bb.y0, bb.x1, bb.y1), (x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2)]
+        r = 0.2 if big else (0.17 if focus is None else 0.14)
+        _badge(ax0, x - sz / 2, y + sz / 2, k + 1, "#A9B0B7" if faded else color, r)
+        boxes.append((x - sz / 2 - r, y + sz / 2 - r, x - sz / 2 + r, y + sz / 2 + r))
+        if focus is None:                        # the overview names every step under its panel
+            name = re.sub(r"^\d+\s+", "", names[k])
+            t = ax0.text(x, y - sz / 2 - 0.06, name, ha="center", va="top", fontsize=19, linespacing=1.05,
+                         color=color if k in marked else DARK, fontweight="bold" if k in marked else "normal")
+            bb = t.get_window_extent(rend).transformed(inv)
+            boxes.append((bb.x0, bb.y0, bb.x1, bb.y1))
+        boxes.append((x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2))
     return boxes
 
 
@@ -3121,13 +3136,18 @@ HYB = "#4A4A4A"                      # methods that combine an ES and DE
 TINTS = {BLUE: "#E6F1F8", VERM: "#FBEEE5", HYB: "#ECEFF2"}
 
 
-def _card(ax0, color, heading):
-    """The card behind the explanation: one plain tinted box, the heading in the method's colour."""
+def _card(ax0, color, heading, num=None):
+    """The card behind the explanation: one plain tinted box, the heading in the method's colour. On a step page
+    the heading starts with the step's number in the same circle as on the ring."""
     from matplotlib.patches import FancyBboxPatch
     y0, y1 = 0.04, WFH - 0.04
     ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
                                  fc=PANEL, ec="none", zorder=0))
-    ax0.text(CX0 + PAD, y1 - 0.36, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
+    x = CX0 + PAD
+    if num is not None:
+        _badge(ax0, x + 0.17, y1 - 0.36, num, color)
+        x += 0.46
+    ax0.text(x, y1 - 0.36, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
 
 def _formula_box(ax0, eq, y0=3.36, h=0.86, fs=22, box=True):
@@ -3171,12 +3191,12 @@ SUB_Y = 2.14                 # centre of the example's title: 0.34 below the box
 EX_TOP = 1.95                # top of the example area
 
 
-def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
+def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22, num=None):
     """The card of a step page: heading; one white box with the formula and, under it, what its symbols mean;
     then the example with its title centred over it. Every part keeps its place on every page.
     Returns the area (x0, y0, x1, y1) for the example."""
     from matplotlib.patches import FancyBboxPatch
-    _card(ax0, color, heading)
+    _card(ax0, color, heading, num)
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, FBOX[0]), CX1 - CX0 - 2 * PAD, FBOX[1] - FBOX[0],
                                  boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
     _formula_box(ax0, eq, y0=FORM[0], h=FORM[1], fs=eq_fs, box=False)
@@ -3200,10 +3220,11 @@ def _minis_in(fig, area, n, titles, gap=0.4):
     return axes
 
 
-GEOM_CMA_INTRO = (3.7, 2.36, 2.45, 1.43, [90, 15, -64, -116, 165], 1.2, (3.7, 2.25))
-GEOM_CMA_STEP = (3.36, 2.48, 2.35, 1.45, [0, -95, -146, 146, 95], (2.6, 1.0), (3.13, 2.48))
-GEOM_DE_INTRO = (3.5, 2.27, 2.0, 1.45, [90, -30, -150], 1.7, (3.5, 1.73))
-GEOM_DE_STEP = (3.0, 2.50, 2.3, 1.45, [0, -125, 125], (2.8, 1.4), (2.95, 2.5))
+# (cx, cy, Rx, Ry, angles, sizes, label position): rings close to a circle (Rx / Ry about 1.15 to 1.2)
+GEOM_CMA_INTRO = (3.6, 2.45, 2.05, 1.72, [90, 18, -54, -126, 162], 1.15, (3.6, 2.35))
+GEOM_CMA_STEP = (3.5, 2.45, 2.15, 1.85, [0, -98, -152, 152, 98], (2.6, 1.0), (3.25, 2.45))
+GEOM_DE_INTRO = (3.6, 2.3, 1.95, 1.65, [90, -30, -150], 1.6, (3.6, 1.95))
+GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), (3.0, 2.5))
 
 
 def cma_wheel(stage):
@@ -3252,13 +3273,13 @@ def cma_wheel(stage):
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
                 "A real run, zoomed to the distribution"),
-            4: (r"Step size $\sigma$, from the path of the mean",
+            4: (r"Step size $\sigma$, from the path of $m$",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", "Path of the mean"),
                  (r"E\|\mathcal{N}(0,I)\|", "Its length if random")], "A real run, 45 generations"),
         }[focus]
-        area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22)
+        area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22, num=focus + 1)
         _cma_extra(fig, ax0, focus, area, G)
     _check_margin(fig, f"cma_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"cma_wheel_{stage}.png")
@@ -3362,7 +3383,7 @@ def de_wheel(stage):
                 [(r"u", "Trial point from step 2"), (r"f", "Objective value")],
                 "One-to-one comparison"),
         }[focus]
-        area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22)
+        area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22, num=focus + 1)
         _de_extra(fig, ax0, focus, area, S)
     _check_margin(fig, f"de_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"de_wheel_{stage}.png")
@@ -3426,7 +3447,7 @@ def _de_extra(fig, ax0, focus, area, S):
 def shade_wheel():
     """SHADE = DE's ring with a memory of F and CR: the new and changed steps are framed."""
     S = _de_setup()
-    names = [r"1 $F$, $CR$ from memory", "2 Mutation", "3 Crossover", "4 Selection", "5 Memory\nupdate"]
+    names = ["1 $F$, $CR$ from\nmemory", "2 Mutation", "3 Crossover", "4 Selection", "5 Memory\nupdate"]
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     xs = np.linspace(0, 1, 300)
