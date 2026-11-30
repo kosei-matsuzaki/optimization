@@ -638,7 +638,7 @@ def s_rules():
              "Per generation, successes", "1/20")]
     cw = [I(2.85), I(4.3), I(3.45), CW - I(10.6)]     # measured: longest name, four chips, longest rule
     top = BODY_T - I(0.1); hh, h = I(0.55), I(0.86)
-    heads = ["Algorithm", "Components", "How probabilities are set", "Minimum"]
+    heads = ["Algorithm", "Components", "Probability update", "Minimum"]
     x = MX
     for c, t_ in enumerate(heads):
         text(s, x + (I(0.15) if c == 0 else I(0.1)), top, cw[c], hh, t_, size=T_SEC, bold=True, color=MUTED,
@@ -1024,16 +1024,16 @@ def s_examples():
     s = content("Black-box problems in practice",
                 "なぜこういう最適化が要るのかを三つの例で示します。"
                 "どの例も、こちらが選ぶ変数と、試すと返ってくる目的の値があり、1 回の評価に時間がかかります。"
-                "ニューラルネットでは学習率などを選び、検証誤差を見ます。1 回の評価は 5 分から 30 分の学習です。"
+                "ニューラルネットでは学習率などを選び、検証誤差を見ます。1 回の評価はネットワークを最後まで学習させることで、この例では 5 分から 30 分かかります。"
                 "Loshchilov と Hutter はこれを CMA-ES で行い、30 台の GPU で並列に評価しました。"
-                "アンテナでは針金の長さと角度を選び、電磁界シミュレーションで仕様に合うかを測ります。"
+                "アンテナでは針金の長さと角度を選び、時間のかかる電磁界シミュレーションで仕様に合うかを測ります。"
                 "こうして設計したアンテナが 2006 年に NASA の ST5 衛星に載りました。"
                 "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
                 "Salimans らは進化戦略で、シミュレーションの中の人型ロボットを歩かせました。"
                 "どれも試せば値は返ってきますが、中の式は見えません。")
-    cols = [("Tune a network", "ex_nn.png", ["Training settings", "Validation error", "5 to 30 min of training"]),
-            ("Design an antenna", "ex_antenna.png", ["Wire shape", "Match to the specification", "An antenna simulation"]),
-            ("Make a robot walk", "ex_robot.png", ["Controller weights", "Distance walked", "A physics simulation"])]
+    cols = [("Network tuning", "ex_nn.png", ["Training settings", "Validation error", "Long training run"]),
+            ("Antenna design", "ex_antenna.png", ["Wire shape", "Match to the specification", "Long antenna simulation"]),
+            ("Robot walking", "ex_robot.png", ["Controller weights", "Distance walked", "Long physics simulation"])]
     rows = ["Variables", "Objective", "One evaluation"]
     lab_w = I(2.15); w = (CW - lab_w) / 3
     top = BODY_T - I(0.05); hh = I(1.75); rh = I(0.62)

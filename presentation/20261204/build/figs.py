@@ -1966,8 +1966,8 @@ def p7_body():
     _ellipse(b, m, 0.45 * C, MID, lw=2.6)
     points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=40, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
-    for k, (title, need, c) in enumerate([("Many local\nminima", "Spread widely", INKC),
-                                          ("Elongated in a\ndiagonal direction", "Step diagonally", MID)]):
+    for k, (title, need, c) in enumerate([("Many local\nminima", "Wide spread", INKC),
+                                          ("Elongated in a\ndiagonal direction", "Diagonal steps", MID)]):
         ax0.text(xs[k] + P / 2, y0 - 0.06, title, ha="center", va="top", fontsize=20, color=DARK,
                  linespacing=1.1)
         t = ax0.text(xs[k] + P / 2 + 0.16, 0.14, need, ha="center", va="center", fontsize=18, color=DARK)
@@ -3359,7 +3359,7 @@ def de_wheel(stage):
                 r"Six coordinates with $CR = 0.6$"),
             2: (r"The better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
-                [(r"u", "Trial point from step 2"), (r"f", "Value to minimize")],
+                [(r"u", "Trial point from step 2"), (r"f", "Objective value")],
                 "One-to-one comparison"),
         }[focus]
         area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22)
@@ -3473,11 +3473,11 @@ def shade_wheel():
              fontsize=18, color=VERM, zorder=3)
     y = 2.97
     for num, txt, eqs in [
-            ("1", r"Each point draws from a random slot $r$",
+            ("1", r"Values for each point from a random slot $r$",
              [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),", r"CR_i \sim \mathcal{N}(M_{CR,r},\ 0.1)"]),
-            ("2", "Mutation also moves toward a top point",
+            ("2", "Mutation with a pull toward a top point",
              [r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"]),
-            ("5", "Values that improved fill the next slot",
+            ("5", "Successful values into the next slot",
              [r"M_F \leftarrow \Sigma w_k F_k^2 / \Sigma w_k F_k,\; M_{CR} \leftarrow \Sigma w_k CR_k"])]:   # inside the margin
         ax0.text(CX0 + 0.3, y, num, ha="left", va="top", fontsize=19, color=VERM, fontweight="bold")
         y = _put(ax0, CX0 + 0.62, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.07
@@ -3731,7 +3731,7 @@ def ea4_page(stage):
         ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ of the next generation", ha="center", va="top", fontsize=19, color=DARK)
         area = _card_step(ax0, HYB, "Four components in turn",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
-                          [(r"s_h", "Successes, starting at 2"), (r"p_h", r"Chance of component $h$")],
+                          [(r"s_h", "Successes, initial value 2"), (r"p_h", r"Chance of component $h$")],
                           "IDEbd chosen, 4 successes")
         a = fig.add_axes([(area[0] + 0.15) / WFW, (area[1] + 0.35) / WFH, (area[2] - area[0] - 0.3) / WFW,
                           (area[3] - area[1] - 0.45) / WFH])
