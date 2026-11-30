@@ -1948,7 +1948,8 @@ def needs_two():
 
 # Goal, Problem and Approach as (left, right) in figure inches; build_deck.s_purpose centres each header over its
 # group, so the spans leave room for the header's sub-line on both sides
-GROUPS = ((0.375, 2.425), (3.35, 7.8), (8.7, 12.0))
+GROUPS = ((0.575, 2.625), (3.59, 8.04), (8.63, 11.8))
+BLOCKS = ((0.0, 3.2), (3.39, 8.24), (8.43, 12.0))   # the tinted block behind each group, 0.19 apart
 
 
 def p7_body():
@@ -1960,6 +1961,7 @@ def p7_body():
     INKC, MID = "#2F3A45", "#7F8E9C"
     P, y0 = 2.05, 1.1                              # panels, with captions and keys below them
     FW, FH = 12.0, y0 + P + 0.03                   # no empty band above the panels: the headers sit right on top
+    # the groups sit in tinted blocks drawn on the slide, so they need no arrows between them
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     cap = dict(ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
@@ -1993,9 +1995,6 @@ def p7_body():
         bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
         ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, 0.03), 0.22, 0.22, color=c, lw=0))
     # arrows between the groups
-    for xa, xe in ((GROUPS[0][1], GROUPS[1][0]), (GROUPS[1][1], GROUPS[2][0])):   # centred in the gap, 0.2 clear
-        ax0.add_patch(FAP((xa + 0.2, y0 + P / 2), (xe - 0.2, y0 + P / 2), arrowstyle="-|>", mutation_scale=24,
-                          color=DARK, lw=3.0))
     # approach: evaluations per search over the run
     xb = GROUPS[2][0]
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"

@@ -1091,7 +1091,12 @@ def s_purpose():
     top = BODY_T - I(0.05)
     pic = picture(s, "p7_body.png", MX, top + I(0.95), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
-    from figs import GROUPS
+    from figs import GROUPS, BLOCKS
+    pad = I(0.2)
+    for x0, x1 in BLOCKS:                          # one tinted block per group, headers and figures inside
+        bx = pic.left + int(I(x0) * sc)
+        b_ = box(s, bx, top - pad, int(I(x1 - x0) * sc), pic.top + pic.height + pad - (top - pad), fill=TINT)
+        tree = s.shapes._spTree; tree.remove(b_._element); tree.insert(2, b_._element)   # behind the figure
     heads = [("Goal", None, "Optimum on any function"),
              ("Problem", None, "Each search fits only some landscapes"),
              ("Approach", "rice", "Combination of searches")]
@@ -1100,7 +1105,7 @@ def s_purpose():
         hw = I(text_width(hd, T_BODY, True))              # the word is centred; a citation hangs after it
         runs = [B(hd)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])
         text(s, cx - hw // 2, top, hw + I(0.6), I(0.45), [runs]).text_frame.word_wrap = False
-        half = min(I(2.5), cx - MX, SW - MX - cx)           # the box stays inside the margins
+        half = min(I(2.5), cx - MX, SW - MX - cx)           # the text box stays inside the margins
         text(s, cx - half, top + I(0.45), 2 * half, I(0.4), sub, size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
     source(s, ["rice"], headline=False)
 
