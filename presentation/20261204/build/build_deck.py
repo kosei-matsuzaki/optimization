@@ -1493,14 +1493,14 @@ def s_shade():
 
 
 def s_de_tuning():
-    s = content("Best F and CR of DE on two landscapes",
+    s = content("Best CR of DE on two landscapes",
                 "DE には F と CR の 2 つの設定があります。"
                 "背景で見た 2 種類の地形を 10 変数にして、9 通りの組み合わせを試しました。"
-                "数字は 2 万回評価したあとの誤差で、濃いほど良い結果です。"
+                "棒は、各 CR で F を 3 通り試した中で一番良かった誤差で、低いほど良い結果です。縦軸は対数です。"
                 "小さな谷がたくさんある地形では CR が 0.1 のときが良く、斜めに細長い谷では CR が 0.9 のときが良くなりました。"
                 "変数どうしが独立なら座標を少しずつ変えるのが良く、絡んでいるならまとめて変える必要があるためです。"
                 "良い設定は問題によって逆になるので、問題ごとに調整が必要になります。")
-    picture_centered(s, "de_tuning.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
+    picture_centered(s, "de_tuning_bars.png", SW // 2, BODY_T + I(0.05), h=I(4.55))
     source(s, "Setup: DE/rand/1/bin | 10 variables | N = 50 | median of 5 runs")
 
 

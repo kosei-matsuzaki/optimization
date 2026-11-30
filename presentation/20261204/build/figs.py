@@ -2693,6 +2693,40 @@ def de_tuning():
     json.dump(out, open(OUT.parent.parent / "figs" / "data" / "de_tuning.json", "w"), indent=1)
 
 
+def de_tuning_bars():
+    """The F x CR results of de_tuning (cached in figs/data/de_tuning.json) read as one question: which CR works?
+    For each CR the error with the best F, on a log axis; a lower bar is better and the best one is coloured."""
+    d = json.load(open(OUT.parent.parent / "figs" / "data" / "de_tuning.json"))
+    CRs = [0.1, 0.5, 0.9]
+    FW, FH = 11.0, 4.25
+    fig = plt.figure(figsize=(FW, FH))
+    P, G = 3.4, 1.9
+    x0 = (FW - 2 * P - G) / 2 + 0.3
+    for j, name in enumerate(["Many local minima", "Elongated in a diagonal direction"]):
+        E = np.array(d[name]); best = E.min(axis=0)          # rows are F, columns CR
+        a = fig.add_axes([(x0 + j * (P + G)) / FW, 1.0 / FH, P / FW, 2.85 / FH])
+        k = int(np.argmin(best))
+        lo = 1e-14
+        a.bar(range(3), best - lo, bottom=lo, width=0.6, color=[VERM if i == k else "#A3ABB3" for i in range(3)])
+        a.set_yscale("log"); a.set_ylim(lo, 1e5); a.minorticks_off()
+        a.set_yticks([1e-12, 1e-6, 1, 1e3]); a.set_yticklabels([M(r"10^{-12}"), M(r"10^{-6}"), M("1"), M(r"10^{3}")])
+        a.set_xticks(range(3)); a.set_xticklabels([M(c) for c in CRs]); a.set_xlim(-0.6, 2.6)
+        for i, v in enumerate(best):
+            a.text(i, v * 3, _sci(v), ha="center", va="bottom", fontsize=18, color=VERM if i == k else DARK)
+        for sp in ("top", "right"):
+            a.spines[sp].set_visible(False)
+        a.tick_params(labelsize=18, length=0)
+        a.set_xlabel(M("CR"), fontsize=20, labelpad=2)
+        if j == 0:
+            a.set_ylabel("Error", fontsize=18, color="#4A4A4A")
+        a.annotate(name, (0.5, 0), xycoords="axes fraction", xytext=(0, -52), textcoords="offset points",
+                   ha="center", va="top", fontsize=21, color=DARK)   # caption just under the CR label
+    fig.text((x0 + P + G / 2) / FW, 1.0, r"Error with the best $F$ for each $CR$, lower is better", ha="center",
+             va="top", fontsize=18, color=GRAY)
+    fig.savefig(OUT / "de_tuning_bars.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
 def shade_memory_run():
     """SHADE's memory during real runs on the two landscapes: the mean of M_CR heads to each one's best CR."""
     import algos
@@ -3524,7 +3558,9 @@ def shade_wheel():
     _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
     # two parallel sections, each headed by the numbers of the steps it explains: (1, 5) the memory, (2) mutation
     from matplotlib.patches import FancyBboxPatch
-    _card(ax0, VERM, "")
+    for y0_, y1_ in ((1.66, WFH - 0.04), (0.04, 1.48)):      # two cards, one per section, 0.18 apart
+        ax0.add_patch(FancyBboxPatch((CX0, y0_), CX1 - CX0, y1_ - y0_, boxstyle="round,pad=0,rounding_size=0.12",
+                                     fc=PANEL, ec="none", zorder=0))
 
     def head(y, nums, title):
         x = CX0 + PAD + 0.17
@@ -3537,7 +3573,7 @@ def shade_wheel():
                                      boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
     # (1, 5) the memory, shown on CR alone: draw around slot r, write the mean of the successful draws to slot t
     head(WFH - 0.4, (1, 5), r"Memory of successful $F$ and $CR$")
-    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 2.12, 4.3
+    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 2.3, 4.3
     wbox(by0, by1)
     MCR = [0.50, 0.84, 0.71, 0.62, 0.78]; r, t_ = 1, 2; new_t = 0.85
     cw, ch, gap = 0.6, 0.32, 0.06
@@ -3582,9 +3618,9 @@ def shade_wheel():
     ax0.text((bx0 + bx1) / 2, by0 - 0.1, r"$M_F$: the same, with Cauchy draws", ha="center", va="top", fontsize=18,
              color=GRAY)
     # (2) the changed mutation, in the same form
-    head(1.16, (2,), "Mutation toward a top point")          # GROUP_GAP below the caption above
-    wbox(0.28, 0.9)
-    ax0.text((bx0 + bx1) / 2, 0.59, r"$v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})$",
+    head(1.12, (2,), "Mutation toward a top point")
+    wbox(0.3, 0.86)
+    ax0.text((bx0 + bx1) / 2, 0.58, r"$v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})$",
              ha="center", va="center", fontsize=20, color=DARK, zorder=2)
     _check_margin(fig, "shade_wheel", right=CX1 - 0.12)
     _save_opaque(fig, OUT / "shade_wheel.png")
