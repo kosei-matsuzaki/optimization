@@ -1211,7 +1211,7 @@ def s_fixed():
     sc = pic.width / I(FW); x0 = (FW - 3 * P - 2 * G) / 2 + 0.25
     for k, (nm, yr, key) in enumerate(names):
         cx = pic.left + int(I(x0 + k * (P + G) + P / 2) * sc)
-        text(s, cx - I(1.6), pic.top - I(0.45), I(3.2), I(0.4),
+        text(s, cx - I(1.6), pic.top - I(0.56), I(3.2), I(0.4),      # TITLE_GAP above the panel
              [[B(nm, size=T_BODY), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]],
              align=PP_ALIGN.CENTER)
     source(s, [k for _, _, k in names], "Note: illustrative shares, not values from the papers",

@@ -1246,7 +1246,7 @@ def ea_cycle():
         a = fig.add_axes([xs[k] / FW, yt / FH, P / FW, P / FH])
         landscape(a, f, lim, n_levels=9, log=False)
         points(a, X, PT, s=45, z=8)
-        ax0.text(xs[k] + P / 2, yt - 0.06, M(f"g = {g}"), ha="center", va="top", fontsize=21, color=DARK)
+        ax0.text(xs[k] + P / 2, yt - CAP_GAP, M(f"g = {g}"), ha="center", va="top", fontsize=21, color=DARK)
         if k < 3:
             hot = k == 0
             ax0.add_patch(FAP((xs[k] + P + 0.08, yt + P / 2), (xs[k + 1] - 0.08, yt + P / 2), arrowstyle="-|>",
@@ -1269,7 +1269,7 @@ def ea_cycle():
         x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, py / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=9, log=False, star=False)
-        ax0.text(x + S / 2, py - 0.06, titles[k], ha="center", va="top", fontsize=18, color=DARK)
+        ax0.text(x + S / 2, py - CAP_GAP, titles[k], ha="center", va="top", fontsize=18, color=DARK)
         _badge(ax0, x, py + S, k + 1, PT)
         if k == 0:
             points(a, par, PT, s=40, z=8)
@@ -1772,7 +1772,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
             a.set_yticks([]); clean(a); a.spines["left"].set_visible(False)
             a.tick_params(length=0)                  # names only, no tick marks above them
             a.set_facecolor("none")
-        ax.text(px + P_ / 2, y0 - 0.06, titles[k], ha="center", va="top", fontsize=20, color=DARK)   # caption below
+        ax.text(px + P_ / 2, y0 - CAP_GAP, titles[k], ha="center", va="top", fontsize=20, color=DARK)   # caption below
         if k < 3:
             ax.add_patch(FancyArrowPatch((px + P_ + 0.06, y0 + P_ / 2), (px + P_ + G - 0.06, y0 + P_ / 2),
                                          arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
@@ -1839,7 +1839,7 @@ def lpsr_strip():
         a = fig.add_axes([px / FW, y0 / FH, P_ / FW, P_ / FH])
         landscape(a, f, 5.3, n_levels=7, log=False)          # a little wider than the bounds: no point on the edge
         points(a, X, VERM, s=40 if len(X) > 20 else 90, z=9)
-        fig.text((px + P_ / 2) / FW, (y0 - 0.06) / FH, M(f"N = {len(X)}"), ha="center", va="top", fontsize=22,
+        fig.text((px + P_ / 2) / FW, (y0 - CAP_GAP) / FH, M(f"N = {len(X)}"), ha="center", va="top", fontsize=22,
                  color=DARK)                     # each snapshot's caption below it
         nn = len(X)
         if np.ptp(X, axis=0).max() < 0.3:          # the points sit on top of each other, so say how many
@@ -1976,7 +1976,7 @@ def p7_body():
         g.plot(*np.c_[a_, b_], color="white", lw=0.9, alpha=0.55, zorder=5)
     g.scatter(*start.T, s=26, facecolors="white", edgecolors=INKC, linewidths=1.2, zorder=6)
     points(g, end, INKC, s=38, z=8)
-    ax0.text(xg + P / 2, y0 - 0.06, "Rules for new points\nand the population", **cap)
+    ax0.text(xg + P / 2, y0 - CAP_GAP, "Rules for new points\nand the population", **cap)
     # problem: two landscapes, each needing a different search
     xs = [GROUPS[1][0], GROUPS[1][0] + P + 0.35]
     a = fig.add_axes([xs[0] / FW, y0 / FH, P / FW, P / FH])
@@ -1990,7 +1990,7 @@ def p7_body():
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
     for k, (title, need, c) in enumerate([("Many local\nminima", "Wide spread", INKC),
                                           ("Elongated in a\ndiagonal direction", "Diagonal steps", MID)]):
-        ax0.text(xs[k] + P / 2, y0 - 0.06, title, **cap)
+        ax0.text(xs[k] + P / 2, y0 - CAP_GAP, title, **cap)
         t = ax0.text(xs[k] + P / 2 + 0.16, 0.14, need, ha="center", va="center", fontsize=18, color=DARK)
         bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
         ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, 0.03), 0.22, 0.22, color=c, lw=0))
@@ -2003,7 +2003,7 @@ def p7_body():
         x = xb + k * (bw + gap)
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
         ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
-        ax0.text(x + bw / 2, y0 - 0.06, lab, ha="center", va="top", fontsize=18, color=DARK)
+        ax0.text(x + bw / 2, y0 - CAP_GAP, lab, ha="center", va="top", fontsize=18, color=DARK)
     ax0.text(xb + 1.5 * bw + gap, y0 - 0.42, "Evaluations per search on\nthe elongated landscape",
              ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
@@ -2425,7 +2425,7 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
         boxes.append((x - sz / 2 - r, y + sz / 2 - r, x - sz / 2 + r, y + sz / 2 + r))
         if focus is None:                        # the overview names every step under its panel
             name = re.sub(r"^\d+\s+", "", names[k])
-            t = ax0.text(x, y - sz / 2 - 0.06, name, ha="center", va="top", fontsize=19, linespacing=1.05,
+            t = ax0.text(x, y - sz / 2 - CAP_GAP, name, ha="center", va="top", fontsize=19, linespacing=1.05,
                          color=color if k in marked else DARK, fontweight="bold" if k in marked else "normal")
             bb = t.get_window_extent(rend).transformed(inv)
             boxes.append((bb.x0, bb.y0, bb.x1, bb.y1))
@@ -3117,7 +3117,7 @@ def _cycle(fig, ax0, focus, geom, names, color, draw, label, marked=()):
     # nothing inside the ring. On the overview page only, what the ring repeats is said once, under it
     if focus is None and label:
         low = min(b_[1] for b_ in boxes)
-        ax0.text(cx, low - 0.1, label, ha="center", va="top", fontsize=18, color=GRAY)
+        ax0.text(cx, low - 0.12, label, ha="center", va="top", fontsize=18, color=GRAY)
     pad = 0.1
     for k in range(n):
         a, b = phis[k], phis[(k + 1) % n]
@@ -3203,11 +3203,14 @@ def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
 # A step card from the top: heading; the white box (formula block, then the symbol rows, the same inner margin
 # above the formula and below the last row); a clear gap; the example's title close above the example.
 # The gap above the title is about three times the gap below it, so the title reads as part of the example.
-FBOX = (2.58, 4.30)          # the white box of a step card: 0.18 inside above the formula and below the rows
-FORM = (3.43, 0.69)          # formula block (bottom, height) inside the box; sums with limits fit at full size
-SYM_Y, SYM_DY = 3.1, 0.27    # the symbol rows: set apart from the formula, smaller, grey and tight together
-SUB_Y = 2.14                 # centre of the example's title: 0.34 below the box, 0.07 above the example
-EX_TOP = 1.95                # top of the example area
+# Gaps by relation (inches): a figure and its caption below are closest, a title and its figure next, and a
+# title and the element above it (another group) farthest.
+CAP_GAP, TITLE_GAP, GROUP_GAP = 0.1, 0.16, 0.45
+FBOX = (2.70, 4.30)          # the white box of a step card: 0.16 inside above the formula and below the rows
+FORM = (3.48, 0.66)          # formula block (bottom, height) inside the box; sums with limits fit at full size
+SYM_Y, SYM_DY = 3.25, 0.27   # the symbol rows: set apart from the formula, smaller, grey and tight together
+SUB_Y = 2.13                 # centre of the example's title: GROUP_GAP below the box
+EX_TOP = 1.85                # top of the example area: TITLE_GAP below the title
 
 
 def _legend_rows(ax0, rows, xr, y, dy=0.27):
@@ -3247,13 +3250,13 @@ def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22, num=None):
 def _minis_in(fig, area, n, titles, gap=0.4):
     """n square panels centred in the area, each with its caption below."""
     x0, y0, x1, y1 = area
-    cap = 0.32                                   # room under the panels for their captions
+    cap = CAP_GAP + 0.28                         # room under the panels for their captions
     P = min(y1 - y0 - cap, (x1 - x0 - (n - 1) * gap) / n)
     xs = (x0 + x1) / 2 - (n * P + (n - 1) * gap) / 2
     axes = []
     for k in range(n):
         a = fig.add_axes([(xs + k * (P + gap)) / WFW, (y0 + cap) / WFH, P / WFW, P / WFH])
-        a.text(0.5, -0.04 / P, titles[k], transform=a.transAxes, ha="center", va="top", fontsize=18, color=DARK)
+        a.text(0.5, -CAP_GAP / P, titles[k], transform=a.transAxes, ha="center", va="top", fontsize=18, color=DARK)
         axes.append(a)
     return axes
 
@@ -3263,9 +3266,9 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 # equal, the rings close to a circle (Rx / Ry <= 1.25), and each ring centred between the slide's left margin
 # and the card. Nothing is written inside a ring; the overview pages say what it repeats under it.
 GEOM_FIVE = (3.85, 2.62, 1.95, 1.6, [90, 18, -61, -119, 162], 0.9, None)                 # SHADE's five steps
-GEOM_CMA_INTRO = (3.85, 2.75, 1.7, 2.0, [138, 42, -42, -138], 1.35, None)     # panels as large as the height allows
+GEOM_CMA_INTRO = (3.85, 2.8, 1.7, 2.0, [138, 42, -42, -138], 1.3, None)     # panels as large as the height allows
 GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), None)
-GEOM_DE_INTRO = (3.6, 2.32, 1.95, 1.65, [90, -30, -150], 1.6, None)      # the earlier, better-balanced ring
+GEOM_DE_INTRO = (3.6, 2.38, 1.95, 1.62, [90, -30, -150], 1.5, None)      # the earlier, better-balanced ring
 GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), None)
 
 
@@ -3459,7 +3462,7 @@ def _de_extra(fig, ax0, focus, area, S):
         xs_ = [gx0 + j * (cw + gx) for j in range(6)]
         yu, hu = y0 + 0.02, 0.34                 # the u row
         yn = yu + hu + 0.17                      # the numbers
-        yb, hb = yn + 0.16, 0.92                 # the bars: base and height of r = 1
+        yb, hb = yn + 0.16, 0.8                  # the bars: base and height of r = 1
         for j, (xx, rj, t) in enumerate(zip(xs_, r, take)):
             ax0.add_patch(Rc((xx, yb), cw, hb * rj, color=VERM if t else "#A3ABB3", lw=0, zorder=2))   # light, so the CR line shows
             ax0.text(xx + cw / 2, yn, M(f"{rj:.2f}"), ha="center", va="center", fontsize=18,
@@ -3738,7 +3741,7 @@ def spacma_page(stage):
                        mew=1.8, zorder=8 + 0.01 * z_)
         ax0.text(0.75 + P / 2, WFH - 0.04, "Example of improved new points", ha="center", va="top", fontsize=19,
                  color=DARK)
-        ax0.text(0.75 + P / 2, ym - 0.06, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)   # below
+        ax0.text(0.75 + P / 2, ym - CAP_GAP, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)   # below
         ax0.add_patch(FancyArrowPatch((4.65, ym + P / 2), (5.25, ym + P / 2), arrowstyle="-|>", mutation_scale=20,
                                       color=DARK, lw=2.2))
         b = fig.add_axes([5.45 / WFW, ym / WFH, 1.45 / WFW, (P - 0.3) / WFH])
