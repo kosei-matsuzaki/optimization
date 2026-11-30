@@ -2770,50 +2770,63 @@ def shade_memory_run():
 
 def lshade_effect():
     """Fixed small, fixed large and linearly shrinking populations (SHADE's rules otherwise) on a rotated
-    Rastrigin function: the population size over the run and the error (median of 7 runs)."""
+    Rastrigin function, as three columns: the population size over the run (top) and the error (bottom, median
+    of 7 runs). Each column draws its own run in colour over the other two in light grey, so the three can be
+    compared at a glance; the final error is written at the end of its line."""
     import algos
+    cache = OUT.parent.parent / "figs" / "data" / "lshade_effect.json"
     D, B, seeds = 10, 100000, range(7)
-    Q, _ = np.linalg.qr(np.random.default_rng(1).standard_normal((D, D)))
-    f = lambda X: algos.rastrigin(X @ Q.T)
     grid = np.linspace(0, B, 201)
-    runs = [("Fixed, 20 points", 20, False, "#8A8A8A", 2.2),
-            ("Fixed, 180 points", 180, False, "#2A2A2A", 2.2),
-            ("L-SHADE, 180 to 4", 180, True, VERM, 3.4)]
-    FW, FH = 11.0, 4.75
+    runs = [("Fixed, 20 points", 20, False, "#5A5A5A", "Early stall"),
+            ("Fixed, 180 points", 180, False, "#2A2A2A", "Slow finish"),
+            ("L-SHADE, 180 to 4", 180, True, VERM, "Lowest error")]
+    if cache.exists():
+        data = json.loads(cache.read_text())
+    else:
+        Q, _ = np.linalg.qr(np.random.default_rng(1).standard_normal((D, D)))
+        f = lambda X: algos.rastrigin(X @ Q.T)
+        data = {}
+        for name, N0, l, _, _ in runs:
+            H = [algos.shade(f, D, B, sd, N0=N0, lpsr=l) for sd in seeds]
+            data[name] = {"E": np.median([np.interp(grid, h[:, 0], h[:, 1]) for h in H], axis=0).tolist(),
+                          "N": np.interp(grid, H[0][:, 0], H[0][:, 4]).tolist()}
+        cache.write_text(json.dumps(data))
+    FW, FH = 11.0, 4.55
     fig = plt.figure(figsize=(FW, FH))
-    top = fig.add_axes([1.25 / FW, 3.25 / FH, 6.6 / FW, 1.3 / FH])
-    bot = fig.add_axes([1.25 / FW, 0.75 / FH, 6.6 / FW, 2.3 / FH])
-    ends = []
-    for name, N0, l, col, lw in runs:
-        H = [algos.shade(f, D, B, sd, N0=N0, lpsr=l) for sd in seeds]
-        E = np.median([np.interp(grid, h[:, 0], h[:, 1]) for h in H], axis=0)
-        Nn = np.interp(grid, H[0][:, 0], H[0][:, 4])
-        top.plot(grid, Nn, color=col, lw=lw)
-        bot.semilogy(grid[2:], E[2:], color=col, lw=lw)
-        ends.append((E[-1], name, col))
-    ys = []                                       # labels at the line ends, pushed apart in log space
-    xv = B * 1.47                                 # the final errors in one right-aligned column
-    for e, name, col in sorted(ends):
-        ly = np.log10(e)
-        if ys and ly - ys[-1] < 0.27:
-            ly = ys[-1] + 0.27
-        ys.append(ly)
-        bot.text(B * 1.03, 10 ** ly, name, fontsize=18, color=col, va="center", ha="left", clip_on=False)
-        bot.text(xv, 10 ** ly, M(f"{e:.1f}"), fontsize=18, color=col, va="center", ha="right", clip_on=False)
-    bot.text(xv, 10 ** (ys[-1] + 0.36), "Final error", fontsize=18, color="#4A4A4A", va="center", ha="right",
-             clip_on=False)
-    for ax_ in (top, bot):
-        for sp in ("top", "right"):
-            ax_.spines[sp].set_visible(False)
-        ax_.set_xlim(0, B); ax_.tick_params(labelsize=18)
-    top.set_ylim(0, 195)                          # linear, so L-SHADE's schedule reads as the straight line it is
-    top.set_xticks([]); top.set_yticks([20, 180]); top.set_yticklabels([M(20), M(180)])
-    top.set_ylabel("Points", fontsize=18, color="#4A4A4A")
-    top.text(B * 1.015, 4, M(4), fontsize=18, color=VERM, va="center", ha="left", clip_on=False)   # where L-SHADE ends
-    bot.set_xticks([0, 50000, 100000]); bot.set_xticklabels([M("0"), M("50,000"), M("100,000")])
-    bot.set_yticks([3, 10, 30, 100]); bot.set_yticklabels([M(v) for v in (3, 10, 30, 100)]); bot.minorticks_off()  # 1-3 steps
-    bot.set_ylim(2.5, 300)
-    bot.set_ylabel("Error", fontsize=18, color="#4A4A4A"); bot.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A")
+    W, G, x0 = 2.75, 0.55, 1.0
+    yE, hE, yN, hN = 0.95, 2.3, 3.4, 0.75
+    for c, (name, _, _, col, note) in enumerate(runs):
+        xa = x0 + c * (W + G)
+        top = fig.add_axes([xa / FW, yN / FH, W / FW, hN / FH])
+        bot = fig.add_axes([xa / FW, yE / FH, W / FW, hE / FH])
+        for other, _, _, _, _ in runs:                       # the other two in light grey, behind
+            if other != name:
+                bot.semilogy(grid[2:], data[other]["E"][2:], color="#C9CED3", lw=1.6)
+                top.plot(grid, data[other]["N"], color="#C9CED3", lw=1.6)
+        E = np.array(data[name]["E"])
+        bot.semilogy(grid[2:], E[2:], color=col, lw=3.0)
+        top.plot(grid, data[name]["N"], color=col, lw=3.0)
+        low = E[-1] < min(data[o]["E"][-1] for o, *_ in runs if o != name)    # the lowest: label below, clear of grey
+        bot.text(B, E[-1] * (0.8 if low else 1.25), M(f"{E[-1]:.1f}"), ha="right", va="top" if low else "bottom",
+                 fontsize=20, color=col)
+        Nn = data[name]["N"]
+        top.text(B * 1.02, Nn[-1], M(int(round(Nn[-1]))), ha="left", va="center", fontsize=18, color=col,
+                 clip_on=False)                     # the size at the end of the run
+        bot.text(0.5, 0.95, note, transform=bot.transAxes, ha="center", va="top", fontsize=18, color=col)
+        for ax_ in (top, bot):
+            for sp in ("top", "right"):
+                ax_.spines[sp].set_visible(False)
+            ax_.set_xlim(0, B); ax_.tick_params(labelsize=18, length=3)
+        top.set_ylim(0, 200); top.set_xticks([]); top.set_yticks([0, 180])
+        top.set_yticklabels([M(0), M(180)] if c == 0 else [])
+        bot.set_ylim(2.0, 300); bot.minorticks_off()
+        bot.set_yticks([3, 10, 30, 100]); bot.set_yticklabels([M(v) for v in (3, 10, 30, 100)] if c == 0 else [])
+        bot.set_xticks([0, B]); bot.set_xticklabels([M(0), M("10^5")])
+        bot.annotate(name, (0.5, 0), xycoords="axes fraction", xytext=(0, -30), textcoords="offset points",
+                     ha="center", va="top", fontsize=20, color=col, fontweight="bold")   # each column's caption
+        if c == 0:
+            top.set_ylabel("Points", fontsize=18, color="#4A4A4A")
+            bot.set_ylabel("Error", fontsize=18, color="#4A4A4A")
     fig.savefig(OUT / "lshade_effect.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -3473,19 +3486,29 @@ def _de_extra(fig, ax0, focus, area, S):
 
     x0, y0, x1, y1 = area
     if focus == 0:
+        # the big panel's picture at two spreads, the same scale: the population (light), the difference x_r3 -> x_r2 (black) and the same difference times F added to x_r1 (orange).
+        # Wide panels, so the picture is as large as the card allows.
+        from matplotlib.patches import Circle as Circ
         rng = np.random.default_rng(2); F = 0.8
-        cases = [("Spread out", rng.uniform(-3.3, 3.3, (14, 2)),
-                  np.array([-2.8, -2.4]), np.array([2.4, 1.6]), np.array([1.0, -2.6])),
-                 ("Gathered", f.c + np.array([-1.3, 1.0]) + 0.5 * rng.standard_normal((14, 2)),
-                  f.c + np.array([-1.85, 0.65]), f.c + np.array([-0.7, 1.55]), f.c + np.array([-1.25, 1.15]))]
-        axes = _minis_in(fig, area, 2, [c[0] for c in cases], gap=0.8)
-        for a, (_, pop, a1, a2, a3) in zip(axes, cases):
-            landscape(a, f, 4.0, n_levels=10, log=False)
-            points(a, pop, VERM_SOFT, s=30, z=6, alpha=0.8)
+        c2 = f.c + np.array([-0.4, 0.2])
+        cases = [("Spread out", np.c_[rng.uniform(-3.4, 3.4, 14), rng.uniform(-1.7, 1.7, 14)], np.zeros(2), 2.6,
+                  np.array([-2.9, -1.2]), np.array([3.0, 1.5]), np.array([1.4, -1.6])),
+                 ("Gathered", c2 + 0.5 * rng.standard_normal((14, 2)), c2, 0.95,
+                  c2 + np.array([-0.75, -0.45]), c2 + np.array([0.7, 0.55]), c2 + np.array([0.05, -0.55]))]
+        cap = CAP_GAP + 0.28
+        Ph = y1 - y0 - cap; gap_ = 0.35; Pw = (x1 - x0 - gap_) / 2
+        for k, (name, pop, cen, rad, a1, a2, a3) in enumerate(cases):
+            ax_x = x0 + k * (Pw + gap_)
+            a = fig.add_axes([ax_x / WFW, (y0 + cap) / WFH, Pw / WFW, Ph / WFH])
+            hy = 4.0 * Ph / Pw
+            landscape(a, f, 4.0, n_levels=8, log=False, star=False)
+            a.set_xlim(-4.0, 4.0); a.set_ylim(-hy, hy); a.set_aspect("auto")
+            points(a, pop, VERM_SOFT, s=24, z=6, alpha=0.9)
             vv = a1 + F * (a2 - a3)
-            points(a, np.vstack([a1, a2, a3]), VERM, s=55, z=6)     # under the arrows, so short steps stay visible
-            _arrow(a, a3, a2, DARK, lw=1.8, ms=12); _arrow(a, a1, vv, VERM, lw=2.4, ms=14)
-            a.plot(*vv, "o", ms=8, mfc="white", mec=VERM, mew=2, zorder=9)
+            points(a, np.vstack([a1, a2, a3]), VERM, s=50, z=7)
+            _arrow(a, a3, a2, DARK, lw=2.0, ms=13); _arrow(a, a1, vv, VERM, lw=2.6, ms=15)
+            a.plot(*vv, "o", ms=10, mfc="white", mec=VERM, mew=2.2, zorder=9)
+            a.text(0.5, -CAP_GAP / Ph, name, transform=a.transAxes, ha="center", va="top", fontsize=18, color=DARK)
     elif focus == 1:
         # each coordinate's random number r_j as a bar against the line CR: below the line the coordinate of u
         # comes from v (orange), above it from x_i (dark). The u row underneath shows the result, named in its cells

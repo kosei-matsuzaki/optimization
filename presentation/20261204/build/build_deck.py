@@ -1511,8 +1511,8 @@ def s_lshade_effect():
                 "180 点と大きいと広く探せますが、評価回数を使い切るまで詰め切れません。"
                 "L-SHADE は 180 点から始めて 4 点まで減らすので、前半は広く、後半は細かく探せます。"
                 "小さな谷がたくさんある地形を斜めに回した関数で、10 変数、7 回ずつ走らせ、誤差の中央値を描きました。"
-                "右の数字が最後の誤差で、L-SHADE が一番小さくなりました。")
-    picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
+                "3 つの列が 3 つの設定で、上が点の数、下が誤差です。色の線がその列の設定で、灰色の線は他の 2 つです。線の終わりの数字が最後の誤差で、L-SHADE が一番小さくなりました。")
+    picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), w=I(11.0))
     source(s, "Setup: rotated Rastrigin | 10 variables | N = 20, 180, or 180 → 4 | median of 7 runs")
 
 

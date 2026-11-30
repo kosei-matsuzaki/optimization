@@ -403,3 +403,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01 追記: 22 枚目のカードを 2 つの並列の節に。「①⑤ Memory of successful F and CR」（記憶の図、下に M_F のキャプション）と「② Mutation toward a top point」（式の白い箱）。番号の印は見出しの前に置き、図の中の矢印には付けない。カード全体の見出しはなくした。
 - 2026-12-01: 22 枚目のカードを 2 枚のカードに分ける（①⑤ 記憶、② 変異）。21 枚目の 3×3 の色の表を、各 CR で一番良い F の誤差の棒（対数軸、低いほど良い、一番良い棒を朱色）に作り直し（de_tuning_bars、データは figs/data/de_tuning.json）。見出しを Best CR of DE on two landscapes に。配布資料の Table 2 はそのまま。
 - 2026-12-01: 22 枚目の ② のカードに小さな図（今の点から上位の点（星）へ F 倍の黒い矢印、2 点の差の朱色の矢印、その先の v）。式の差の項を朱色にして図の矢印と対応。上のカードは r と t を表の上に置き、矢印を長く。
+- 2026-12-01: 17 枚目の例を左の大きな図と同じ描き方（薄い集団、選んだ 3 点、黒い差の矢印、朱色の F 倍の矢印、白抜きの v）で横長の 2 枚に。25 枚目を 3 列の小さな図に（各列に点の数と誤差、その列の設定を色、他の 2 つを薄い灰色、線の終わりに最後の誤差、Early stall / Slow finish / Lowest error）。計算結果は figs/data/lshade_effect.json に保存。
