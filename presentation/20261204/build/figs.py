@@ -3522,17 +3522,27 @@ def shade_wheel():
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
     _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
-    _card(ax0, VERM, r"A memory of successful $F$ and $CR$")
+    # two parallel sections, each headed by the numbers of the steps it explains: (1, 5) the memory, (2) mutation
     from matplotlib.patches import FancyBboxPatch
-    # one example on CR alone, as a small loop: (1) read slot r, draw CR_i around it; (5) the successful CR_i,
-    # averaged, go into slot t. M_F works the same way with a Cauchy distribution.
-    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 1.5, 4.30
-    ax0.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.08",
-                                 fc="white", ec="none", zorder=1))
+    _card(ax0, VERM, "")
+
+    def head(y, nums, title):
+        x = CX0 + PAD + 0.17
+        for n_ in nums:
+            _badge(ax0, x, y, n_, VERM, r=0.15); x += 0.37
+        ax0.text(x - 0.1, y, title, ha="left", va="center", fontsize=19, color=VERM, fontweight="bold")
+
+    def wbox(y0_, y1_):
+        ax0.add_patch(FancyBboxPatch((CX0 + PAD, y0_), CX1 - CX0 - 2 * PAD, y1_ - y0_,
+                                     boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
+    # (1, 5) the memory, shown on CR alone: draw around slot r, write the mean of the successful draws to slot t
+    head(WFH - 0.4, (1, 5), r"Memory of successful $F$ and $CR$")
+    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 2.12, 4.3
+    wbox(by0, by1)
     MCR = [0.50, 0.84, 0.71, 0.62, 0.78]; r, t_ = 1, 2; new_t = 0.85
-    cw, ch, gap = 0.6, 0.34, 0.06
+    cw, ch, gap = 0.6, 0.32, 0.06
     gx0 = (bx0 + bx1) / 2 - (5 * cw + 4 * gap) / 2 + 0.3
-    yy = by1 - 0.2 - ch
+    yy = by1 - 0.16 - ch
     ax0.text(gx0 - 0.15, yy + ch / 2, r"$M_{CR}$", ha="right", va="center", fontsize=20, color=DARK, zorder=3)
     X = lambda k: gx0 + k * (cw + gap)
     for k, v in enumerate(MCR):
@@ -3545,43 +3555,37 @@ def shade_wheel():
         ax0.add_patch(plt.Rectangle((X(k), yy), cw, ch, fc=fc, ec=ec, lw=2 if k == t_ else 1, zorder=2))
         ax0.text(X(k) + cw / 2, yy + ch / 2, M(f"{txt:.2f}"), ha="center", va="center", fontsize=18, color=tc, zorder=3)
     for k, lab in ((r, r"$r$"), (t_, r"$t$")):
-        ax0.text(X(k) + cw / 2, yy - 0.06, lab, ha="center", va="top", fontsize=20, color=VERM, zorder=3)
-    # the draws of one generation: a normal curve around M_CR,r; filled = the trial point improved
-    base, sc, hc = by0 + 0.62, 4.4, 0.75
+        ax0.text(X(k) + cw / 2, yy - 0.05, lab, ha="center", va="top", fontsize=20, color=VERM, zorder=3)
+    base, sc, hc = by0 + 0.46, 4.4, 0.5         # low enough to leave the arrows room
     mu = MCR[r]; xc0 = (bx0 + bx1) / 2 + 0.15
     xs_ = np.linspace(mu - 0.3, mu + 0.3, 200)
     px = xc0 + (xs_ - mu) * sc
     ax0.fill_between(px, base, base + hc * np.exp(-0.5 * ((xs_ - mu) / 0.1) ** 2), color=VERM_SOFT, lw=0, zorder=2)
     ax0.plot([px[0], px[-1]], [base, base], color=GRAY, lw=1.2, zorder=3)
-    draws = [(0.66, False), (0.75, True), (0.82, True), (0.89, False), (0.95, True), (0.99, False)]
-    for v, ok in draws:
+    for v, ok in [(0.66, False), (0.75, True), (0.82, True), (0.89, False), (0.95, True), (0.99, False)]:
         x_ = xc0 + (v - mu) * sc
         if ok:
             ax0.plot(x_, base, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)
         else:
             ax0.plot(x_, base, "o", ms=10, mfc="white", mec=GRAY, mew=1.5, zorder=4)
     ax0.text(px[0] - 0.1, base, r"$CR_i$", ha="right", va="center", fontsize=18, color=DARK, zorder=3)
-    ax0.text(xc0, base - 0.2, "Filled = improved", ha="center", va="top", fontsize=18, color=GRAY, zorder=3)
-    # (1) slot r -> the curve, (5) the filled draws, averaged -> slot t
+    ax0.text(xc0, base - 0.18, "Filled = improved", ha="center", va="top", fontsize=18, color=GRAY, zorder=3)
     ytop = base + hc
-    ax0.add_patch(FancyArrowPatch((X(r) + cw / 2, yy - 0.34), (xc0 - 0.45, ytop - 0.1), arrowstyle="-|>",
+    ax0.add_patch(FancyArrowPatch((X(r) + cw / 2, yy - 0.32), (xc0 - 0.45, ytop - 0.08), arrowstyle="-|>",
                                   mutation_scale=16, color=DARK, lw=1.8, zorder=4, connectionstyle="arc3,rad=0.2"))
-    ax0.add_patch(FancyArrowPatch((xc0 + 0.45, ytop - 0.1), (X(t_) + cw / 2 + 0.1, yy - 0.34), arrowstyle="-|>",
+    ax0.add_patch(FancyArrowPatch((xc0 + 0.45, ytop - 0.08), (X(t_) + cw / 2 + 0.1, yy - 0.32), arrowstyle="-|>",
                                   mutation_scale=16, color=VERM, lw=1.8, zorder=4, connectionstyle="arc3,rad=0.2"))
-    ym = (yy - 0.34 + ytop) / 2
-    _badge(ax0, bx0 + 0.3, ym, 1, VERM, r=0.13)
-    ax0.text(bx0 + 0.5, ym, r"Draw $CR_i$", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
-    _badge(ax0, bx1 - 1.65, ym, 5, VERM, r=0.13)
-    ax0.text(bx1 - 1.45, ym, "Mean of", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
-    ax0.plot(bx1 - 0.38, ym, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)
-    # under the box, as its caption: F uses the same memory. Then the changed mutation, as a separate item
+    ym = (yy - 0.32 + ytop) / 2
+    ax0.text(bx0 + 0.2, ym, r"Draw $CR_i$", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
+    ax0.text(bx1 - 1.3, ym, "Mean of", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
+    ax0.plot(bx1 - 0.25, ym, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)
     ax0.text((bx0 + bx1) / 2, by0 - 0.1, r"$M_F$: the same, with Cauchy draws", ha="center", va="top", fontsize=18,
              color=GRAY)
-    _badge(ax0, CX0 + PAD + 0.13, 0.78, 2, VERM, r=0.13)
-    ax0.text(CX0 + PAD + 0.38, 0.78, "Mutation toward a top point", ha="left", va="center", fontsize=18, color=DARK,
-             fontweight="bold")
-    ax0.text(CX0 + PAD + 0.38, 0.46, r"$v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})$", ha="left",
-             va="center", fontsize=18, color=DARK)
+    # (2) the changed mutation, in the same form
+    head(1.16, (2,), "Mutation toward a top point")          # GROUP_GAP below the caption above
+    wbox(0.28, 0.9)
+    ax0.text((bx0 + bx1) / 2, 0.59, r"$v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})$",
+             ha="center", va="center", fontsize=20, color=DARK, zorder=2)
     _check_margin(fig, "shade_wheel", right=CX1 - 0.12)
     _save_opaque(fig, OUT / "shade_wheel.png")
     plt.close(fig)
