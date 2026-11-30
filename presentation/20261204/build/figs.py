@@ -3647,7 +3647,7 @@ def shade_wheel():
     landscape(am, fv, 3.0, n_levels=7, star=False)          # a plain bowl: no rings that look like points
     xi_, pb = np.array([-2.3, -1.9]), np.array([1.7, 1.6])
     mid = xi_ + 0.55 * (pb - xi_); vv = mid + np.array([1.0, -1.1])
-    _arrow(am, xi_, mid, DARK, lw=2.0, ms=11)
+    _arrow(am, xi_, mid, VERM, lw=2.0, ms=11)     # both added steps in orange, as the step to v on the DE pages
     _arrow(am, mid, vv, VERM, lw=2.0, ms=11)
     am.plot(*xi_, "o", ms=9, color="#3A3A3A", mec="white", mew=1.3, zorder=9)
     am.plot(*pb, "*", ms=16, color=DARK, mec="white", mew=1.0, zorder=9)    # the top point, as on the other figures
@@ -3659,7 +3659,7 @@ def shade_wheel():
     ax0.text(fx + 0.1, my0 + Pm * 0.7, r"$v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i)$", ha="left", va="center",
              fontsize=19, color=DARK, zorder=2)
     ax0.text(fx + 0.55, my0 + Pm * 0.3, r"$+\ F_i\,(x_{r1} - x_{r2})$", ha="left", va="center", fontsize=19,
-             color=VERM, zorder=2)                 # the colour of its arrow in the picture
+             color=DARK, zorder=2)
     _check_margin(fig, "shade_wheel", right=CX1 - 0.12)
     _save_opaque(fig, OUT / "shade_wheel.png")
     plt.close(fig)
