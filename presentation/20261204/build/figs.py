@@ -3193,12 +3193,20 @@ EX_TOP = 1.95                # top of the example area
 
 def _legend_rows(ax0, rows, xr, y, dy=0.27):
     """What the formula's symbols mean, read as a note under it: the symbols right-aligned on one line and
-    the meanings left-aligned after them, both in grey and a little smaller than the formula."""
+    the meanings left-aligned after them, both in grey and a little smaller than the formula. The block as a
+    whole is centred under the formula (xr is unused and kept for the callers)."""
+    r = ax0.figure.canvas.get_renderer(); inv = ax0.transData.inverted()
+    ts, tt = [], []
     for i, (sym, txt) in enumerate(rows):
         yy = y - i * dy
-        ax0.text(xr, yy, sym[1:] if sym.startswith("~") else f"${sym}$", ha="right", va="center", fontsize=18,
-                 color="#6A6A6A", zorder=2)
-        ax0.text(xr + 0.2, yy, txt, ha="left", va="center", fontsize=18, color="#6A6A6A", zorder=2)
+        ts.append(ax0.text(0, yy, sym[1:] if sym.startswith("~") else f"${sym}$", ha="right", va="center",
+                           fontsize=18, color="#6A6A6A", zorder=2))
+        tt.append(ax0.text(0, yy, txt, ha="left", va="center", fontsize=18, color="#6A6A6A", zorder=2))
+    wid = lambda t: (lambda bb: bb.x1 - bb.x0)(t.get_window_extent(r).transformed(inv))
+    ws, wt, gap = max(wid(t) for t in ts), max(wid(t) for t in tt), 0.2
+    x_sym = (CX0 + CX1) / 2 - (ws + gap + wt) / 2 + ws     # right edge of the symbols
+    for a_, b_ in zip(ts, tt):
+        a_.set_x(x_sym); b_.set_x(x_sym + gap)
 
 
 def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22, num=None):
