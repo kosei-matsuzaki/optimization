@@ -3261,8 +3261,10 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 
 # (cx, cy, Rx, Ry, angles, sizes, label position): rings close to a circle (Rx / Ry about 1.15 to 1.2)
 GEOM_FIVE = (3.6, 2.45, 2.05, 1.72, [90, 18, -54, -126, 162], 1.15, (3.6, 2.35))       # SHADE's five steps
-GEOM_CMA_INTRO = (3.6, 2.5, 1.9, 1.9, [135, 45, -45, -135], 1.2, (3.6, 2.5))           # four steps on a circle
-GEOM_CMA_STEP = (3.6, 2.45, 1.85, 1.82, [0, -95, 180, 95], (2.6, 1.0), (3.3, 2.45))
+# four steps. The radii and angles are searched so the four gaps on the ring (ARCS) are about equal, and each
+# ring is centred between the slide's left margin and the card
+GEOM_CMA_INTRO = (3.9, 2.5, 1.8, 2.05, [135, 45, -45, -135], 1.2, (3.9, 2.5))
+GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), (3.15, 2.45))
 GEOM_DE_INTRO = (3.6, 2.3, 1.95, 1.65, [90, -30, -150], 1.6, (3.6, 1.95))
 GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), (3.0, 2.5))
 

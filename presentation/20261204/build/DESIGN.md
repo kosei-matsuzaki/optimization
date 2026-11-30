@@ -388,3 +388,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01: 外した例の図を戻し、カードの例の題をすべて Example of … に。11 枚目の重みは棒グラフから、左の図と同じく丸の大きさで（Weight と Rank の行）。記号の説明の Its をやめる（Covariance of the steps、Length of a random path）。
 - 2026-12-01: CMA-ES の輪を 5 → 4 手順に（1 Sampling λ、2 Mean m from best μ、3 Covariance C、4 Step size σ。説明ページのない Best μ を平均の更新に統合し、平均のパネルに選ばれなかった点を灰色で）。最初のページは正方形の角の 4 か所に置いた円。SHADE は 5 手順のまま（GEOM_FIVE）。配布資料の本文も 4 手順に。
 - 2026-12-01: 13 枚目の σ の例から注記 2 つと点を外し、グラフをカードの幅に。題を Example of a real run に。
+- 2026-12-01: 4 手順の輪の配置を見直し。半径と角度を探索して、輪の上の 4 つの隙間（矢印の長さ）をそろえた（最初のページ 1.0〜1.2 in、説明ページ 1.03〜1.21 in。前は説明ページで上下の手順と拡大図の間が短く、左の手順への矢印が長かった）。輪の塊を本文の左余白とカードの間の中央に。
