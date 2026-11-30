@@ -2921,7 +2921,7 @@ def reward_kinds():
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
             x += rad + 0.14
-    ax.text(2.25, 0.85, "Filled = improvement, size = its amount", ha="center", va="center", fontsize=18, color="#4A4A4A")
+    ax.text(2.25, 0.85, "Filled = improvement, size = amount", ha="center", va="center", fontsize=18, color="#4A4A4A")
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
             ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
@@ -3299,21 +3299,21 @@ def cma_wheel(stage):
         card = {
             0: ("Sampling from the distribution",
                 r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)",
-                [(r"y_k", "Random step"), (r"C", "Its covariance")],
-                r"Roles of $\sigma$ and $C$"),
+                [(r"y_k", "Random step"), (r"C", "Covariance of the steps")],
+                r"Example of $\sigma$ and $C$"),
             2: (r"Mean $m$, toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
                 [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger if better")],
-                None),
+                r"Example of weights, $\mu = 6$"),
             3: (r"Covariance $C$, along good steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
-                "A real run, zoomed to the distribution"),
+                "Example of a real run, zoomed in"),
             4: (r"Step size $\sigma$, from the path of $m$",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", "Path of the mean"),
-                 (r"E\|\mathcal{N}(0,I)\|", "Its length if random")], "A real run, 45 generations"),
+                 (r"E\|\mathcal{N}(0,I)\|", "Length of a random path")], "Example of a real run, 45 generations"),
         }[focus]
         area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22, num=focus + 1)
         _cma_extra(fig, ax0, focus, area, G)
@@ -3332,20 +3332,16 @@ def _cma_extra(fig, ax0, focus, area, G):
         cases = [(0.45 ** 2 * np.eye(2)), (0.85 ** 2 * np.eye(2)), 0.6 ** 2 * (np.eye(2) * 0.25 + 2.2 * np.outer(Sv, Sv))]
         for a, S in zip(axes, cases):
             _cland(a, f, m); _ellipse(a, m, S, BLUE, lw=2.4); a.plot(*m, "+", ms=14, mew=2.5, color=DARK, zorder=9)
-    elif focus == 2:                             # no example on this page
-        return
-        a = fig.add_axes([(x0 + 0.3) / WFW, (y0 + 0.32) / WFH, (x1 - x0 - 0.6) / WFW, (y1 - y0 - 0.4) / WFH])
-        mu = len(w)
-        a.bar(np.arange(1, mu + 1), w, color=BLUE, width=0.6)
-        for i, wi in enumerate(w):
-            a.text(i + 1, wi + 0.01, M(f"{wi:.2f}"), ha="center", va="bottom", fontsize=18, color=DARK)
-        a.set_xticks(range(1, mu + 1)); a.set_xticklabels([M(i) for i in range(1, mu + 1)])
-        a.set_yticks([]); a.set_ylim(0, w.max() * 1.3); a.set_xlim(0.4, mu + 0.6)
-        a.annotate(r"$i$", (0.4, 0), xycoords=("data", "axes fraction"), xytext=(-6, -4), textcoords="offset points",
-                   ha="right", va="top", fontsize=20, color=GRAY, annotation_clip=False)   # the rank under each bar
-        for sp in ("top", "right", "left"):
-            a.spines[sp].set_visible(False)
-        a.tick_params(length=0, labelsize=18, pad=2)
+    elif focus == 2:                             # the weights as point sizes, as in the big panel
+        from matplotlib.patches import Circle as Circ
+        mu = len(w); xs = np.linspace(x0 + 1.3, x1 - 0.3, mu); yc = (y0 + y1) / 2 - 0.05
+        for i, (xx, wi) in enumerate(zip(xs, w)):
+            rr = 0.05 + 0.25 * np.sqrt(wi / w.max())
+            ax0.add_patch(Circ((xx, yc), rr, color=BLUE, ec="white", lw=1.5, zorder=3))
+            ax0.text(xx, yc + 0.6, M(f"{wi:.2f}"), ha="center", va="center", fontsize=18, color=DARK)
+            ax0.text(xx, yc - 0.6, M(i + 1), ha="center", va="center", fontsize=18, color=DARK)
+        for yy, lab in ((yc + 0.6, "Weight"), (yc - 0.6, "Rank")):   # row names in a left column
+            ax0.text(x0 + 0.02, yy, lab, ha="left", va="center", fontsize=18, color=GRAY)
     elif focus == 3:
         fr, hist = _cma_real_run()
         gens = [0, 6, 20]
@@ -3410,15 +3406,15 @@ def de_wheel(stage):
             0: ("A scaled difference of two points",
                 r"v = x_{r1} + F\,(x_{r2} - x_{r3})",
                 [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Random other points"), ("F", "Scale factor, 0.8 here")],
-                "Step size and spread of the points"),
+                "Example of spread and step size"),
             1: (r"Coordinates from $v$ or $x_i$",
                 r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ x_{i,j}",
                 [(r"r_j", r"Random number in $[0,\,1]$"), (r"CR", "Crossover rate")],
-                r"Six coordinates with $CR = 0.6$"),
+                r"Example of six coordinates, $CR = 0.6$"),
             2: (r"The better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
                 [(r"u", "Trial point from step 2"), (r"f", "Objective value")],
-                None),
+                r"Example of a better and a worse $u$"),
         }[focus]
         area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22, num=focus + 1)
         _de_extra(fig, ax0, focus, area, S)
@@ -3429,8 +3425,7 @@ def de_wheel(stage):
 
 def _de_extra(fig, ax0, focus, area, S):
     f = S[0]
-    if focus == 2:                               # selection: the big panel says it all, no example
-        return
+
     x0, y0, x1, y1 = area
     if focus == 0:
         rng = np.random.default_rng(2); F = 0.8
@@ -3707,7 +3702,16 @@ def spacma_page(stage):
                           r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
                           [(r"\mathrm{FCP}", "L-SHADE’s share of points"),
                            (r"m,\ C", "From the best points")],
-                          None, eq_fs=18)          # the population on the left already shows both kinds
+                          "Example of new points of each method", eq_fs=18)
+        axes = _minis_in(fig, area, 2, ["From L-SHADE", "From CMA-ES"], gap=0.8)
+        for a, de in zip(axes, (True, False)):
+            landscape(a, f, 4.0, n_levels=10, log=False)
+            points(a, pop, LIGHT, s=18, z=6)
+            if de:
+                for p0, p1 in trials[:3]:
+                    _arrow(a, p0, p1, VERM, lw=2.2, ms=13)
+            else:
+                _ellipse(a, m, C, BLUE, lw=2); points(a, samples, BLUE, s=26, z=8)
     else:
         new = [(t[1], True) for t in trials] + [(p, False) for p in samples]
         gain = []
@@ -3739,7 +3743,7 @@ def spacma_page(stage):
         area = _card_step(ax0, HYB, "FCP update by the gains",
                           r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \frac{\Delta_1}{\Delta_1 + \Delta_2}",
                           [(r"\Delta_1", "Gain made by L-SHADE"), (r"\Delta_2", "Gain made by CMA-ES")],
-                          r"Example with $\Delta_1 = 3$ and $\Delta_2 = 1$")
+                          r"Example of $\Delta_1 = 3$ and $\Delta_2 = 1$")
         x0, y0, x1, y1 = area
         bx0, bw = x0 + 1.0, x1 - x0 - 1.0
         for r_, (lab, v) in enumerate([("Before", 0.5), ("After", 0.55)]):
@@ -3783,7 +3787,7 @@ def ea4_page(stage):
         area = _card_step(ax0, HYB, "Four components in turn",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
                           [(r"s_h", "Successes, initial value 2"), (r"p_h", r"Chance of component $h$")],
-                          "IDEbd chosen, 4 successes")
+                          "Example of IDEbd with 4 successes")
         a = fig.add_axes([(area[0] + 0.15) / WFW, (area[1] + 0.35) / WFH, (area[2] - area[0] - 0.3) / WFW,
                           (area[3] - area[1] - 0.45) / WFH])
         _ea4_draw(a, 2, True)
@@ -3830,7 +3834,7 @@ def ea4_page(stage):
         area = _card_step(ax0, HYB, "Reset of every count below 1/20",
                           r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
                           [(r"\min_h\, p_h", "Lowest of the four"), (r"s_h", r"Successes of component $h$")],
-                          "Before and after a reset")
+                          "Example of a reset")
         x0, y0, x1, y1 = area
         w = (x1 - x0 - 0.6) / 2
         for k, (title, c) in enumerate([("Before", np.array([3, 30, 1, 14], float)), ("After", np.full(4, 2.0))]):
