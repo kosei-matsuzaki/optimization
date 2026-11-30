@@ -3146,7 +3146,7 @@ def _formula_box(ax0, eq, y0=3.36, h=0.86, fs=22, box=True):
         for size in range(fs, 13, -1):           # keep the formula inside the strip, sums and fractions too
             t.set_fontsize(size)
             bb = t.get_window_extent(r).transformed(inv)
-            if bb.height <= h / len(lines) - 0.1 and bb.width <= CX1 - CX0 - 2 * PAD - 0.3:
+            if bb.height <= h / len(lines) - 0.04 and bb.width <= CX1 - CX0 - 2 * PAD - 0.3:
                 break
 
 
@@ -3161,8 +3161,14 @@ def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
             ax0.plot([x - 0.05, rule_to], [yy - dy / 2] * 2, color=PANEL_EDGE, lw=1.0, zorder=1)
 
 
-FBOX = (2.56, 4.22)          # the white box of a step card: the formula, and under it what its symbols mean
-EX_TOP = 2.10                # top of the example area under the box and its title
+# A step card from the top: heading; the white box (formula block, then the symbol rows, the same inner margin
+# above the formula and below the last row); a clear gap; the example's title close above the example.
+# The gap above the title is about three times the gap below it, so the title reads as part of the example.
+FBOX = (2.61, 4.30)          # the white box of a step card: 0.18 inside above the formula and below the rows
+FORM = (3.40, 0.72)          # formula block (bottom, height) inside the box; sums with limits fit at full size
+SYM_Y, SYM_DY = 3.24, 0.3    # centre of the first symbol row, and the row step
+SUB_Y = 2.14                 # centre of the example's title: 0.34 below the box, 0.07 above the example
+EX_TOP = 1.95                # top of the example area
 
 
 def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
@@ -3173,10 +3179,10 @@ def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
     _card(ax0, color, heading)
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, FBOX[0]), CX1 - CX0 - 2 * PAD, FBOX[1] - FBOX[0],
                                  boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
-    _formula_box(ax0, eq, fs=eq_fs, box=False)
+    _formula_box(ax0, eq, y0=FORM[0], h=FORM[1], fs=eq_fs, box=False)
     assert len(rows) <= 2, "two symbols at most: the rest goes to the notes"
-    _sym_rows(ax0, rows, CX0 + PAD + 0.25, 3.13, 1.55, dy=0.32)
-    ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, 2.31, sub, ha="center", va="center", fontsize=18, color=GRAY)
+    _sym_rows(ax0, rows, CX0 + PAD + 0.3, SYM_Y, 1.5, dy=SYM_DY, fs=19)
+    ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, SUB_Y, sub, ha="center", va="center", fontsize=18, color=GRAY)
     return (CARD_IN[0], 0.04 + PAD, CARD_IN[1], EX_TOP)
 
 
@@ -3236,7 +3242,7 @@ def cma_wheel(stage):
         card = {
             0: ("Sampling from the distribution",
                 r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)",
-                [(r"y_k", r"Random step, shape $C$")],
+                [(r"y_k", "Random step"), (r"C", "Its covariance")],
                 r"Roles of $\sigma$ and $C$"),
             2: (r"Mean $m$, toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
@@ -3294,22 +3300,24 @@ def _cma_extra(fig, ax0, focus, area, G):
             _ellipse(a, mk, sk ** 2 * Ck, BLUE, lw=2.4)
     else:
         fr, hist = _cma_real_run(45)
-        a = fig.add_axes([(x0 + 0.75) / WFW, (y0 + 0.62) / WFH, 2.4 / WFW, (y1 - y0 - 0.72) / WFH])   # labels inside the card's margin
+        a = fig.add_axes([(x0 + 0.65) / WFW, (y0 + 0.62) / WFH, 2.2 / WFW, (y1 - y0 - 0.75) / WFH])   # notes to the right
         s_ = np.array([h[1] for h in hist])
         a.semilogy(np.arange(len(s_)), s_, color=BLUE, lw=2.6)
         k = int(np.argmax(s_)); a.plot(k, s_[k], "o", ms=8, color=BLUE); a.plot(len(s_) - 1, s_[-1], "o", ms=8, color=BLUE)
         a.set_yticks([1e-3, 1]); a.set_yticklabels([M(r"10^{-3}"), M("1")])
         a.set_xticks([0, 20, 40]); a.set_xticklabels([M(0), M(20), M(40)])
-        a.minorticks_off(); a.set_ylim(s_.min() * 0.4, s_.max() * 300)  # room inside the axes for the label above the peak
+        a.minorticks_off(); a.set_ylim(s_.min() * 0.4, s_.max() * 4)  # room inside the axes for the label above the peak
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
         a.tick_params(labelsize=18, pad=2)
         a.set_ylabel(r"$\sigma$", fontsize=22, rotation=0, labelpad=4, va="center")
         a.set_xlabel("Generation", fontsize=18, color="#4A4A4A", labelpad=0)
-        a.text(k + 3.5, s_[k] * 1.6, "Growth far from\nthe optimum", ha="left", va="bottom", fontsize=18, color="#4A4A4A",
-               linespacing=1.05)
-        ax0.text(x0 + 3.35, y0 + 0.62, "Decrease near\nthe optimum", ha="left", va="bottom", fontsize=18,
-                 color="#4A4A4A", linespacing=1.05)
+        from matplotlib.transforms import blended_transform_factory as btf
+        tr = btf(a.transAxes, a.transData)           # both notes right of the plot, each at the height of its dot
+        a.text(1.06, s_[k], "Growth far from\nthe optimum", transform=tr, ha="left", va="center", fontsize=18,
+               color="#4A4A4A", linespacing=1.05, clip_on=False)
+        a.text(1.06, s_[-1], "Decrease near\nthe optimum", transform=tr, ha="left", va="center", fontsize=18,
+               color="#4A4A4A", linespacing=1.05, clip_on=False)
 
 
 
@@ -3770,7 +3778,7 @@ def ea4_page(stage):
                 k_.set_x(k_.get_position()[0] + dx)
         area = _card_step(ax0, HYB, "Reset of every count below 1/20",
                           r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
-                          [(r"\min_h\, p_h", "Lowest of the four")],
+                          [(r"\min_h\, p_h", "Lowest of the four"), (r"s_h", r"Successes of component $h$")],
                           "Before and after a reset")
         x0, y0, x1, y1 = area
         w = (x1 - x0 - 0.6) / 2
