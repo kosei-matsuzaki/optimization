@@ -327,7 +327,7 @@ def method_intro(s, name, who, img, keys, col=INK, maxh=I(4.85), note=None):
     """First slide of a method: headline = name (author, year); the figure fills the body."""
     method_head(s, name, who, col)
     top = BODY_T - I(0.05)
-    pic = picture_fit(s, img, MX, top, CW, maxh)
+    pic = picture_fit(s, img, MX, top, CW, maxh - (I(0.7) if note else 0))   # a setup note goes under the figure
     pic.left = (SW - pic.width) // 2
     source(s, keys, note, headline=False)
     return pic
@@ -511,7 +511,7 @@ def s_dependence():
                 "CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも解けていません。"
                 "どちらか一つでは足りないので、1 回の実行の中で両方を使う方法が出てきました。")
     picture_centered(s, "cma_de_table.png", SW // 2, BODY_T + I(0.05), w=CW)
-    source(s, ["coco"], "Data: 24 BBOB functions, 10 variables, IPOP-CMA-ES vs. L-SHADE with restarts, one square per function")
+    source(s, ["coco"], "Data: 24 BBOB functions | 10 variables | IPOP-CMA-ES vs. L-SHADE with restarts | 1 square = 1 function")
 
 def s_question():
     s = content("So who gets the next evaluation, and based on what?",
@@ -556,7 +556,7 @@ def s_cma_gif():
                 "18 世代目には最適解に着いています。"
                 "線は分布の平均が通った道です。")
     picture_centered(s, "cma_vs_iso_strip.png", SW // 2, BODY_T, w=CW)
-    source(s, "Setup: pycma with and without learning C, 2 variables, 10 points per generation, same seed")
+    source(s, "Setup: pycma, C learned or fixed | 2 variables | λ = 10 | same seed")
 
 def s_lpsr_gif():
     s = content("L-SHADE shrinks the population as the budget runs out",
@@ -571,7 +571,7 @@ def s_lpsr_gif():
                 "その後の DE 系の優勝手法の多くは、これを土台にしています。")
     method_intro(s, "L-SHADE", "Tanabe & Fukunaga, 2014",
                                   "lpsr_strip.png", ["tanabe2014"], col=VERM,
-                 note="Setup: DE with L-SHADE’s population reduction, F = 0.5, CR = 0.9, 2 variables, 80 to 4 points")
+                 note="Setup: DE with L-SHADE’s reduction | F = 0.5, CR = 0.9 | 2 variables | N = 80 → 4")
 
 def s_loop():
     s = content("The common loop of combining methods",
@@ -1214,7 +1214,7 @@ def s_fixed():
         text(s, cx - I(1.6), pic.top - I(0.56), I(3.2), I(0.4),      # TITLE_GAP above the panel
              [[B(nm, size=T_BODY), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]],
              align=PP_ALIGN.CENTER)
-    source(s, [k for _, _, k in names], "Note: illustrative shares, not values from the papers",
+    source(s, [k for _, _, k in names], "Note: illustrative shares | not from the papers",
            headline=False)
 
 
@@ -1227,16 +1227,18 @@ def s_reward():
                 "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。"
                 "Multiple Offspring Sampling の MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
                 "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。")
-    picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=CW)
-    y = BODY_T + I(0.05) + int(CW * 4.0 / 12.0) - I(0.2)
+    Wr = I(11.2)                                      # a little narrower than the body: room for the note below
+    pic = picture_centered(s, "reward_kinds.png", SW // 2, BODY_T + I(0.05), w=Wr)
+    x0r = pic.left
+    y = BODY_T + I(0.05) + int(Wr * 4.0 / 12.0) - I(0.2)
     xs = [5.25, 7.55, 9.85]
-    sc_ = CW / I(12.0)
-    text(s, MX + int(I(0.2) * sc_), y, I(2.6), I(0.4), "Used by", size=T_SEC, color=MUTED)   # under the labels above
+    sc_ = Wr / I(12.0)
+    text(s, x0r + int(I(0.2) * sc_), y, I(2.6), I(0.4), "Used by", size=T_SEC, color=MUTED)   # under the labels above
     who = [([("SaDE, EA4eig", ["qin2009", "bujok"])], None), ([("AMALGAM-SO", ["vrugt2009"])], None),
            ([("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])], None)]
-    sc = CW / I(12.0)
+    sc = Wr / I(12.0)
     for x, (lines, _) in zip(xs, who):
-        cx = MX + int(I(x + 0.975) * sc)
+        cx = x0r + int(I(x + 0.975) * sc)
         paras = [{"runs": [R(ln, MUTED, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
                  for ln, keys in lines]
         text(s, cx - I(1.3), y, I(2.6), I(0.75), paras, align=PP_ALIGN.CENTER)
@@ -1254,8 +1256,8 @@ def s_rule():
                 "UCB bandit は、平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足し、最大のものを選びます。"
                 "ここでは使った回数の少ない ES が選ばれました。"
                 "q_k は演算子 k の報酬、K は演算子の数、p_min と p_max は確率の下限と上限です。UCB の C はボーナスの重みを決める定数で、CMA-ES の共分散とは別のものです。")
-    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=CW)
-    source(s, ["thierens", "fialho"], "Note: lower bound 0.1, illustrative use counts for the UCB bonus")
+    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=I(10.4))     # room for the note under it
+    source(s, ["thierens", "fialho"], "Note: lower bound 0.1 | illustrative use counts for UCB")
 
 def s_early():
     _early("The first methods fixed the allocation in advance",
@@ -1473,8 +1475,8 @@ def s_de_run():
                 "100 回ずつ走らせると、最良の点が最適解の谷に入ったのは DE が 96 回、CMA-ES が 28 回でした。"
                 "CMA-ES はこの弱点を、集団を大きくして再スタートする IPOP-CMA-ES などで補います。")
     picture_centered(s, "de_run_strip.png", SW // 2, BODY_T, w=CW)
-    source(s, "Setup: 2 variables, 100 runs each, DE/rand/1/bin with 30 points, F = 0.5, CR = 0.9, pycma with 6 points, "
-              "near = within 0.5")
+    source(s, "Setup: 2 variables | 100 runs each | DE/rand/1/bin, N = 30, F = 0.5, CR = 0.9 | pycma, λ = 6 | "
+              "near: within 0.5")
 
 def s_shade():
     s = content("SHADE’s memory of CR on two landscapes",
@@ -1487,7 +1489,7 @@ def s_shade():
                 "手で選んだ値に近い値を、走らせながら自分で見つけています。"
                 "線の終わりの点は、誤差が 10 のマイナス 8 乗を下回ったところです。")
     picture_centered(s, "shade_memory_run.png", SW // 2, BODY_T + I(0.05), h=I(4.6))
-    source(s, "Setup: SHADE, 10 variables, 100 points, 5 runs per landscape")
+    source(s, "Setup: SHADE | 10 variables | N = 100 | 5 runs per landscape")
 
 
 def s_de_tuning():
@@ -1499,7 +1501,7 @@ def s_de_tuning():
                 "変数どうしが独立なら座標を少しずつ変えるのが良く、絡んでいるならまとめて変える必要があるためです。"
                 "良い設定は問題によって逆になるので、問題ごとに調整が必要になります。")
     picture_centered(s, "de_tuning.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
-    source(s, "Setup: DE/rand/1/bin, 10 variables, 50 points, median of 5 runs")
+    source(s, "Setup: DE/rand/1/bin | 10 variables | N = 50 | median of 5 runs")
 
 
 def s_lshade_effect():
@@ -1511,7 +1513,7 @@ def s_lshade_effect():
                 "小さな谷がたくさんある地形を斜めに回した関数で、10 変数、7 回ずつ走らせ、誤差の中央値を描きました。"
                 "右の数字が最後の誤差で、L-SHADE が一番小さくなりました。")
     picture_centered(s, "lshade_effect.png", SW // 2, BODY_T + I(0.05), h=I(4.7))
-    source(s, "Setup: SHADE with 20 or 180 points, L-SHADE from 180 to 4, rotated Rastrigin, 10 variables, median of 7 runs")
+    source(s, "Setup: rotated Rastrigin | 10 variables | N = 20, 180, or 180 → 4 | median of 7 runs")
 
 
 def s_cma_flow():
@@ -1582,7 +1584,7 @@ def s_spacma_run():
                 "FCP は改善量の合計で決まるので、大きく進める段階の方法に多く配られます。"
                 "原著の実装とは細部が違うので、傾向として見てください。")
     picture_centered(s, "spacma_fcp.png", SW // 2, BODY_T - I(0.05), h=I(4.5))
-    source(s, "Setup: LSHADE-SPACMA with a simplified step-size rule, 10 variables, mean of 5 runs")
+    source(s, "Setup: LSHADE-SPACMA, simplified σ rule | 10 variables | mean of 5 runs")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -1606,13 +1608,22 @@ for sl in prs.slides:
     main = max(pics, key=lambda p: p.width * p.height)
     low = max(sh.top + sh.height for sh in body)
     cx = main.left + main.width // 2
-    lab, _, body_ = note.partition(": ")            # "Setup", "Data" or "Note", then the conditions
-    tw = text_width(lab, T_SMALL, True) + 0.12 + text_width(body_, T_SMALL)
-    w_ = min(I(tw + 0.36 + 0.15), CW); h_ = I(0.32)        # a little slack, so the line never wraps
-    x_ = cx - w_ // 2; y_ = low + I(0.1)
+    lab, _, body_ = note.partition(": ")            # "Setup", "Data" or "Note", then short items
+    items = body_.split(" | ")
+    SEP = "   |   "
+    tw = (text_width(lab, T_SMALL, True) + text_width("    ", T_SMALL)
+          + sum(text_width(t, T_SMALL) for t in items) + text_width(SEP, T_SMALL) * (len(items) - 1))
+    pad = I(0.12)                                    # the same inner margin on every side
+    h_ = I(T_SMALL * 1.2 / 72) + 2 * pad
+    w_ = min(I(tw + 0.12) + 2 * pad, CW)
+    x_ = cx - w_ // 2; y_ = low + I(0.25)            # farther than a caption (0.1): a separate element
     shape(sl, MSO_SHAPE.ROUNDED_RECTANGLE, x_, y_, w_, h_, fill=TINT, line=BORDER, lw=0.75, radius=0.08)
-    tb = text(sl, x_ + I(0.18), y_, w_ - I(0.36), h_, [[B(lab, MUTED), R("   " + body_, MUTED)]], size=T_SMALL,
-              anchor=MSO_ANCHOR.MIDDLE)
+    runs = [B(lab, MUTED), R("    ", MUTED)]
+    for k, t in enumerate(items):
+        if k:
+            runs.append(R(SEP, FAINT))
+        runs.append(R(t, INK))
+    tb = text(sl, x_ + pad, y_, w_ - 2 * pad, h_, [runs], size=T_SMALL, anchor=MSO_ANCHOR.MIDDLE)
     tb.text_frame.word_wrap = False
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.
