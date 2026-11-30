@@ -2475,8 +2475,6 @@ def _cma_draw(a, k, big, G):
             a.plot(*m, "+", ms=18, mew=3, color="#5A5A5A", zorder=10)
             a.text(m[0] - 0.05, m[1] + 0.6, r"Old $m$", color="#5A5A5A", ha="right", **lab)
             a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
-            a.text(0.5, 0.95, "Size = weight", transform=a.transAxes, color=BLUE, ha="center", va="top",
-                   fontsize=18, path_effects=halo, zorder=11)
     elif k == 3:
         a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2 if big else 1.2, ls=(0, (5, 4)), zorder=6))
         for p_ in best:
@@ -3265,10 +3263,10 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 # equal, the rings close to a circle (Rx / Ry <= 1.25), and each ring centred between the slide's left margin
 # and the card. Nothing is written inside a ring; the overview pages say what it repeats under it.
 GEOM_FIVE = (3.85, 2.62, 1.95, 1.6, [90, 18, -61, -119, 162], 0.9, None)                 # SHADE's five steps
-GEOM_CMA_INTRO = (3.85, 2.65, 1.8, 1.9, [135, 45, -45, -135], 1.1, None)
+GEOM_CMA_INTRO = (3.85, 2.75, 1.7, 2.0, [138, 42, -42, -138], 1.35, None)     # panels as large as the height allows
 GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), None)
-GEOM_DE_INTRO = (3.85, 2.45, 1.7, 1.4, [90, -30, -150], 1.6, None)
-GEOM_DE_STEP = (3.65, 2.45, 1.95, 1.6, [0, -120, 140], (2.8, 1.15), None)
+GEOM_DE_INTRO = (3.6, 2.32, 1.95, 1.65, [90, -30, -150], 1.6, None)      # the earlier, better-balanced ring
+GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), None)
 
 
 def cma_wheel(stage):
