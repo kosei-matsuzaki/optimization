@@ -1946,7 +1946,9 @@ def needs_two():
     plt.close(fig)
 
 
-GROUP_X = (0.0, 2.95, 8.2)                         # left edges of Goal, Problem, Approach (build_deck.s_purpose)
+# Goal, Problem and Approach as (left, right) in figure inches; build_deck.s_purpose centres each header over its
+# group, so the spans leave room for the header's sub-line on both sides
+GROUPS = ((0.375, 2.425), (3.35, 7.8), (8.7, 12.0))
 
 
 def p7_body():
@@ -1956,13 +1958,13 @@ def p7_body():
     rng = np.random.default_rng(3)
     val, R = rotated_valley(theta=35, cond=40)
     INKC, MID = "#2F3A45", "#7F8E9C"
-    FW, FH = 12.0, 3.55
     P, y0 = 2.05, 1.1                              # panels, with captions and keys below them
+    FW, FH = 12.0, y0 + P + 0.03                   # no empty band above the panels: the headers sit right on top
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     cap = dict(ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
     # goal: one population converging to the optimum, whatever the landscape
-    xg = GROUP_X[0]                                # each group starts on its header's left edge
+    xg = GROUPS[0][0]
     g = fig.add_axes([xg / FW, y0 / FH, P / FW, P / FH])
     f = _Trend()
     landscape(g, f, 4.0, n_levels=9, log=False)
@@ -1974,7 +1976,7 @@ def p7_body():
     points(g, end, INKC, s=38, z=8)
     ax0.text(xg + P / 2, y0 - 0.06, "Rules for new points\nand the population", **cap)
     # problem: two landscapes, each needing a different search
-    xs = [GROUP_X[1], GROUP_X[1] + P + 0.35]
+    xs = [GROUPS[1][0], GROUPS[1][0] + P + 0.35]
     a = fig.add_axes([xs[0] / FW, y0 / FH, P / FW, P / FH])
     landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
     points(a, rng.uniform(-2.9, 2.9, (14, 2)), INKC, s=40, z=8)
@@ -1984,20 +1986,20 @@ def p7_body():
     _ellipse(b, m, 0.45 * C, MID, lw=2.6)
     points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=36, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
-    for k, (title, need, c) in enumerate([("Many local\nminima", "Spread widely", INKC),
-                                          ("Elongated in a\ndiagonal direction", "Step diagonally", MID)]):
+    for k, (title, need, c) in enumerate([("Many local\nminima", "Wide spread", INKC),
+                                          ("Elongated in a\ndiagonal direction", "Diagonal steps", MID)]):
         ax0.text(xs[k] + P / 2, y0 - 0.06, title, **cap)
         t = ax0.text(xs[k] + P / 2 + 0.16, 0.14, need, ha="center", va="center", fontsize=18, color=DARK)
         bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
         ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, 0.03), 0.22, 0.22, color=c, lw=0))
     # arrows between the groups
-    for xa in (xg + P + 0.2, xs[1] + P + 0.2):
-        ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 0.5, y0 + P / 2), arrowstyle="-|>", mutation_scale=24,
+    for xa, xe in ((GROUPS[0][1], GROUPS[1][0]), (GROUPS[1][1], GROUPS[2][0])):   # centred in the gap, 0.2 clear
+        ax0.add_patch(FAP((xa + 0.2, y0 + P / 2), (xe - 0.2, y0 + P / 2), arrowstyle="-|>", mutation_scale=24,
                           color=DARK, lw=3.0))
     # approach: evaluations per search over the run
-    xb = GROUP_X[2]
+    xb = GROUPS[2][0]
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
-    bw = 0.95; gap = (FW - xb - 3 * bw) / 2
+    bw = 0.85; gap = (GROUPS[2][1] - xb - 3 * bw) / 2
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
         x = xb + k * (bw + gap)
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))

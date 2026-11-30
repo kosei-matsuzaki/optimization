@@ -1089,17 +1089,19 @@ def s_purpose():
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
                 "このあと、部品になる二つの探し方 CMA-ES と DE を説明し、それらの組み合わせ方を見ます。")
     top = BODY_T - I(0.05)
-    pic = picture(s, "p7_body.png", MX, top + I(0.85), w=CW)
+    pic = picture(s, "p7_body.png", MX, top + I(0.95), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
-    from figs import GROUP_X
-    heads = [([B("Goal")], "Optimum on any function"),
-             ([B("Problem")], "Each search fits only some landscapes"),
-             ([B("Approach"), R(" " + mark(["rice"]), MUTED, size=18, base=30000)], "Combination of searches")]
-    for k, (hd, sub) in enumerate(heads):
-        x = pic.left + int(I(GROUP_X[k]) * sc)
-        x1 = pic.left + int(I(GROUP_X[k + 1]) * sc) if k < 2 else SW - MX
-        text(s, x, top, x1 - x, I(0.45), [hd])
-        text(s, x, top + I(0.45), x1 - x, I(0.45), sub, size=T_SEC, color=MUTED)
+    from figs import GROUPS
+    heads = [("Goal", None, "Optimum on any function"),
+             ("Problem", None, "Each search fits only some landscapes"),
+             ("Approach", "rice", "Combination of searches")]
+    for (x0, x1), (hd, key, sub) in zip(GROUPS, heads):   # each header centred over its group of figures
+        cx = pic.left + int(I((x0 + x1) / 2) * sc)
+        hw = I(text_width(hd, T_BODY, True))              # the word is centred; a citation hangs after it
+        runs = [B(hd)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])
+        text(s, cx - hw // 2, top, hw + I(0.6), I(0.45), [runs]).text_frame.word_wrap = False
+        half = min(I(2.5), cx - MX, SW - MX - cx)           # the box stays inside the margins
+        text(s, cx - half, top + I(0.45), 2 * half, I(0.4), sub, size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
     source(s, ["rice"], headline=False)
 
 def s_ea():

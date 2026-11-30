@@ -382,3 +382,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 
 ## 2026-12-01 8 枚目（Two building blocks…）を削除、7 枚目を目的 → 問題 → 方針の流れに（ユーザーの指示）
 - 7 枚目: 見出し From one search to a combination of searches。Goal（Optimum on any function、集団が最適解に集まる図、Rules for new points and the population）→ Problem（Each search fits only some landscapes、2 つの地形）→ Approach（Combination of searches、配分の棒）。各組の図の左端を見出しの左端にそろえた（figs.GROUP_X）。ノートを同じ流れに書き直し。45 枚。
+- 2026-12-01 追記（規約に合わせて）: 7 枚目の 3 つの見出しを各図群の左右中央に（引用番号は語の後ろに付け、語だけで中央）、見出しと図の間の空白を詰める（図の上の余白をなくす）、凡例の動詞を名詞に（Wide spread、Diagonal steps）、矢印を図群の間の中央に両端 0.2 in 空けて、Goal の図群を見出しの文が余白の内側に収まる幅に。
