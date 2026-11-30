@@ -3318,10 +3318,10 @@ def cma_wheel(stage):
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
                 "Example of a real run, zoomed in"),
             4: (r"Step size $\sigma$, from the path of $m$",
-                r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
-                r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
+                # the damping constant c_sigma / d_sigma is left out here and named in the notes
+                r"\sigma \leftarrow \sigma\, \exp\!\left(\dfrac{\|p_\sigma\|}{\ell} - 1\right)",
                 [(r"p_\sigma", "Path of the mean"),
-                 (r"E\|\mathcal{N}(0,I)\|", "Length of a random path")], "Example of a real run"),
+                 (r"\ell", "Length of a random path")], "Example of a real run"),
         }[STEP[focus]]
         area = _card_step(ax0, BLUE, *card, eq_fs=20 if STEP[focus] in (3, 4) else 22, num=focus + 1)
         _cma_extra(fig, ax0, STEP[focus], area, G)
