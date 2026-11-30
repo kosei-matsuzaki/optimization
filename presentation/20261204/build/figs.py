@@ -3153,11 +3153,11 @@ HYB = "#4A4A4A"                      # methods that combine an ES and DE
 TINTS = {BLUE: "#E6F1F8", VERM: "#FBEEE5", HYB: "#ECEFF2"}
 
 
-def _card(ax0, color, heading, num=None):
+def _card(ax0, color, heading, num=None, bottom=0.04):
     """The card behind the explanation: one plain tinted box, the heading in the method's colour. On a step page
     the heading starts with the step's number in the same circle as on the ring."""
     from matplotlib.patches import FancyBboxPatch
-    y0, y1 = 0.04, WFH - 0.04
+    y0, y1 = bottom, WFH - 0.04
     ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
                                  fc=PANEL, ec="none", zorder=0))
     x = CX0 + PAD
@@ -3231,13 +3231,14 @@ def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22, num=None):
     then the example with its title centred over it. Every part keeps its place on every page.
     Returns the area (x0, y0, x1, y1) for the example."""
     from matplotlib.patches import FancyBboxPatch
-    _card(ax0, color, heading, num)
+    _card(ax0, color, heading, num, bottom=0.04 if sub else FBOX[0] - PAD)   # no example: the card ends under the box
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, FBOX[0]), CX1 - CX0 - 2 * PAD, FBOX[1] - FBOX[0],
                                  boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
     _formula_box(ax0, eq, y0=FORM[0], h=FORM[1], fs=eq_fs, box=False)
     assert len(rows) <= 2, "two symbols at most: the rest goes to the notes"
     _legend_rows(ax0, rows, CX0 + PAD + 1.35, SYM_Y, dy=SYM_DY)
-    ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, SUB_Y, sub, ha="center", va="center", fontsize=18, color=GRAY)
+    if sub:
+        ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, SUB_Y, sub, ha="center", va="center", fontsize=18, color=GRAY)
     return (CARD_IN[0], 0.04 + PAD, CARD_IN[1], EX_TOP)
 
 
@@ -3303,7 +3304,7 @@ def cma_wheel(stage):
             2: (r"Mean $m$, toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
                 [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger if better")],
-                r"Weights $w_i$ of the $\mu = 6$ best points"),
+                None),
             3: (r"Covariance $C$, along good steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
@@ -3331,7 +3332,8 @@ def _cma_extra(fig, ax0, focus, area, G):
         cases = [(0.45 ** 2 * np.eye(2)), (0.85 ** 2 * np.eye(2)), 0.6 ** 2 * (np.eye(2) * 0.25 + 2.2 * np.outer(Sv, Sv))]
         for a, S in zip(axes, cases):
             _cland(a, f, m); _ellipse(a, m, S, BLUE, lw=2.4); a.plot(*m, "+", ms=14, mew=2.5, color=DARK, zorder=9)
-    elif focus == 2:
+    elif focus == 2:                             # no example on this page
+        return
         a = fig.add_axes([(x0 + 0.3) / WFW, (y0 + 0.32) / WFH, (x1 - x0 - 0.6) / WFW, (y1 - y0 - 0.4) / WFH])
         mu = len(w)
         a.bar(np.arange(1, mu + 1), w, color=BLUE, width=0.6)
@@ -3416,7 +3418,7 @@ def de_wheel(stage):
             2: (r"The better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
                 [(r"u", "Trial point from step 2"), (r"f", "Objective value")],
-                "One-to-one comparison"),
+                None),
         }[focus]
         area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22, num=focus + 1)
         _de_extra(fig, ax0, focus, area, S)
@@ -3427,6 +3429,8 @@ def de_wheel(stage):
 
 def _de_extra(fig, ax0, focus, area, S):
     f = S[0]
+    if focus == 2:                               # selection: the big panel says it all, no example
+        return
     x0, y0, x1, y1 = area
     if focus == 0:
         rng = np.random.default_rng(2); F = 0.8
@@ -3703,16 +3707,7 @@ def spacma_page(stage):
                           r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
                           [(r"\mathrm{FCP}", "L-SHADE’s share of points"),
                            (r"m,\ C", "From the best points")],
-                          "New points of each method", eq_fs=18)
-        axes = _minis_in(fig, area, 2, ["From L-SHADE", "From CMA-ES"], gap=0.8)
-        for a, de in zip(axes, (True, False)):
-            landscape(a, f, 4.0, n_levels=10, log=False)
-            points(a, pop, LIGHT, s=18, z=6)
-            if de:
-                for p0, p1 in trials[:3]:
-                    _arrow(a, p0, p1, VERM, lw=2.2, ms=13)
-            else:
-                _ellipse(a, m, C, BLUE, lw=2); points(a, samples, BLUE, s=26, z=8)
+                          None, eq_fs=18)          # the population on the left already shows both kinds
     else:
         new = [(t[1], True) for t in trials] + [(p, False) for p in samples]
         gain = []
