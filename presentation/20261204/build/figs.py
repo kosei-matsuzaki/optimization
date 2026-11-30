@@ -3450,26 +3450,28 @@ def _de_extra(fig, ax0, focus, area, S):
             _arrow(a, a3, a2, DARK, lw=1.8, ms=12); _arrow(a, a1, vv, VERM, lw=2.4, ms=14)
             a.plot(*vv, "o", ms=8, mfc="white", mec=VERM, mew=2, zorder=9)
     elif focus == 1:
+        # each coordinate's random number r_j as a bar against the line CR: below the line the coordinate of u
+        # comes from v (orange), above it from x_i (dark). The u row underneath shows the result, named in its cells
         from matplotlib.patches import Rectangle as Rc
-        r = [0.31, 0.82, 0.12, 0.95, 0.44, 0.67]; take = [x < 0.6 for x in r]
-        XI = "#3A3A3A"; cw, ch, gx, gy = 0.44, 0.28, 0.08, 0.09
-        gx0 = x0 + 0.55
-        rows = [(r"$x_i$", [XI] * 6, None), (r"$v$", [VERM] * 6, None), (r"$r_j$", None, r),
-                (r"$u$", [VERM if t else XI for t in take], None)]
-        yy = y1 - 0.05 - ch
-        for lab, cols, vals in rows:
-            ax0.text(gx0 - 0.15, yy + ch / 2, lab, ha="right", va="center", fontsize=20, color=DARK)
-            for j in range(6):
-                xx = gx0 + j * (cw + gx)
-                if cols:
-                    ax0.add_patch(Rc((xx, yy), cw, ch, color=cols[j], lw=0))
-                else:
-                    ax0.text(xx + cw / 2, yy + ch / 2, M(f"{vals[j]:.2f}"), ha="center", va="center", fontsize=18,
-                             color=VERM if take[j] else GRAY)
-            if vals:
-                ax0.text(gx0 + 6 * (cw + gx) + 0.1, yy + ch / 2, r"$< 0.6$" + " → " + r"$v$", ha="left",
-                         va="center", fontsize=18, color=VERM)   # one line: the rule the orange values follow
-            yy -= ch + gy
+        r = [0.31, 0.82, 0.12, 0.95, 0.44, 0.67]; CRv = 0.6; take = [x < CRv for x in r]
+        XI = "#3A3A3A"; cw, gx = 0.47, 0.19
+        gx0 = x0 + 0.62
+        xs_ = [gx0 + j * (cw + gx) for j in range(6)]
+        yu, hu = y0 + 0.02, 0.34                 # the u row
+        yn = yu + hu + 0.17                      # the numbers
+        yb, hb = yn + 0.16, 0.92                 # the bars: base and height of r = 1
+        for j, (xx, rj, t) in enumerate(zip(xs_, r, take)):
+            ax0.add_patch(Rc((xx, yb), cw, hb * rj, color=VERM if t else "#A3ABB3", lw=0, zorder=2))   # light, so the CR line shows
+            ax0.text(xx + cw / 2, yn, M(f"{rj:.2f}"), ha="center", va="center", fontsize=18,
+                     color=VERM if t else XI)
+            ax0.add_patch(Rc((xx, yu), cw, hu, color=VERM if t else XI, lw=0, zorder=2))
+            ax0.text(xx + cw / 2, yu + hu / 2, r"$v$" if t else r"$x_i$", ha="center", va="center", fontsize=18,
+                     color="white", zorder=3)
+        xl = xs_[-1] + cw + 0.05
+        ax0.plot([gx0 - 0.08, xl], [yb + hb * CRv] * 2, color=DARK, lw=1.6, ls=(0, (4, 3)), zorder=3)
+        ax0.text(xl + 0.04, yb + hb * CRv, r"$CR$", ha="left", va="center", fontsize=18, color=DARK)
+        ax0.text(gx0 - 0.15, yb + hb * 0.4, r"$r_j$", ha="right", va="center", fontsize=20, color=DARK)
+        ax0.text(gx0 - 0.15, yu + hu / 2, r"$u$", ha="right", va="center", fontsize=20, color=DARK)
     else:
         cases = [(r"Better $u$", np.array([-2.3, 1.7]), np.array([-0.3, 0.2]), True),
                  (r"Worse $u$", np.array([0.2, -1.6]), np.array([2.2, 2.0]), False)]   # clear of the edge
