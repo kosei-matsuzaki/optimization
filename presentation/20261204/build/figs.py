@@ -2170,8 +2170,10 @@ def cma_strip(stage):
     halo = [pe.withStroke(linewidth=4, foreground="white")]
     f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
     S2 = sig ** 2 * C2
-    focus = {"intro": None, "sample": 0, "mean": 2, "cov": 3, "sigma": 4}[stage]
-    names = [r"1 Sampling $\lambda$", r"2 Best $\mu$", r"3 Mean $m$", r"4 Covariance $C$", r"5 Step size $\sigma$"]
+    # four steps: selecting the best mu points is part of updating the mean, so it has no step of its own
+    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3}[stage]
+    names = [r"1 Sampling $\lambda$", r"2 Mean $m$ from best $\mu$", r"3 Covariance $C$", r"4 Step size $\sigma$"]
+    STEP = [0, 2, 3, 4]                          # the drawing (and card) of each ring position
     eqs = [r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)", None,
            r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
            r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
@@ -2463,6 +2465,7 @@ def _cma_draw(a, k, big, G):
         a.scatter(*X[order[len(w):]].T, s=40 if big else 10, color="#8E99A4", alpha=0.75, lw=0, zorder=6)   # left out, still visible
         points(a, best, BLUE, s=60 if big else 16, z=8)
     elif k == 2:
+        a.scatter(*X[order[len(w):]].T, s=40 if big else 10, color="#8E99A4", alpha=0.75, lw=0, zorder=6)   # not among the best mu
         for p_, wk in zip(best, w):
             if big:                              # each good point pulls the new mean by its weight
                 a.plot(*np.c_[p_, m2], color=BLUE, lw=1 + 9 * wk, alpha=0.45, zorder=7, solid_capstyle="round")
@@ -3257,8 +3260,9 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 
 
 # (cx, cy, Rx, Ry, angles, sizes, label position): rings close to a circle (Rx / Ry about 1.15 to 1.2)
-GEOM_CMA_INTRO = (3.6, 2.45, 2.05, 1.72, [90, 18, -54, -126, 162], 1.15, (3.6, 2.35))
-GEOM_CMA_STEP = (3.5, 2.45, 2.15, 1.85, [0, -98, -152, 152, 98], (2.6, 1.0), (3.25, 2.45))
+GEOM_FIVE = (3.6, 2.45, 2.05, 1.72, [90, 18, -54, -126, 162], 1.15, (3.6, 2.35))       # SHADE's five steps
+GEOM_CMA_INTRO = (3.6, 2.5, 1.9, 1.9, [135, 45, -45, -135], 1.2, (3.6, 2.5))           # four steps on a circle
+GEOM_CMA_STEP = (3.6, 2.45, 1.85, 1.82, [0, -95, 180, 95], (2.6, 1.0), (3.3, 2.45))
 GEOM_DE_INTRO = (3.6, 2.3, 1.95, 1.65, [90, -30, -150], 1.6, (3.6, 1.95))
 GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), (3.0, 2.5))
 
@@ -3268,12 +3272,14 @@ def cma_wheel(stage):
     with the explanation card beside it."""
     G = _cma_generation()
     f, m, sig = G[0], G[1], G[2]
-    focus = {"intro": None, "sample": 0, "mean": 2, "cov": 3, "sigma": 4}[stage]
-    names = [r"1 Sampling $\lambda$", r"2 Best $\mu$", r"3 Mean $m$", r"4 Covariance $C$", r"5 Step size $\sigma$"]
+    # four steps: selecting the best mu points is part of updating the mean, so it has no step of its own
+    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3}[stage]
+    names = [r"1 Sampling $\lambda$", r"2 Mean $m$ from best $\mu$", r"3 Covariance $C$", r"4 Step size $\sigma$"]
+    STEP = [0, 2, 3, 4]                          # the drawing (and card) of each ring position
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     _cycle(fig, ax0, focus, GEOM_CMA_INTRO if focus is None else GEOM_CMA_STEP, names, BLUE,
-           lambda a, k, big: _cma_draw(a, k, big, G), "Every\ngeneration")
+           lambda a, k, big: _cma_draw(a, STEP[k], big, G), "Every\ngeneration")
     if focus is None:
         _card(ax0, BLUE, "One normal distribution")
         _formula_box(ax0, r"x_k \sim \mathcal{N}(m,\ \sigma^2 C)")
@@ -3301,7 +3307,7 @@ def cma_wheel(stage):
                 r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)",
                 [(r"y_k", "Random step"), (r"C", "Covariance of the steps")],
                 r"Example of $\sigma$ and $C$"),
-            2: (r"Mean $m$, toward the best points",
+            2: (r"Mean $m$, toward the best $\mu$ points",
                 r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
                 [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger if better")],
                 r"Example of weights, $\mu = 6$"),
@@ -3314,9 +3320,9 @@ def cma_wheel(stage):
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", "Path of the mean"),
                  (r"E\|\mathcal{N}(0,I)\|", "Length of a random path")], "Example of a real run, 45 generations"),
-        }[focus]
-        area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22, num=focus + 1)
-        _cma_extra(fig, ax0, focus, area, G)
+        }[STEP[focus]]
+        area = _card_step(ax0, BLUE, *card, eq_fs=20 if STEP[focus] in (3, 4) else 22, num=focus + 1)
+        _cma_extra(fig, ax0, STEP[focus], area, G)
     _check_margin(fig, f"cma_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"cma_wheel_{stage}.png")
     plt.close(fig)
@@ -3508,7 +3514,7 @@ def shade_wheel():
                        arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.8, mutation_scale=12))
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
-    _cycle(fig, ax0, None, GEOM_CMA_INTRO, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
+    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of successful $F$ and $CR$")
     from matplotlib.patches import FancyBboxPatch
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, 3.12), CX1 - CX0 - 2 * PAD, 1.25, boxstyle="round,pad=0,rounding_size=0.08",

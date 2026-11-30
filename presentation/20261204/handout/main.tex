@@ -133,7 +133,7 @@ $s_h$, $p_h$ & success count and probability of component $h$ (EA4eig) \\
 
 \subsection{CMA-ES}
 \textbf{CMA-ES}~\cite{hansen2001,hansen2016} は正規分布から $\lambda$ 点を生成し，良い $\mu$ 点を使って分布を更新する．
-1 世代は，点の生成，良い点の選択，平均の更新，共分散の更新，ステップ幅の更新の 5 つの手順からなる．
+1 世代は，点の生成，良い $\mu$ 点による平均の更新，共分散の更新，ステップ幅の更新の 4 つの手順からなる．
 \begin{align}
   \xx_k &= \m + \sigma\, \bm{y}_k, \quad \bm{y}_k \sim \N(\bm{0}, \bm{C}), \\
   \m &\leftarrow \textstyle\sum_{i=1}^{\mu} w_i\, \xx_{i:\lambda}, \\
