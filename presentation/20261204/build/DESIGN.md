@@ -364,3 +364,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 図: 輪の手順名（1 Sampling λ、2 Best μ、3 Mean m、4 Covariance C、5 Step size σ、SHADE の 1 F, CR from memory・5 Memory update）、6 枚目と 29 枚目の手順名、カードの見出しと小見出し、パネルの題（Better u / Worse u など）。
 - 配布資料: 章と節の見出し（CMA-ES と DE、評価の配分、実行前の固定の配分、実行中の学習による配分と成功の尺度、報酬から選択確率への変換規則、LSHADE-SPACMA の詳細、部品の寄与、生成 AI の利用）、Fig. 5 の手順名。8 ページのまま。
 - 2026-11-30 追記: 図の注記・表のセル・カードの説明文の動詞も減らした（14 枚目 Steps in the same direction、Larger σ、Growth far from the optimum、Decrease near the optimum。22 枚目の図の上の説明。24 枚目 Second rise late in the run。28 枚目の行名 State・Learned・Strengths と Spread of the points。32 枚目 Filled = improvement, size = its amount。33 枚目 Selection。34 枚目 with reset。41 枚目の題と 3 枚のカード。44 枚目の各行。45 枚目のカード。7 枚目の Problem の説明）。
+
+## 2026-11-30 カードの記号を式の箱に、図の題は中央・図ごとの説明は下に（ユーザーの指示）
+
+- 手順のカード（11〜14、18〜20、35・36、39・40 枚目）: 白い箱を式と記号の説明をまとめる大きさに（FBOX）。例の小見出しを例の図の上で中央揃えに。小さな図の名前を図の下に（_minis_in）。40 枚目の Before / After も下に。
+- 図ごとの名前を下に: 4・5 枚目の 2 枚の図、6 枚目の g と 3 つの手順（One generation は枠の中央）、7 枚目（地形の名前、棒の説明）、22 枚目の 2 つの地図、25 枚目の N、29 枚目の 4 つの手順、31 枚目の 3 つ、32 枚目の 3 つの測り方、33 枚目の 4 つ（Success rates と Hatched = bonus の注記は棒の上の Bonus と題に統合）、36 枚目の Size = improvement、37 枚目の 2 つの地形。
+- 図群の題を中央に: 32 枚目 New points of one generation、41 枚目の 2 つの題。

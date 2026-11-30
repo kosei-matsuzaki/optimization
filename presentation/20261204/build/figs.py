@@ -458,7 +458,8 @@ def biedrzycki_bars():
                 color=VERM if i == 0 else DARK, fontweight="bold")
         ax.text(-6_000, i + 0.27, ranks[i], va="center", ha="right", fontsize=18, color="#5A5A5A")
     ax.invert_yaxis(); ax.set_xlim(0, 225_000); ax.axis("off")
-    ax.text(0, -0.62, "CEC 2022 score, the higher the better", fontsize=20, color=GRAY, ha="left", va="bottom")
+    ax.text(225_000 / 2, -0.62, "CEC 2022 score, the higher the better", fontsize=20, color=GRAY, ha="center",
+            va="bottom")                                         # centred over the bars
     fig.savefig(OUT / "biedrzycki.png", bbox_inches=None, transparent=True)
     plt.close(fig)
 
@@ -733,7 +734,7 @@ def blackbox():
     mid = (steps[0] + steps[1]) / 2
     ax.text(mid[0] + 0.22, mid[1] + 0.05, r"$-\nabla f$", fontsize=30, color=PATH, ha="left",
             va="center", path_effects=halo)
-    ax.set_title("Formula known", fontsize=24, color=DARK, pad=10)
+    ax.text(0.5, -0.03, "Formula known", transform=ax.transAxes, ha="center", va="top", fontsize=24, color=DARK)
     ax = axes[1]
     BOX = "#2E3B48"
     # the same view as the left panel, so the start point sits at the same place on both
@@ -745,8 +746,8 @@ def blackbox():
         ax.text(q[0] + 0.22, q[1] + 0.2, M(f"f = {f(q):.1f}" if k == 0 else f"{f(q):.1f}"), fontsize=27 if k == 0 else 25, color="white",
                 ha="left", va="bottom", fontweight="bold")
     ax.set_xlim(view[0] - lim, view[0] + lim); ax.set_ylim(view[1] - lim, view[1] + lim); ax.set_aspect("equal"); ax.axis("off")
-    ax.set_title("Black box", fontsize=24, color=DARK, pad=10)
-    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
+    ax.text(0.5, -0.03, "Black box", transform=ax.transAxes, ha="center", va="top", fontsize=24, color=DARK)
+    fig.subplots_adjust(0.01, 0.1, 0.99, 0.99, wspace=0.12)          # captions below the panels
     fig.savefig(OUT / "blackbox.png", transparent=True)
     plt.close(fig)
 
@@ -1000,8 +1001,8 @@ def slope_fails():
         ax.plot(*path[-1], marker=(3, 0, np.degrees(np.arctan2(d[1], d[0])) - 90), ms=16, color=PATH,
                 mec="none", zorder=8)
         ax.plot(*path[0], "o", ms=15, color="white", mec=DARK, mew=3, zorder=9)
-        ax.set_title(title, fontsize=24, color=DARK, pad=10)
-    fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
+        ax.text(0.5, -0.03, title, transform=ax.transAxes, ha="center", va="top", fontsize=24, color=DARK)
+    fig.subplots_adjust(0.01, 0.1, 0.99, 0.99, wspace=0.12)          # captions below the panels
     fig.savefig(OUT / "slope_fails.png", transparent=True)
     plt.close(fig)
 
@@ -1109,7 +1110,8 @@ def spacma_fcp():
         ax.fill_between(grid, S, 1, color=BLUE, lw=0)
         for lim_ in (0.2, 0.8):                      # FCP is kept in [0.2, 0.8]
             ax.axhline(lim_, color="white", lw=1.6, ls=(0, (5, 4)), zorder=3)
-        ax.set_title(name, fontsize=21, color=DARK, pad=8)      # the size of the other panel titles
+        ax.annotate(name, (0.5, 0), xycoords="axes fraction", xytext=(0, -58), textcoords="offset points",
+                    ha="center", va="top", fontsize=21, color=DARK)    # each panel's caption under its axis label
         ax.set_xlim(0, budget); ax.set_ylim(0, 1)
         ax.set_xticks([0, 15_000, 30_000]); ax.set_xticklabels([M("0"), M("15{,}000"), M("30{,}000")])
         ax.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A")      # as on the other charts
@@ -1230,38 +1232,41 @@ def ea_cycle():
     snaps = {0: snaps[0], 1: P1, 4: snaps[4], 12: snaps[12]}
     # top: the population over generations (the main element)
     # bottom: one generation, magnified out of the first arrow
-    FW, FH = 12.0, 5.55
+    # each panel's caption below it; the box's title centred over its three panels
+    S = 1.6
+    bh = 0.3 + 0.32 + S + 0.12 + 0.36 + 0.12          # caption row, panels, title row
+    P, G = 1.95, 0.95
+    by = 0.05; yt = by + bh + 0.5
+    FW, FH = 12.0, yt + P + 0.06
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    P, G, yt = 1.95, 0.95, 3.15
     xs = [(FW - 4 * P - 3 * G) / 2 + k * (P + G) for k in range(4)]
     for k, (g, X) in enumerate(snaps.items()):
         a = fig.add_axes([xs[k] / FW, yt / FH, P / FW, P / FH])
         landscape(a, f, lim, n_levels=9, log=False)
         points(a, X, PT, s=45, z=8)
-        a.set_title(M(f"g = {g}"), fontsize=21, color=DARK, pad=5)
+        ax0.text(xs[k] + P / 2, yt - 0.06, M(f"g = {g}"), ha="center", va="top", fontsize=21, color=DARK)
         if k < 3:
             hot = k == 0
             ax0.add_patch(FAP((xs[k] + P + 0.08, yt + P / 2), (xs[k + 1] - 0.08, yt + P / 2), arrowstyle="-|>",
                               mutation_scale=26 if hot else 22, color=DARK, lw=3.4 if hot else 2.4))
-    # magnified box for the first arrow: as wide as the row above, short
-    S = 1.75
+    # magnified box for the first arrow: as wide as the row above
     bx, bw = xs[0], xs[3] + P - xs[0]
-    bh = S + 0.25 + 0.38 + 0.22; by = yt - 0.45 - bh
     ax0.add_patch(FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=PANEL,
                                  ec=GRAY, lw=1.2, zorder=0))
-    ax0.text(bx + 0.3, by + bh / 2, "One\ngeneration", ha="left", va="center", fontsize=20, color=DARK,
-             fontweight="bold", linespacing=1.15)
+    ax0.text(bx + bw / 2, by + bh - 0.12, "One generation", ha="center", va="top", fontsize=20, color=DARK,
+             fontweight="bold")
     for xa, xe in ((xs[0] + P + 0.12, xs[0] + P - 0.3), (xs[1] - 0.12, xs[1] + 0.3)):   # zoom out of the arrow
-        ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, yt - 0.05, by + bh], color=GRAY, lw=1.3, ls=(0, (4, 3)),
+        ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, by + bh + 0.08, by + bh], color=GRAY, lw=1.3, ls=(0, (4, 3)),
                  zorder=0)
-    left = bx + 2.2; Gs = (bx + bw - 0.3 - left - 3 * S) / 2
+    Gs = 1.2; left = bx + bw / 2 - (3 * S + 2 * Gs) / 2
+    py = by + 0.3 + 0.32
     titles = ["1  Better half", "2  New points nearby", "3  Best 10 of all"]
     for k in range(3):
         x = left + k * (S + Gs)
-        a = fig.add_axes([x / FW, (by + 0.25) / FH, S / FW, S / FH])
+        a = fig.add_axes([x / FW, py / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=9, log=False, star=False)
-        a.set_title(titles[k], fontsize=18, color=DARK, pad=3)
+        ax0.text(x + S / 2, py - 0.06, titles[k], ha="center", va="top", fontsize=18, color=DARK)
         if k == 0:
             points(a, par, PT, s=40, z=8)
             a.scatter(*rest.T, s=24, color="white", alpha=0.5, lw=0, zorder=6)   # dropped, as in step 3
@@ -1275,7 +1280,7 @@ def ea_cycle():
             a.scatter(*lost.T, s=24, color="white", alpha=0.5, lw=0, zorder=6)
             points(a, P1, PT, s=40, z=8)
         if k < 2:
-            ax0.add_patch(FAP((x + S + 0.15, by + 0.25 + S / 2), (x + S + Gs - 0.15, by + 0.25 + S / 2),
+            ax0.add_patch(FAP((x + S + 0.15, py + S / 2), (x + S + Gs - 0.15, py + S / 2),
                               arrowstyle="-|>", mutation_scale=18, color=DARK, lw=2.2))
     fig.savefig(OUT / "ea_cycle.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -1722,10 +1727,11 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
     from matplotlib.patches import FancyBboxPatch
     f, P, who, U, win, gain = _one_split_generation(ops, shares, seed)
     new_sh = np.clip(gain / gain.sum(), 0.1, 0.9); new_sh /= new_sh.sum()
-    FW, FH = 12.0, 5.4
+    P_, G, y0 = 2.35, 0.62, 0.55                 # captions below the panels, so the state box sits closer
+    bx0, bw, bh = 2.6, 6.8, 1.1; by = y0 + P_ + 0.62
+    FW, FH = 12.0, by + bh + 0.05
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    bx0, bw, by, bh = 2.6, 6.8, 4.15, 1.1
     ax.add_patch(FancyBboxPatch((bx0, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=PANEL,
                                 ec=PANEL_EDGE, lw=1.2, zorder=1))
     ax.text(bx0 + 0.25, by + bh / 2, state, ha="left", va="center", fontsize=22, color=DARK, fontweight="bold")
@@ -1736,13 +1742,13 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
             ax.text(x + W * sh / 2, by + 0.55, lab, ha="center", va="center", fontsize=18, color="white",
                     fontweight="bold", zorder=4)
         x += W * sh
-    P_, G, y0 = 2.35, 0.62, 0.55
     x0 = (FW - 4 * P_ - 3 * G) / 2
     titles = ["1  Operator assignment", "2  New points", "3  Replacement", f"4  Reward {credit_sym}"]
     xs = []
     for k in range(4):
         px = x0 + k * (P_ + G); xs.append(px)
-        a = fig.add_axes([px / FW, y0 / FH, P_ / FW, P_ / FH])
+        nb = 0.4 if k == 3 else 0.0                  # the bars leave room for their names inside the panel height
+        a = fig.add_axes([px / FW, (y0 + nb) / FH, P_ / FW, (P_ - nb) / FH])
         if k < 3:
             landscape(a, f, 4.0, n_levels=10, log=False)
         cols = np.array(colors)[who]
@@ -1762,17 +1768,17 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
             a.set_yticks([]); clean(a); a.spines["left"].set_visible(False)
             a.tick_params(length=0)                  # names only, no tick marks above them
             a.set_facecolor("none")
-        ax.text(px + P_ / 2, y0 + P_ + 0.12, titles[k], ha="center", va="bottom", fontsize=21, color=DARK)
+        ax.text(px + P_ / 2, y0 - 0.06, titles[k], ha="center", va="top", fontsize=20, color=DARK)   # caption below
         if k < 3:
             ax.add_patch(FancyArrowPatch((px + P_ + 0.06, y0 + P_ / 2), (px + P_ + G - 0.06, y0 + P_ / 2),
                                          arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
     kw = dict(arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6)
     xa, xb = xs[0] + P_ / 2, xs[3] + P_ / 2
-    ax.plot([bx0, xa, xa], [by + bh / 2] * 2 + [y0 + P_ + 0.62], color=DARK, lw=2.6)
-    ax.add_patch(FancyArrowPatch((xa, y0 + P_ + 0.62), (xa, y0 + P_ + 0.5), **kw))
-    ax.plot([xb, xb], [y0 + P_ + 0.55, by + bh / 2], color=DARK, lw=2.6)
+    ax.plot([bx0, xa, xa], [by + bh / 2] * 2 + [y0 + P_ + 0.3], color=DARK, lw=2.6)
+    ax.add_patch(FancyArrowPatch((xa, y0 + P_ + 0.3), (xa, y0 + P_ + 0.08), **kw))
+    ax.plot([xb, xb], [y0 + P_ + 0.08, by + bh / 2], color=DARK, lw=2.6)
     ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **kw))
-    ax.text(xb - 0.15, by - 0.3, credit.replace("\n", " "), ha="right", va="center", fontsize=19, color=GRAY)
+    ax.text(xb - 0.15, (by + y0 + P_) / 2 + 0.05, credit.replace("\n", " "), ha="right", va="center", fontsize=19, color=GRAY)
     fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -1809,10 +1815,10 @@ def lpsr_strip():
         frames.append((P.copy(), nfe))
     nfes = np.array([n for _, n in frames])
     picks = [frames[int(np.searchsorted(nfes, t))] for t in (0, 0.45 * budget, 0.9 * budget)]
-    FW, FH = 11.0, 5.2
+    FW, FH = 11.0, 4.86
     fig = plt.figure(figsize=(FW, FH))
     P_, G = 2.55, 0.8
-    x0 = (FW - 3 * P_ - 2 * G) / 2 + 0.25; y0 = 2.25
+    x0 = (FW - 3 * P_ - 2 * G) / 2 + 0.25; y0 = 2.27
     chart = fig.add_axes([x0 / FW, 0.55 / FH, (3 * P_ + 2 * G) / FW, 1.0 / FH])
     steps_x = [0] + [n_ for _, n_ in frames]           # the size the run actually had, so the snapshots sit on it
     steps_y = [n0] + [len(X) for X, _ in frames]
@@ -1829,7 +1835,8 @@ def lpsr_strip():
         a = fig.add_axes([px / FW, y0 / FH, P_ / FW, P_ / FH])
         landscape(a, f, 5.3, n_levels=7, log=False)          # a little wider than the bounds: no point on the edge
         points(a, X, VERM, s=40 if len(X) > 20 else 90, z=9)
-        a.set_title(M(f"N = {len(X)}"), fontsize=22, color=DARK, pad=6)
+        fig.text((px + P_ / 2) / FW, (y0 - 0.06) / FH, M(f"N = {len(X)}"), ha="center", va="top", fontsize=22,
+                 color=DARK)                     # each snapshot's caption below it
         nn = len(X)
         if np.ptp(X, axis=0).max() < 0.3:          # the points sit on top of each other, so say how many
             c_ = X.mean(0)
@@ -1837,7 +1844,7 @@ def lpsr_strip():
                        fontsize=19, color=DARK, ha="center", va="bottom", path_effects=_halo(), zorder=12,
                        arrowprops=dict(arrowstyle="-", color=DARK, lw=1.5, shrinkA=2, shrinkB=0))
         chart.plot(n_, nn, "o", ms=12, color=VERM, mec="white", mew=2, zorder=5)
-        fig.add_artist(ConnectionPatch(xyA=(n_, nn), coordsA=chart.transData, xyB=((px + P_ / 2) / FW, y0 / FH),
+        fig.add_artist(ConnectionPatch(xyA=(n_, nn), coordsA=chart.transData, xyB=((px + P_ / 2) / FW, (y0 - 0.44) / FH),
                                        coordsB=fig.transFigure, color=GRAY, lw=1.5, ls=(0, (4, 3)),
                                        shrinkA=7, shrinkB=0))      # from the panel's bottom centre to the dot
     fig.savefig(OUT / "lpsr_strip.png", transparent=True, bbox_inches=None)
@@ -1945,8 +1952,8 @@ def p7_body():
     rng = np.random.default_rng(3)
     val, R = rotated_valley(theta=35, cond=40)
     INKC, MID = "#2F3A45", "#7F8E9C"
-    FW, FH = 12.0, 3.65
-    P, G, y0 = 2.35, 0.55, 0.45
+    FW, FH = 12.0, 3.5
+    P, G, y0 = 2.35, 0.55, 1.1                     # captions and the key below the panels
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     xs = [0.0, P + G]
@@ -1961,11 +1968,11 @@ def p7_body():
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
     for k, (title, need, c) in enumerate([("Many local\nminima", "Spread widely", INKC),
                                           ("Elongated in a\ndiagonal direction", "Step diagonally", MID)]):
-        ax0.text(xs[k] + P / 2, y0 + P + 0.12, title, ha="center", va="bottom", fontsize=20, color=DARK,
+        ax0.text(xs[k] + P / 2, y0 - 0.06, title, ha="center", va="top", fontsize=20, color=DARK,
                  linespacing=1.1)
-        t = ax0.text(xs[k] + P / 2 + 0.16, y0 - 0.26, need, ha="center", va="center", fontsize=18, color=DARK)
+        t = ax0.text(xs[k] + P / 2 + 0.16, 0.14, need, ha="center", va="center", fontsize=18, color=DARK)
         bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
-        ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, y0 - 0.37), 0.22, 0.22, color=c, lw=0))
+        ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, 0.03), 0.22, 0.22, color=c, lw=0))
     # arrow
     xa = 2 * P + G + 0.6
     ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 0.95, y0 + P / 2), arrowstyle="-|>", mutation_scale=26,
@@ -1974,8 +1981,8 @@ def p7_body():
     xb = APPROACH_X - 0.2                          # the bars start under the Approach header
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
     bw, gap = 1.1, (FW - APPROACH_X - 3 * 1.1) / 2
-    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 + P + 0.12, "Evaluations per search on\nthe elongated landscape", ha="center", va="bottom",
-             fontsize=20, color=DARK, linespacing=1.1)
+    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 - 0.42, "Evaluations per search on\nthe elongated landscape",
+             ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)        # under the Start / Middle / End labels
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
         x = xb + 0.2 + k * (bw + gap)
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
@@ -2624,7 +2631,7 @@ def de_tuning():
         E = np.array([[np.median([algos.de(f, D, B, s, F=F, CR=CR) for s in seeds]) for CR in CRs] for F in Fs])
         out[name] = E.tolist()
         L = np.log10(np.maximum(E, 1e-12))
-        a = fig.add_axes([(x0 + j * (3 * C + Gx)) / FW, 0.72 / FH, 3 * C / FW, 3 * C / FH])
+        a = fig.add_axes([(x0 + j * (3 * C + Gx)) / FW, 1.12 / FH, 3 * C / FW, 3 * C / FH])
         a.imshow(L[::-1], cmap=LAND, vmin=-12, vmax=3, extent=(0, 3, 0, 3), aspect="equal")   # low error = dark
         bi = np.unravel_index(np.argmin(E), E.shape)
         for (i, k), v in np.ndenumerate(E):
@@ -2642,9 +2649,10 @@ def de_tuning():
             sp.set_visible(False)
         a.set_xlabel(M("CR"), fontsize=22, labelpad=4)
         a.set_ylabel(M("F"), fontsize=22, rotation=0, labelpad=26, va="center")
-        a.set_title(name, fontsize=21, color=DARK, pad=10)
+        a.text(0.5, -0.62 / (3 * C), name, transform=a.transAxes, ha="center", va="top", fontsize=21,
+               color=DARK)                       # each map's caption under its CR axis
     # what the numbers are, read before the maps (a figure title, not a caption under the figure)
-    fig.text(0.5, 1.0, "Error after 20,000 evaluations, darker for lower, a frame on the best", ha="center",
+    fig.text((FW / 2 + 0.35) / FW, 1.0, "Error after 20,000 evaluations, darker for lower, a frame on the best", ha="center",
              va="top", fontsize=18, color=GRAY)
     fig.savefig(OUT / "de_tuning.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2811,13 +2819,13 @@ OPS3 = [("DE 1", "#EDB48A"), ("DE 2", VERM), ("ES", BLUE)]
 def fixed_shares(named=False):
     """Three ways to fix the split before the run, as the share of new points over the run (schematic).
     named: the method's name above each panel, for the handout (the slide sets the names as text)."""
-    FW, FH, P, Gp, H = 12.0, (4.35 if named else 3.9), 3.2, 0.8, 2.45
+    FW, FH, P, Gp, H = 12.0, (4.0 if named else 3.55), 3.2, 0.8, 2.45
     fig = plt.figure(figsize=(FW, FH))
     x0 = 0.6
     e = np.linspace(0, 1, 200)
     titles = ["Separate populations and budgets", "Every operator on each point", "Stages in a fixed order"]
     for k in range(3):
-        a = fig.add_axes([(x0 + k * (P + Gp)) / FW, 0.62 / FH, P / FW, H / FH])
+        a = fig.add_axes([(x0 + k * (P + Gp)) / FW, 0.98 / FH, P / FW, H / FH])
         if k == 0:                               # PAP: each algorithm runs its own population on its own budget
             shares = [0.4, 0.35, 0.25]; gap = 0.045
             lows = np.cumsum([0] + shares[:-1])
@@ -2849,10 +2857,11 @@ def fixed_shares(named=False):
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
         a.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=4)
-        a.set_title(titles[k], fontsize=19, color=DARK, pad=8)
+        a.text(0.5, -0.4 / H, titles[k], transform=a.transAxes, ha="center", va="top", fontsize=19,
+               color=DARK)                       # each panel's caption under its axis label
         if named:
-            a.text(0.5, 1.0, ["PAP", "CoDE", "HSES"][k], transform=a.transAxes, ha="center", va="bottom",
-                   fontsize=21, color=DARK, fontweight="bold").set_y(1.17)
+            a.text(0.5, 1.0 + 0.1 / H, ["PAP", "CoDE", "HSES"][k], transform=a.transAxes, ha="center", va="bottom",
+                   fontsize=21, color=DARK, fontweight="bold")
         if k == 0:
             a.set_ylabel("Share of\nnew points", fontsize=18, color="#4A4A4A", labelpad=2)
     fig.savefig(OUT / ("fixed_shares_named.png" if named else "fixed_shares.png"), transparent=True, bbox_inches=None)
@@ -2867,7 +2876,7 @@ def reward_kinds():
     FW, FH = 12.0, 4.0
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    ax.text(0.15, 3.47, "New points of one generation", ha="left", va="center", fontsize=19, color=DARK)
+    ax.text(2.25, 3.55, "New points of one generation", ha="center", va="center", fontsize=19, color=DARK)   # over the rows
     for r_, (nm, col) in enumerate(OPS3):
         y = 3.05 - r_ * 0.78
         ax.text(0.15, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
@@ -2880,13 +2889,13 @@ def reward_kinds():
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
             x += rad + 0.14
-    ax.text(0.15, 0.6, "Filled = improvement, size = its amount", ha="left", va="center", fontsize=18, color="#4A4A4A")
+    ax.text(2.25, 0.85, "Filled = improvement, size = its amount", ha="center", va="center", fontsize=18, color="#4A4A4A")
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
             ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
     for k, (name, fn, fmt) in enumerate(defs):
         q = [fn(trials[nm]) for nm, _ in OPS3]
-        a = fig.add_axes([(5.25 + k * 2.3) / FW, 0.75 / FH, 1.95 / FW, 2.5 / FH])   # room for 18 pt names
+        a = fig.add_axes([(5.25 + k * 2.3) / FW, 1.15 / FH, 1.95 / FW, 2.25 / FH])   # names, then the caption below
         a.bar(range(3), q, color=[c for _, c in OPS3], width=0.7)
         for i, v in enumerate(q):
             a.text(i, v + max(q) * 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
@@ -2899,8 +2908,8 @@ def reward_kinds():
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
         a.tick_params(length=0)
-        a.set_title(name, fontsize=19, color=DARK, pad=8)
-    fig.add_artist(FancyArrowPatch((4.85 / FW, 2.1 / FH), (5.25 / FW, 2.1 / FH), transform=fig.transFigure,
+        fig.text((5.25 + k * 2.3 + 1.95 / 2) / FW, 0.72 / FH, name, ha="center", va="top", fontsize=19, color=DARK)
+    fig.add_artist(FancyArrowPatch((4.85 / FW, 2.27 / FH), (5.25 / FW, 2.27 / FH), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.4))
     fig.savefig(OUT / "reward_kinds.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -2914,17 +2923,18 @@ def rule_kinds(bars_only=False):
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
     n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
-    FW, FH = 12.0, (2.65 if bars_only else 5.0)
+    FW, FH = 12.0, (2.95 if bars_only else 5.05)
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    yb = 0.35 if bars_only else 2.6                   # bottom of the charts
-    specs = [("Reward " + r"$q_k$", q, None, None, 0.2, 2.1),          # wide enough for its labels
+    yb = 0.75 if bars_only else 2.98                  # bottom of the charts; names and captions go below
+    specs = [("Success rate " + r"$q_k$", q, None, None, 0.2, 2.1),          # wide enough for its labels
              ("Probability matching", pm, r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}",
               "Proportional to reward", 3.0, 2.45),
              ("Adaptive pursuit", ap, r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
               "Most to the current best", 6.05, 2.45),
              ("UCB bandit", None, r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
               "Bonus if rarely used", 9.1, 2.45)]
+    cap = {}
     for t, d, eq, what, x, w in specs:
         a = fig.add_axes([x / FW, yb / FH, w / FW, 1.75 / FH])
         if d is not None:
@@ -2932,13 +2942,11 @@ def rule_kinds(bars_only=False):
             for i, v in enumerate(d):
                 a.text(i, v + 0.02, M(f"{v:.2f}"), ha="center", va="bottom", fontsize=18, color=DARK)
             a.set_ylim(0, 1.0)
-            if t.startswith("Reward"):           # the same numbers as the success rates of the previous slide
-                a.text(-0.35, 1.12 / 1.2, "Success rates", ha="left", va="center", fontsize=18, color=GRAY)
         else:
             a.bar(range(3), q, color=cols, width=0.65)
             a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.65, lw=1.5)
             best = int(np.argmax(q + bonus))
-            a.text(-0.35, 1.12, "Hatched = bonus", ha="left", va="center", fontsize=18, color=GRAY)
+            a.text(0, q[0] + bonus[0] + 0.02, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)   # the hatched part
             a.text(best, q[best] + bonus[best] + 0.02, "Selection", ha="center", va="bottom", fontsize=18, color=DARK,
                    fontweight="bold")
             a.set_ylim(0, 1.2)
@@ -2950,14 +2958,14 @@ def rule_kinds(bars_only=False):
         a.set_yticks([]); a.tick_params(length=0)
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
-        a.set_title(t, fontsize=19, color=DARK, pad=8)
+        a.text(0.5, -0.4 / 1.75, cap.get(t, t), transform=a.transAxes, ha="center", va="top", fontsize=19, color=DARK)
         if eq and not bars_only:                 # one row per rule under the charts: name, formula, what it does
-            ry = 1.88 - 0.7 * (specs.index((t, d, eq, what, x, w)) - 1)
+            ry = 1.78 - 0.68 * (specs.index((t, d, eq, what, x, w)) - 1)
             ax0.text(0.2, ry, t, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
             ax0.text(3.05, ry, f"${eq}$", ha="left", va="center", fontsize=21, color=DARK)
             ax0.text(8.3, ry, what, ha="left", va="center", fontsize=18, color="#4A4A4A")
     if not bars_only:
-        ax0.plot([0.15, 11.85], [2.24, 2.24], color=LIGHT, lw=1)          # clear of the names above
+        ax0.plot([0.15, 11.85], [2.18, 2.18], color=LIGHT, lw=1)          # clear of the captions above
     ax0.add_artist(FancyArrowPatch((2.4, yb + 0.75), (2.9, yb + 0.75), arrowstyle="-|>", mutation_scale=22,
                                    color=DARK, lw=2.4))
     _check_margin(fig, "rule_kinds", right=12.0, left=0.0)
@@ -3122,12 +3130,13 @@ def _card(ax0, color, heading):
     ax0.text(CX0 + PAD, y1 - 0.36, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
 
-def _formula_box(ax0, eq, y0=3.36, h=0.86, fs=22):
+def _formula_box(ax0, eq, y0=3.36, h=0.86, fs=22, box=True):
     """The step's formula on a white strip. eq may be a list (one line each); a line starting with "~" is
-    set as plain text (which may hold $...$ pieces)."""
+    set as plain text (which may hold $...$ pieces). box=False sets the formula only (in a box drawn by the caller)."""
     from matplotlib.patches import FancyBboxPatch
-    ax0.add_patch(FancyBboxPatch((CX0 + PAD, y0), CX1 - CX0 - 2 * PAD, h, boxstyle="round,pad=0,rounding_size=0.08",
-                                 fc="white", ec="none", zorder=1))
+    if box:
+        ax0.add_patch(FancyBboxPatch((CX0 + PAD, y0), CX1 - CX0 - 2 * PAD, h, boxstyle="round,pad=0,rounding_size=0.08",
+                                     fc="white", ec="none", zorder=1))
     lines = eq if isinstance(eq, list) else [eq]
     r = ax0.figure.canvas.get_renderer(); inv = ax0.transData.inverted()
     for i, e in enumerate(lines):
@@ -3146,32 +3155,41 @@ def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
     for i, (sym, txt) in enumerate(rows):
         yy = y - i * dy
         ax0.text(x, yy, sym[1:] if sym.startswith("~") else f"${sym}$", ha="left", va="center",
-                 fontsize=fs if not sym.startswith("~") else 18, color=DARK)
-        ax0.text(x + col, yy, txt, ha="left", va="center", fontsize=18, color="#4A4A4A")
+                 fontsize=fs if not sym.startswith("~") else 18, color=DARK, zorder=2)
+        ax0.text(x + col, yy, txt, ha="left", va="center", fontsize=18, color="#4A4A4A", zorder=2)
         if rule_to and i < len(rows) - 1:
             ax0.plot([x - 0.05, rule_to], [yy - dy / 2] * 2, color=PANEL_EDGE, lw=1.0, zorder=1)
 
 
+FBOX = (2.56, 4.22)          # the white box of a step card: the formula, and under it what its symbols mean
+EX_TOP = 2.10                # top of the example area under the box and its title
+
+
 def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22):
-    """The card of a step page: heading, formula, up to three symbols, a rule, and a captioned example below.
-    Every part keeps its place on every page. Returns the area (x0, y0, x1, y1) for the example."""
+    """The card of a step page: heading; one white box with the formula and, under it, what its symbols mean;
+    then the example with its title centred over it. Every part keeps its place on every page.
+    Returns the area (x0, y0, x1, y1) for the example."""
+    from matplotlib.patches import FancyBboxPatch
     _card(ax0, color, heading)
-    _formula_box(ax0, eq, fs=eq_fs)
+    ax0.add_patch(FancyBboxPatch((CX0 + PAD, FBOX[0]), CX1 - CX0 - 2 * PAD, FBOX[1] - FBOX[0],
+                                 boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
+    _formula_box(ax0, eq, fs=eq_fs, box=False)
     assert len(rows) <= 2, "two symbols at most: the rest goes to the notes"
-    _sym_rows(ax0, rows, CX0 + PAD, 3.13, 1.5, dy=0.33)
-    ax0.text(CX0 + PAD, 2.33, sub, ha="left", va="center", fontsize=18, color=GRAY)
-    return (CARD_IN[0], 0.04 + PAD, CARD_IN[1], 2.06)
+    _sym_rows(ax0, rows, CX0 + PAD + 0.25, 3.13, 1.55, dy=0.32)
+    ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, 2.31, sub, ha="center", va="center", fontsize=18, color=GRAY)
+    return (CARD_IN[0], 0.04 + PAD, CARD_IN[1], EX_TOP)
 
 
 def _minis_in(fig, area, n, titles, gap=0.4):
-    """n square panels centred in the area, titles above."""
+    """n square panels centred in the area, each with its caption below."""
     x0, y0, x1, y1 = area
-    P = min(y1 - y0 - 0.32, (x1 - x0 - (n - 1) * gap) / n)
+    cap = 0.32                                   # room under the panels for their captions
+    P = min(y1 - y0 - cap, (x1 - x0 - (n - 1) * gap) / n)
     xs = (x0 + x1) / 2 - (n * P + (n - 1) * gap) / 2
     axes = []
     for k in range(n):
-        a = fig.add_axes([(xs + k * (P + gap)) / WFW, y0 / WFH, P / WFW, P / WFH])
-        a.set_title(titles[k], fontsize=18, color=DARK, pad=4)
+        a = fig.add_axes([(xs + k * (P + gap)) / WFW, (y0 + cap) / WFH, P / WFW, P / WFH])
+        a.text(0.5, -0.04 / P, titles[k], transform=a.transAxes, ha="center", va="top", fontsize=18, color=DARK)
         axes.append(a)
     return axes
 
@@ -3218,21 +3236,21 @@ def cma_wheel(stage):
         card = {
             0: ("Sampling from the distribution",
                 r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)",
-                [(r"y_k", r"Random step, shaped by $C$")],
+                [(r"y_k", r"Random step, shape $C$")],
                 r"Roles of $\sigma$ and $C$"),
             2: (r"Mean $m$, toward the best points",
                 r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
-                [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger when better")],
+                [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger if better")],
                 r"Weights $w_i$ of the $\mu = 6$ best points"),
             3: (r"Covariance $C$, along good steps",
                 r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
-                [(r"y_{i:\lambda}", r"Step to $i$-th best, divided by $\sigma$"), (r"c_\mu", "Learning rate")],
+                [(r"y_{i:\lambda}", r"Step to $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
                 "A real run, zoomed to the distribution"),
             4: (r"Step size $\sigma$, from the path of the mean",
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
-                [(r"p_\sigma", r"Recent steps of $m$, summed"),
-                 (r"E\|\mathcal{N}(0,I)\|", "Expected length if random")], "A real run, 45 generations"),
+                [(r"p_\sigma", "Path of the mean"),
+                 (r"E\|\mathcal{N}(0,I)\|", "Its length if random")], "A real run, 45 generations"),
         }[focus]
         area = _card_step(ax0, BLUE, *card, eq_fs=20 if focus in (3, 4) else 22)
         _cma_extra(fig, ax0, focus, area, G)
@@ -3325,11 +3343,11 @@ def de_wheel(stage):
         card = {
             0: ("A scaled difference of two points",
                 r"v = x_{r1} + F\,(x_{r2} - x_{r3})",
-                [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Three other points at random"), ("F", "Scale factor, such as 0.8")],
+                [(r"~$x_{r1},\ x_{r2},\ x_{r3}$", "Random other points"), ("F", "Scale factor, 0.8 here")],
                 "Step size and spread of the points"),
             1: (r"Coordinates from $v$ or $x_i$",
                 r"u_j = v_j\ \ \mathrm{if}\ r_j < CR,\ \ \mathrm{else}\ x_{i,j}",
-                [(r"r_j", r"Random number in $[0,\,1]$"), (r"CR", "Crossover rate, such as 0.9")],
+                [(r"r_j", r"Random number in $[0,\,1]$"), (r"CR", "Crossover rate")],
                 r"Six coordinates with $CR = 0.6$"),
             2: (r"The better of $u$ and $x_i$",
                 r"x_i \leftarrow u\ \ \mathrm{if}\ \ f(u) \leq f(x_i)",
@@ -3619,8 +3637,8 @@ def spacma_page(stage):
                  linespacing=1.05)
         area = _card_step(ax0, HYB, "One population, two methods",
                           r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
-                          [(r"\mathrm{FCP}", "Share of points for L-SHADE"),
-                           (r"m,\ C", "From the best of all points")],
+                          [(r"\mathrm{FCP}", "L-SHADE’s share of points"),
+                           (r"m,\ C", "From the best points")],
                           "New points of each method", eq_fs=18)
         axes = _minis_in(fig, area, 2, ["From L-SHADE", "From CMA-ES"], gap=0.8)
         for a, de in zip(axes, (True, False)):
@@ -3636,7 +3654,7 @@ def spacma_page(stage):
         gain = []
         for p, de in new:                            # gain over the parent's value, illustrative
             gain.append(max(0.0, np.median(fit) - f(p)))
-        P = 3.55; ym = 0.55                           # room above for the title and what the size means
+        P = 3.7; ym = 0.45                            # room above for the title and what the size means
         a = fig.add_axes([0.75 / WFW, ym / WFH, P / WFW, P / WFH])
         landscape(a, f, 4.0, n_levels=10, log=False)   # only the new points that improved, nothing unlabelled
         order = np.argsort(gain)[::-1]                # large squares first, so the small ones stay visible on top
@@ -3647,7 +3665,7 @@ def spacma_page(stage):
                        mew=1.8, zorder=8 + 0.01 * z_)
         ax0.text(0.75 + P / 2, WFH - 0.04, "Improved new points", ha="center", va="top", fontsize=19,
                  color=DARK)
-        ax0.text(0.75 + P / 2, WFH - 0.42, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)
+        ax0.text(0.75 + P / 2, ym - 0.06, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)   # below
         ax0.add_patch(FancyArrowPatch((4.65, ym + P / 2), (5.25, ym + P / 2), arrowstyle="-|>", mutation_scale=20,
                                       color=DARK, lw=2.2))
         b = fig.add_axes([5.45 / WFW, ym / WFH, 1.45 / WFW, (P - 0.3) / WFH])
@@ -3705,7 +3723,7 @@ def ea4_page(stage):
         ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ of the next generation", ha="center", va="top", fontsize=19, color=DARK)
         area = _card_step(ax0, HYB, "Four components in turn",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
-                          [(r"s_h", "Successes so far, starting at 2"), (r"p_h", r"Chance of component $h$")],
+                          [(r"s_h", "Successes, starting at 2"), (r"p_h", r"Chance of component $h$")],
                           "IDEbd chosen, 4 successes")
         a = fig.add_axes([(area[0] + 0.15) / WFW, (area[1] + 0.35) / WFH, (area[2] - area[0] - 0.3) / WFW,
                           (area[3] - area[1] - 0.45) / WFH])
@@ -3752,22 +3770,22 @@ def ea4_page(stage):
                 k_.set_x(k_.get_position()[0] + dx)
         area = _card_step(ax0, HYB, "Reset of every count below 1/20",
                           r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
-                          [(r"\min_h\, p_h", "The lowest chance of the four")],
+                          [(r"\min_h\, p_h", "Lowest of the four")],
                           "Before and after a reset")
         x0, y0, x1, y1 = area
         w = (x1 - x0 - 0.6) / 2
         for k, (title, c) in enumerate([("Before", np.array([3, 30, 1, 14], float)), ("After", np.full(4, 2.0))]):
-            b = fig.add_axes([(x0 + 0.1 + k * (w + 0.4)) / WFW, (y0 + 0.05) / WFH, w / WFW, (y1 - y0 - 0.4) / WFH])
+            b = fig.add_axes([(x0 + 0.1 + k * (w + 0.4)) / WFW, (y0 + 0.34) / WFH, w / WFW, (y1 - y0 - 0.44) / WFH])
             b.bar(range(4), c / c.sum(), color=[e[1] for e in EA4], width=0.62)
             b.axhline(1 / 20, color=DARK, lw=1.4, ls=(0, (3, 3)))
             b.set_ylim(0, 0.7); b.set_xlim(-1.45, 3.6); b.set_xticks([]); b.set_yticks([])   # room for the 1/20 label
             for sp in ("top", "right", "left"):
                 b.spines[sp].set_visible(False)
-            b.set_title(title, fontsize=18, color=DARK, pad=4)
+            b.text(0.5, -0.06, title, transform=b.transAxes, ha="center", va="top", fontsize=18, color=DARK)   # caption below
             if k == 0:
                 b.text(2, 1 / 20 + 0.03, "Too\nrare", ha="center", va="bottom", fontsize=18, color=BLUE, linespacing=1.0)
                 b.text(-1.4, 1 / 20 + 0.02, M("1/20"), ha="left", va="bottom", fontsize=18, color=DARK)   # the dashed line, clear of the bars
-        ax0.add_patch(FancyArrowPatch((x0 + 0.1 + w + 0.05, y0 + 0.4), (x0 + 0.1 + w + 0.36, y0 + 0.4),
+        ax0.add_patch(FancyArrowPatch((x0 + 0.1 + w + 0.05, y0 + 0.62), (x0 + 0.1 + w + 0.36, y0 + 0.62),
                                       arrowstyle="-|>", mutation_scale=20, color=DARK, lw=2.2))
     _save_page(fig, f"ea4_page_{stage}")
 

@@ -700,7 +700,7 @@ def s_biedrzycki():
     picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
     x = I(8.3); w = SW - MX - x; h, gp = I(0.92), I(0.2)   # title and cards span the chart, its title to the last rank
     text(s, x, BODY_T - I(0.17), w, I(0.4), "Other findings of the study", size=20, color=MUTED,
-         anchor=MSO_ANCHOR.MIDDLE)
+         anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)      # a group title, centred over its cards
     for k, (t_, col) in enumerate([("EA4eig 2nd after a bug fix", INK), ("IDEbd alone 1st after its fix", INK),
                                     ("Key settings without tuning", INK)]):
         y = BODY_T + I(0.45) + k * (h + gp)
