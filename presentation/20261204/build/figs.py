@@ -3116,9 +3116,10 @@ def _cycle(fig, ax0, focus, geom, names, color, draw, label, marked=()):
         szs = [sizes[0] if k == focus else sizes[1] for k in range(n)]
     pos = [(cx + Rx * np.cos(np.radians(p)), cy + Ry * np.sin(np.radians(p)), s_) for p, s_ in zip(phis, szs)]
     boxes = _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked)
-    t = ax0.text(*lxy, label, ha="center", va="center", fontsize=18, color=GRAY, linespacing=1.15)
-    bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
-    boxes.append((bb.x0, bb.y0, bb.x1, bb.y1))
+    # nothing inside the ring. On the overview page only, what the ring repeats is said once, under it
+    if focus is None and label:
+        low = min(b_[1] for b_ in boxes)
+        ax0.text(cx, low - 0.1, label, ha="center", va="top", fontsize=18, color=GRAY)
     pad = 0.1
     for k in range(n):
         a, b = phis[k], phis[(k + 1) % n]
@@ -3260,13 +3261,14 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 
 
 # (cx, cy, Rx, Ry, angles, sizes, label position): rings close to a circle (Rx / Ry about 1.15 to 1.2)
-GEOM_FIVE = (3.6, 2.45, 2.05, 1.72, [90, 18, -54, -126, 162], 1.15, (3.6, 2.35))       # SHADE's five steps
-# four steps. The radii and angles are searched so the four gaps on the ring (ARCS) are about equal, and each
-# ring is centred between the slide's left margin and the card
-GEOM_CMA_INTRO = (3.9, 2.5, 1.8, 2.05, [135, 45, -45, -135], 1.2, (3.9, 2.5))
-GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), (3.15, 2.45))
-GEOM_DE_INTRO = (3.6, 2.3, 1.95, 1.65, [90, -30, -150], 1.6, (3.6, 1.95))
-GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), (3.0, 2.5))
+# (cx, cy, Rx, Ry, angles, sizes, unused): radii and angles searched so the gaps on each ring (ARCS) are about
+# equal, the rings close to a circle (Rx / Ry <= 1.25), and each ring centred between the slide's left margin
+# and the card. Nothing is written inside a ring; the overview pages say what it repeats under it.
+GEOM_FIVE = (3.85, 2.62, 1.95, 1.6, [90, 18, -61, -119, 162], 0.9, None)                 # SHADE's five steps
+GEOM_CMA_INTRO = (3.85, 2.65, 1.8, 1.9, [135, 45, -45, -135], 1.1, None)
+GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), None)
+GEOM_DE_INTRO = (3.85, 2.45, 1.7, 1.4, [90, -30, -150], 1.6, None)
+GEOM_DE_STEP = (3.65, 2.45, 1.95, 1.6, [0, -120, 140], (2.8, 1.15), None)
 
 
 def cma_wheel(stage):
@@ -3281,7 +3283,7 @@ def cma_wheel(stage):
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     _cycle(fig, ax0, focus, GEOM_CMA_INTRO if focus is None else GEOM_CMA_STEP, names, BLUE,
-           lambda a, k, big: _cma_draw(a, STEP[k], big, G), "Every\ngeneration")
+           lambda a, k, big: _cma_draw(a, STEP[k], big, G), "Repeated every generation")
     if focus is None:
         _card(ax0, BLUE, "One normal distribution")
         _formula_box(ax0, r"x_k \sim \mathcal{N}(m,\ \sigma^2 C)")
@@ -3388,7 +3390,7 @@ def de_wheel(stage):
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     _cycle(fig, ax0, focus, GEOM_DE_INTRO if focus is None else GEOM_DE_STEP, names, VERM,
            lambda a, k, big: _de_draw(a, k, big, S, 1.0 if big else (0.6 if focus is None else 0.5)),
-           "Each point,\nevery\ngeneration")
+           "Repeated for each point, every generation")
     if focus is None:
         _card(ax0, VERM, r"A population of $N$ points")
         _formula_box(ax0, r"x_1,\ x_2,\ \dots,\ x_N")
@@ -3489,7 +3491,7 @@ def _de_extra(fig, ax0, focus, area, S):
 def shade_wheel():
     """SHADE = DE's ring with a memory of F and CR: the new and changed steps are framed."""
     S = _de_setup()
-    names = ["1 $F$, $CR$ from\nmemory", "2 Mutation", "3 Crossover", "4 Selection", "5 Memory\nupdate"]
+    names = ["1 $F$, $CR$ sampling", "2 Mutation", "3 Crossover", "4 Selection", "5 Memory update"]
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
     xs = np.linspace(0, 1, 300)
@@ -3516,7 +3518,7 @@ def shade_wheel():
                        arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.8, mutation_scale=12))
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
-    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Every\ngeneration", marked=(0, 1, 4))
+    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of successful $F$ and $CR$")
     from matplotlib.patches import FancyBboxPatch
     ax0.add_patch(FancyBboxPatch((CX0 + PAD, 3.12), CX1 - CX0 - 2 * PAD, 1.25, boxstyle="round,pad=0,rounding_size=0.08",
@@ -3542,10 +3544,10 @@ def shade_wheel():
              [r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"]),
             ("5", "Successful values into the next slot",
              [r"M_F \leftarrow \Sigma w_k F_k^2 / \Sigma w_k F_k,\; M_{CR} \leftarrow \Sigma w_k CR_k"])]:   # inside the margin
-        ax0.text(CX0 + 0.3, y, num, ha="left", va="top", fontsize=19, color=VERM, fontweight="bold")
-        y = _put(ax0, CX0 + 0.62, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.07
+        _badge(ax0, CX0 + 0.45, y - 0.14, num, VERM, r=0.15)         # the same number mark as on the ring
+        y = _put(ax0, CX0 + 0.74, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.07
         for n_, e in enumerate(eqs):
-            y = _put(ax0, CX0 + 0.62, y, f"${e}$", ha="left", fontsize=18, color=DARK) - (0.06 if n_ < len(eqs) - 1 else 0.17)
+            y = _put(ax0, CX0 + 0.74, y, f"${e}$", ha="left", fontsize=18, color=DARK) - (0.06 if n_ < len(eqs) - 1 else 0.17)
     _check_margin(fig, "shade_wheel", right=CX1 - 0.12)
     _save_opaque(fig, OUT / "shade_wheel.png")
     plt.close(fig)
