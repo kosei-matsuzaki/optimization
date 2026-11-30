@@ -387,3 +387,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01: カードの例の図を、内容の弱い 3 枚で外した（11 枚目 平均の重みの棒、19 枚目 選択の Better / Worse、34 枚目 LSHADE-SPACMA の手法ごとの新しい点）。カードは式の箱の下で終える。重みの値と u が悪い場合はノートで話す。
 - 2026-12-01: 外した例の図を戻し、カードの例の題をすべて Example of … に。11 枚目の重みは棒グラフから、左の図と同じく丸の大きさで（Weight と Rank の行）。記号の説明の Its をやめる（Covariance of the steps、Length of a random path）。
 - 2026-12-01: CMA-ES の輪を 5 → 4 手順に（1 Sampling λ、2 Mean m from best μ、3 Covariance C、4 Step size σ。説明ページのない Best μ を平均の更新に統合し、平均のパネルに選ばれなかった点を灰色で）。最初のページは正方形の角の 4 か所に置いた円。SHADE は 5 手順のまま（GEOM_FIVE）。配布資料の本文も 4 手順に。
+- 2026-12-01: 13 枚目の σ の例から注記 2 つと点を外し、グラフをカードの幅に。題を Example of a real run に。

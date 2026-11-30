@@ -3319,7 +3319,7 @@ def cma_wheel(stage):
                 r"\sigma \leftarrow \sigma\, \exp\!\left(\frac{c_\sigma}{d_\sigma}\,\left(\|p_\sigma\| \,/\, "
                 r"E\|\mathcal{N}(0,I)\| - 1\right)\right)",
                 [(r"p_\sigma", "Path of the mean"),
-                 (r"E\|\mathcal{N}(0,I)\|", "Length of a random path")], "Example of a real run, 45 generations"),
+                 (r"E\|\mathcal{N}(0,I)\|", "Length of a random path")], "Example of a real run"),
         }[STEP[focus]]
         area = _card_step(ax0, BLUE, *card, eq_fs=20 if STEP[focus] in (3, 4) else 22, num=focus + 1)
         _cma_extra(fig, ax0, STEP[focus], area, G)
@@ -3360,10 +3360,10 @@ def _cma_extra(fig, ax0, focus, area, G):
             _ellipse(a, mk, sk ** 2 * Ck, BLUE, lw=2.4)
     else:
         fr, hist = _cma_real_run(45)
-        a = fig.add_axes([(x0 + 0.65) / WFW, (y0 + 0.62) / WFH, 2.2 / WFW, (y1 - y0 - 0.75) / WFH])   # notes to the right
+        a = fig.add_axes([(x0 + 0.75) / WFW, (y0 + 0.62) / WFH, (x1 - x0 - 1.0) / WFW, (y1 - y0 - 0.75) / WFH])
         s_ = np.array([h[1] for h in hist])
         a.semilogy(np.arange(len(s_)), s_, color=BLUE, lw=2.6)
-        k = int(np.argmax(s_)); a.plot(k, s_[k], "o", ms=8, color=BLUE); a.plot(len(s_) - 1, s_[-1], "o", ms=8, color=BLUE)
+        k = int(np.argmax(s_))
         a.set_yticks([1e-3, 1]); a.set_yticklabels([M(r"10^{-3}"), M("1")])
         a.set_xticks([0, 20, 40]); a.set_xticklabels([M(0), M(20), M(40)])
         a.minorticks_off(); a.set_ylim(s_.min() * 0.4, s_.max() * 4)  # room inside the axes for the label above the peak
@@ -3372,13 +3372,7 @@ def _cma_extra(fig, ax0, focus, area, G):
         a.tick_params(labelsize=18, pad=2)
         a.set_ylabel(r"$\sigma$", fontsize=22, rotation=0, labelpad=4, va="center")
         a.set_xlabel("Generation", fontsize=18, color="#4A4A4A", labelpad=0)
-        from matplotlib.transforms import blended_transform_factory as btf
-        tr = btf(a.transAxes, a.transData)           # both notes right of the plot, each at the height of its dot
-        a.text(1.06, s_[k], "Growth far from\nthe optimum", transform=tr, ha="left", va="center", fontsize=18,
-               color="#4A4A4A", linespacing=1.05, clip_on=False)
-        a.text(1.06, s_[-1], "Decrease near\nthe optimum", transform=tr, ha="left", va="center", fontsize=18,
-               color="#4A4A4A", linespacing=1.05, clip_on=False)
-
+        # no notes beside the plot: the rise and the fall speak for themselves, and the talk names them
 
 
 def de_wheel(stage):
