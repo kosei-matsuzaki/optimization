@@ -3184,11 +3184,21 @@ def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
 # A step card from the top: heading; the white box (formula block, then the symbol rows, the same inner margin
 # above the formula and below the last row); a clear gap; the example's title close above the example.
 # The gap above the title is about three times the gap below it, so the title reads as part of the example.
-FBOX = (2.61, 4.30)          # the white box of a step card: 0.18 inside above the formula and below the rows
-FORM = (3.40, 0.72)          # formula block (bottom, height) inside the box; sums with limits fit at full size
-SYM_Y, SYM_DY = 3.24, 0.3    # centre of the first symbol row, and the row step
+FBOX = (2.58, 4.30)          # the white box of a step card: 0.18 inside above the formula and below the rows
+FORM = (3.43, 0.69)          # formula block (bottom, height) inside the box; sums with limits fit at full size
+SYM_Y, SYM_DY = 3.1, 0.27    # the symbol rows: set apart from the formula, smaller, grey and tight together
 SUB_Y = 2.14                 # centre of the example's title: 0.34 below the box, 0.07 above the example
 EX_TOP = 1.95                # top of the example area
+
+
+def _legend_rows(ax0, rows, xr, y, dy=0.27):
+    """What the formula's symbols mean, read as a note under it: the symbols right-aligned on one line and
+    the meanings left-aligned after them, both in grey and a little smaller than the formula."""
+    for i, (sym, txt) in enumerate(rows):
+        yy = y - i * dy
+        ax0.text(xr, yy, sym[1:] if sym.startswith("~") else f"${sym}$", ha="right", va="center", fontsize=18,
+                 color="#6A6A6A", zorder=2)
+        ax0.text(xr + 0.2, yy, txt, ha="left", va="center", fontsize=18, color="#6A6A6A", zorder=2)
 
 
 def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22, num=None):
@@ -3201,7 +3211,7 @@ def _card_step(ax0, color, heading, eq, rows, sub, eq_fs=22, num=None):
                                  boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
     _formula_box(ax0, eq, y0=FORM[0], h=FORM[1], fs=eq_fs, box=False)
     assert len(rows) <= 2, "two symbols at most: the rest goes to the notes"
-    _sym_rows(ax0, rows, CX0 + PAD + 0.3, SYM_Y, 1.5, dy=SYM_DY, fs=19)
+    _legend_rows(ax0, rows, CX0 + PAD + 1.35, SYM_Y, dy=SYM_DY)
     ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, SUB_Y, sub, ha="center", va="center", fontsize=18, color=GRAY)
     return (CARD_IN[0], 0.04 + PAD, CARD_IN[1], EX_TOP)
 
