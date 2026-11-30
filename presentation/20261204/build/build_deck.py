@@ -1214,7 +1214,7 @@ def s_fixed():
         text(s, cx - I(1.6), pic.top - I(0.56), I(3.2), I(0.4),      # TITLE_GAP above the panel
              [[B(nm, size=T_BODY), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]],
              align=PP_ALIGN.CENTER)
-    source(s, [k for _, _, k in names], "Note: illustrative shares | not from the papers",
+    source(s, [k for _, _, k in names], "Note: illustrative shares, not from the papers",
            headline=False)
 
 
@@ -1608,23 +1608,20 @@ for sl in prs.slides:
     main = max(pics, key=lambda p: p.width * p.height)
     low = max(sh.top + sh.height for sh in body)
     cx = main.left + main.width // 2
-    lab, _, body_ = note.partition(": ")            # "Setup", "Data" or "Note", then short items
-    items = body_.split(" | ")
-    SEP = "   |   "
-    tw = (text_width(lab, T_SMALL, True) + text_width("    ", T_SMALL)
-          + sum(text_width(t, T_SMALL) for t in items) + text_width(SEP, T_SMALL) * (len(items) - 1))
-    pad = I(0.12)                                    # the same inner margin on every side
-    h_ = I(T_SMALL * 1.2 / 72) + 2 * pad
-    w_ = min(I(tw + 0.12) + 2 * pad, CW)
-    x_ = cx - w_ // 2; y_ = low + I(0.25)            # farther than a caption (0.1): a separate element
-    shape(sl, MSO_SHAPE.ROUNDED_RECTANGLE, x_, y_, w_, h_, fill=TINT, line=BORDER, lw=0.75, radius=0.08)
-    runs = [B(lab, MUTED), R("    ", MUTED)]
-    for k, t in enumerate(items):
-        if k:
-            runs.append(R(SEP, FAINT))
-        runs.append(R(t, INK))
-    tb = text(sl, x_ + pad, y_, w_ - 2 * pad, h_, [runs], size=T_SMALL, anchor=MSO_ANCHOR.MIDDLE)
-    tb.text_frame.word_wrap = False
+    # an unboxed note list in light grey: "* item" entries in a row, wrapping at the figure's width,
+    # left-aligned with the figure
+    _, _, body_ = note.partition(": ")
+    items = ["*  " + t for t in body_.split(" | ")]
+    gapx = I(0.38); lh = I(T_SMALL * 1.25 / 72)
+    x_left = max(main.left, MX); x_right = min(main.left + main.width, SW - MX)
+    x_, y_ = x_left, low + I(0.18)
+    for t in items:
+        w_ = I(text_width(t, T_SMALL) + 0.05)
+        if x_ > x_left and x_ + w_ > x_right:        # next line
+            x_, y_ = x_left, y_ + lh
+        tb = text(sl, x_, y_, w_ + I(0.1), lh, t, size=T_SMALL, color=FOOT)
+        tb.text_frame.word_wrap = False
+        x_ += w_ + gapx
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.
 OFFSETS = HERE / "center_offsets.json"
