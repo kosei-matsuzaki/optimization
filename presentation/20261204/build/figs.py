@@ -3524,33 +3524,43 @@ def shade_wheel():
     _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of successful $F$ and $CR$")
     from matplotlib.patches import FancyBboxPatch
-    ax0.add_patch(FancyBboxPatch((CX0 + PAD, 3.12), CX1 - CX0 - 2 * PAD, 1.25, boxstyle="round,pad=0,rounding_size=0.08",
+    # the memory in a white box: step 1 reads slot r (filled), step 5 writes slot t (outlined); each column is
+    # tagged with the number of the step that uses it, as on the ring
+    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 3.02, 4.30
+    ax0.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec="none", zorder=1))
-    MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r = 2
-    cw, ch, gx0 = 0.62, 0.34, CX0 + 1.45
-    for row, (lab, vals) in enumerate(((r"$M_F$", MF), (r"$M_{CR}$", MCR))):
-        yy = 3.64 - row * (ch + 0.07)
+    MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r, t_ = 2, 4
+    cw, ch, gap = 0.6, 0.32, 0.06
+    gx0 = (bx0 + bx1) / 2 - (5 * cw + 4 * gap) / 2 + 0.35
+    ytop = by0 + 0.16
+    for row, (lab, vals) in enumerate(((r"$M_{CR}$", MCR), (r"$M_F$", MF))):
+        yy = ytop + row * (ch + gap)
         ax0.text(gx0 - 0.15, yy + ch / 2, lab, ha="right", va="center", fontsize=20, color=DARK, zorder=3)
         for k, v in enumerate(vals):
-            hot = k == r
-            ax0.add_patch(plt.Rectangle((gx0 + k * (cw + 0.05), yy), cw, ch, fc=VERM if hot else PANEL,
-                                        ec="none" if hot else PANEL_EDGE, lw=1, zorder=2))
-            ax0.text(gx0 + k * (cw + 0.05) + cw / 2, yy + ch / 2, M(f"{v:.2f}"), ha="center", va="center",
-                     fontsize=18, color="white" if hot else DARK, zorder=3)
-    ax0.text(gx0 + 2 * (cw + 0.05) + cw / 2, 3.64 + ch + 0.0, r"Slot $r$", ha="center", va="bottom",
-             fontsize=18, color=VERM, zorder=3)
-    y = 2.97
-    for num, txt, eqs in [
-            ("1", r"Values for each point from a random slot $r$",
-             [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\ 0.1),", r"CR_i \sim \mathcal{N}(M_{CR,r},\ 0.1)"]),
-            ("2", "Mutation with a pull toward a top point",
-             [r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"]),
-            ("5", "Successful values into the next slot",
-             [r"M_F \leftarrow \Sigma w_k F_k^2 / \Sigma w_k F_k,\; M_{CR} \leftarrow \Sigma w_k CR_k"])]:   # inside the margin
-        _badge(ax0, CX0 + 0.45, y - 0.14, num, VERM, r=0.15)         # the same number mark as on the ring
-        y = _put(ax0, CX0 + 0.74, y, txt, ha="left", fontsize=18, color="#4A4A4A") - 0.07
-        for n_, e in enumerate(eqs):
-            y = _put(ax0, CX0 + 0.74, y, f"${e}$", ha="left", fontsize=18, color=DARK) - (0.06 if n_ < len(eqs) - 1 else 0.17)
+            xx = gx0 + k * (cw + gap)
+            fc, ec, tc = (VERM, "none", "white") if k == r else ("white", VERM, VERM) if k == t_ else (PANEL, PANEL_EDGE, DARK)
+            ax0.add_patch(plt.Rectangle((xx, yy), cw, ch, fc=fc, ec=ec, lw=2 if k == t_ else 1, zorder=2))
+            ax0.text(xx + cw / 2, yy + ch / 2, M(f"{v:.2f}"), ha="center", va="center", fontsize=18, color=tc, zorder=3)
+    yl = ytop + 2 * (ch + gap) + 0.05
+    for k, num, lab in ((r, 1, r"Read $r$"), (t_, 5, r"Write $t$")):
+        xc = gx0 + k * (cw + gap) + cw / 2
+        ax0.text(xc + 0.12, yl, lab, ha="center", va="bottom", fontsize=18, color=VERM, zorder=3)
+        _badge(ax0, xc - 0.5, yl + 0.13, num, VERM, r=0.13)          # clear of the label
+    # the three changed steps: number, a short title, one formula each
+    rows = [(1, r"$F$ and $CR$ from slot $r$",
+             [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\,0.1)", r"CR_i \sim \mathcal{N}(M_{CR,r},\,0.1)"]),
+            (2, "Mutation toward a top point",
+             r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"),
+            (5, r"Successful $F$ and $CR$ into slot $t$",
+             r"M_{F,t},\ M_{CR,t} \leftarrow \mathrm{weighted\ means}")]
+    y = by0 - 0.4
+    for num, title, eq in rows:
+        _badge(ax0, CX0 + PAD + 0.13, y, num, VERM, r=0.13)
+        ax0.text(CX0 + PAD + 0.38, y, title, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
+        for e in (eq if isinstance(eq, list) else [eq]):          # one formula per line, under the title
+            y -= 0.32
+            ax0.text(CX0 + PAD + 0.38, y, f"${e}$", ha="left", va="center", fontsize=18, color=DARK)
+        y -= 0.5
     _check_margin(fig, "shade_wheel", right=CX1 - 0.12)
     _save_opaque(fig, OUT / "shade_wheel.png")
     plt.close(fig)
