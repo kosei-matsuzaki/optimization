@@ -1234,8 +1234,8 @@ def ea_cycle():
     # top: the population over generations (the main element)
     # bottom: one generation, magnified out of the first arrow
     # each panel's caption below it; the box's title centred over its three panels
-    S = 1.6
-    bh = 0.3 + 0.32 + S + 0.12 + 0.36 + 0.12          # caption row, panels, title row
+    S = 1.75
+    bh = 0.25 + 0.32 + S + 0.22 + 0.36 + 0.1          # caption row, panels (badges above them), title row
     P, G = 1.95, 0.95
     by = 0.05; yt = by + bh + 0.5
     FW, FH = 12.0, yt + P + 0.06
@@ -1253,21 +1253,24 @@ def ea_cycle():
                               mutation_scale=26 if hot else 22, color=DARK, lw=3.4 if hot else 2.4))
     # magnified box for the first arrow: as wide as the row above
     bx, bw = xs[0], xs[3] + P - xs[0]
-    ax0.add_patch(FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=PANEL,
-                                 ec=GRAY, lw=1.2, zorder=0))
+    # one tinted panel, no border, with a wedge rising between the first two snapshots up to the arrow it opens
+    TINT6 = "#EAEFF4"
+    ax0.add_patch(FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.15", fc=TINT6,
+                                 ec="none", zorder=0))
+    xm = xs[0] + P + G / 2
+    ax0.add_patch(plt.Polygon([[xm - 0.3, by + bh - 0.01], [xm + 0.3, by + bh - 0.01], [xm, yt + P / 2 - 0.14]],
+                              closed=True, fc=TINT6, ec="none", zorder=0))
     ax0.text(bx + bw / 2, by + bh - 0.12, "One generation", ha="center", va="top", fontsize=20, color=DARK,
              fontweight="bold")
-    for xa, xe in ((xs[0] + P + 0.12, xs[0] + P - 0.3), (xs[1] - 0.12, xs[1] + 0.3)):   # zoom out of the arrow
-        ax0.plot([xa, xa, xe], [yt + P / 2 - 0.15, by + bh + 0.08, by + bh], color=GRAY, lw=1.3, ls=(0, (4, 3)),
-                 zorder=0)
-    Gs = 1.2; left = bx + bw / 2 - (3 * S + 2 * Gs) / 2
-    py = by + 0.3 + 0.32
-    titles = ["1  Better half", "2  New points nearby", "3  Best 10 of all"]
+    Gs = 1.1; left = bx + bw / 2 - (3 * S + 2 * Gs) / 2
+    py = by + 0.25 + 0.32
+    titles = ["Better half", "New points nearby", "Best 10 of all"]     # numbered by badges, as on the rings
     for k in range(3):
         x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, py / FH, S / FW, S / FH])
         landscape(a, f, lim, n_levels=9, log=False, star=False)
         ax0.text(x + S / 2, py - 0.06, titles[k], ha="center", va="top", fontsize=18, color=DARK)
+        _badge(ax0, x, py + S, k + 1, PT)
         if k == 0:
             points(a, par, PT, s=40, z=8)
             a.scatter(*rest.T, s=24, color="white", alpha=0.5, lw=0, zorder=6)   # dropped, as in step 3
