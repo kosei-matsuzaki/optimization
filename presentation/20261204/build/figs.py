@@ -3524,43 +3524,64 @@ def shade_wheel():
     _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
     _card(ax0, VERM, r"A memory of successful $F$ and $CR$")
     from matplotlib.patches import FancyBboxPatch
-    # the memory in a white box: step 1 reads slot r (filled), step 5 writes slot t (outlined); each column is
-    # tagged with the number of the step that uses it, as on the ring
-    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 3.02, 4.30
+    # one example on CR alone, as a small loop: (1) read slot r, draw CR_i around it; (5) the successful CR_i,
+    # averaged, go into slot t. M_F works the same way with a Cauchy distribution.
+    bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 1.5, 4.30
     ax0.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.08",
                                  fc="white", ec="none", zorder=1))
-    MF = [0.50, 0.62, 0.71, 0.55, 0.66]; MCR = [0.50, 0.84, 0.90, 0.71, 0.78]; r, t_ = 2, 4
-    cw, ch, gap = 0.6, 0.32, 0.06
-    gx0 = (bx0 + bx1) / 2 - (5 * cw + 4 * gap) / 2 + 0.35
-    ytop = by0 + 0.16
-    for row, (lab, vals) in enumerate(((r"$M_{CR}$", MCR), (r"$M_F$", MF))):
-        yy = ytop + row * (ch + gap)
-        ax0.text(gx0 - 0.15, yy + ch / 2, lab, ha="right", va="center", fontsize=20, color=DARK, zorder=3)
-        for k, v in enumerate(vals):
-            xx = gx0 + k * (cw + gap)
-            fc, ec, tc = (VERM, "none", "white") if k == r else ("white", VERM, VERM) if k == t_ else (PANEL, PANEL_EDGE, DARK)
-            ax0.add_patch(plt.Rectangle((xx, yy), cw, ch, fc=fc, ec=ec, lw=2 if k == t_ else 1, zorder=2))
-            ax0.text(xx + cw / 2, yy + ch / 2, M(f"{v:.2f}"), ha="center", va="center", fontsize=18, color=tc, zorder=3)
-    yl = ytop + 2 * (ch + gap) + 0.05
-    for k, num, lab in ((r, 1, r"Read $r$"), (t_, 5, r"Write $t$")):
-        xc = gx0 + k * (cw + gap) + cw / 2
-        ax0.text(xc + 0.12, yl, lab, ha="center", va="bottom", fontsize=18, color=VERM, zorder=3)
-        _badge(ax0, xc - 0.5, yl + 0.13, num, VERM, r=0.13)          # clear of the label
-    # the three changed steps: number, a short title, one formula each
-    rows = [(1, r"$F$ and $CR$ from slot $r$",
-             [r"F_i \sim \mathrm{Cauchy}(M_{F,r},\,0.1)", r"CR_i \sim \mathcal{N}(M_{CR,r},\,0.1)"]),
-            (2, "Mutation toward a top point",
-             r"v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})"),
-            (5, r"Successful $F$ and $CR$ into slot $t$",
-             r"M_{F,t},\ M_{CR,t} \leftarrow \mathrm{weighted\ means}")]
-    y = by0 - 0.4
-    for num, title, eq in rows:
-        _badge(ax0, CX0 + PAD + 0.13, y, num, VERM, r=0.13)
-        ax0.text(CX0 + PAD + 0.38, y, title, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
-        for e in (eq if isinstance(eq, list) else [eq]):          # one formula per line, under the title
-            y -= 0.32
-            ax0.text(CX0 + PAD + 0.38, y, f"${e}$", ha="left", va="center", fontsize=18, color=DARK)
-        y -= 0.5
+    MCR = [0.50, 0.84, 0.71, 0.62, 0.78]; r, t_ = 1, 2; new_t = 0.85
+    cw, ch, gap = 0.6, 0.34, 0.06
+    gx0 = (bx0 + bx1) / 2 - (5 * cw + 4 * gap) / 2 + 0.3
+    yy = by1 - 0.2 - ch
+    ax0.text(gx0 - 0.15, yy + ch / 2, r"$M_{CR}$", ha="right", va="center", fontsize=20, color=DARK, zorder=3)
+    X = lambda k: gx0 + k * (cw + gap)
+    for k, v in enumerate(MCR):
+        if k == r:
+            fc, ec, tc, txt = VERM, "none", "white", v
+        elif k == t_:
+            fc, ec, tc, txt = "white", VERM, VERM, new_t
+        else:
+            fc, ec, tc, txt = PANEL, PANEL_EDGE, DARK, v
+        ax0.add_patch(plt.Rectangle((X(k), yy), cw, ch, fc=fc, ec=ec, lw=2 if k == t_ else 1, zorder=2))
+        ax0.text(X(k) + cw / 2, yy + ch / 2, M(f"{txt:.2f}"), ha="center", va="center", fontsize=18, color=tc, zorder=3)
+    for k, lab in ((r, r"$r$"), (t_, r"$t$")):
+        ax0.text(X(k) + cw / 2, yy - 0.06, lab, ha="center", va="top", fontsize=20, color=VERM, zorder=3)
+    # the draws of one generation: a normal curve around M_CR,r; filled = the trial point improved
+    base, sc, hc = by0 + 0.62, 4.4, 0.75
+    mu = MCR[r]; xc0 = (bx0 + bx1) / 2 + 0.15
+    xs_ = np.linspace(mu - 0.3, mu + 0.3, 200)
+    px = xc0 + (xs_ - mu) * sc
+    ax0.fill_between(px, base, base + hc * np.exp(-0.5 * ((xs_ - mu) / 0.1) ** 2), color=VERM_SOFT, lw=0, zorder=2)
+    ax0.plot([px[0], px[-1]], [base, base], color=GRAY, lw=1.2, zorder=3)
+    draws = [(0.66, False), (0.75, True), (0.82, True), (0.89, False), (0.95, True), (0.99, False)]
+    for v, ok in draws:
+        x_ = xc0 + (v - mu) * sc
+        if ok:
+            ax0.plot(x_, base, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)
+        else:
+            ax0.plot(x_, base, "o", ms=10, mfc="white", mec=GRAY, mew=1.5, zorder=4)
+    ax0.text(px[0] - 0.1, base, r"$CR_i$", ha="right", va="center", fontsize=18, color=DARK, zorder=3)
+    ax0.text(xc0, base - 0.2, "Filled = improved", ha="center", va="top", fontsize=18, color=GRAY, zorder=3)
+    # (1) slot r -> the curve, (5) the filled draws, averaged -> slot t
+    ytop = base + hc
+    ax0.add_patch(FancyArrowPatch((X(r) + cw / 2, yy - 0.34), (xc0 - 0.45, ytop - 0.1), arrowstyle="-|>",
+                                  mutation_scale=16, color=DARK, lw=1.8, zorder=4, connectionstyle="arc3,rad=0.2"))
+    ax0.add_patch(FancyArrowPatch((xc0 + 0.45, ytop - 0.1), (X(t_) + cw / 2 + 0.1, yy - 0.34), arrowstyle="-|>",
+                                  mutation_scale=16, color=VERM, lw=1.8, zorder=4, connectionstyle="arc3,rad=0.2"))
+    ym = (yy - 0.34 + ytop) / 2
+    _badge(ax0, bx0 + 0.3, ym, 1, VERM, r=0.13)
+    ax0.text(bx0 + 0.5, ym, r"Draw $CR_i$", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
+    _badge(ax0, bx1 - 1.65, ym, 5, VERM, r=0.13)
+    ax0.text(bx1 - 1.45, ym, "Mean of", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
+    ax0.plot(bx1 - 0.38, ym, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)
+    # under the box, as its caption: F uses the same memory. Then the changed mutation, as a separate item
+    ax0.text((bx0 + bx1) / 2, by0 - 0.1, r"$M_F$: the same, with Cauchy draws", ha="center", va="top", fontsize=18,
+             color=GRAY)
+    _badge(ax0, CX0 + PAD + 0.13, 0.78, 2, VERM, r=0.13)
+    ax0.text(CX0 + PAD + 0.38, 0.78, "Mutation toward a top point", ha="left", va="center", fontsize=18, color=DARK,
+             fontweight="bold")
+    ax0.text(CX0 + PAD + 0.38, 0.46, r"$v = x_i + F_i\,(x_{\mathrm{pbest}} - x_i) + F_i\,(x_{r1} - x_{r2})$", ha="left",
+             va="center", fontsize=18, color=DARK)
     _check_margin(fig, "shade_wheel", right=CX1 - 0.12)
     _save_opaque(fig, OUT / "shade_wheel.png")
     plt.close(fig)
