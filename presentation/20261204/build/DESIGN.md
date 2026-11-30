@@ -379,3 +379,6 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01 追記: カードの記号の説明を式の注として従属させた（_legend_rows: 18 pt の灰色、記号を右揃え・意味を左揃え、行間 0.27 in、式との間を広く）。
 - 2026-12-01 追記: 記号の説明の塊を式と同じく箱の左右中央に（固定の列だと、説明の短いページで塊が左に寄り、中央の式とずれていた）。
 - 2026-12-01: 6 枚目の One generation を、灰色の枠と点線の拡大線から、枠線のない淡い塗りの箱と最初の矢印まで伸びるくさびに。中の 3 手順に輪と同じ番号の印を付け、名前から番号を外す。中の図を 1.6 → 1.75 in に。
+
+## 2026-12-01 8 枚目（Two building blocks…）を削除、7 枚目を目的 → 問題 → 方針の流れに（ユーザーの指示）
+- 7 枚目: 見出し From one search to a combination of searches。Goal（Optimum on any function、集団が最適解に集まる図、Rules for new points and the population）→ Problem（Each search fits only some landscapes、2 つの地形）→ Approach（Combination of searches、配分の棒）。各組の図の左端を見出しの左端にそろえた（figs.GROUP_X）。ノートを同じ流れに書き直し。45 枚。

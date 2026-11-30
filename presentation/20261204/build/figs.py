@@ -1946,52 +1946,65 @@ def needs_two():
     plt.close(fig)
 
 
-APPROACH_X = 7.4                                  # shared with build_deck.s_purpose
+GROUP_X = (0.0, 2.95, 8.2)                         # left edges of Goal, Problem, Approach (build_deck.s_purpose)
 
 
 def p7_body():
-    """Slide 7 body as one figure: problem (two landscapes and what each needs), arrow, approach
-    (evaluations given to each search rule at the start, middle and end of a run)."""
+    """Slide 7 body: the goal (a search that finds the optimum on any function), the problem (each search fits
+    only some landscapes), and the approach (a combination: evaluations per search over a run)."""
     from matplotlib.patches import FancyArrowPatch as FAP
     rng = np.random.default_rng(3)
     val, R = rotated_valley(theta=35, cond=40)
     INKC, MID = "#2F3A45", "#7F8E9C"
-    FW, FH = 12.0, 3.5
-    P, G, y0 = 2.35, 0.55, 1.1                     # captions and the key below the panels
+    FW, FH = 12.0, 3.55
+    P, y0 = 2.05, 1.1                              # panels, with captions and keys below them
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    xs = [0.0, P + G]
+    cap = dict(ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
+    # goal: one population converging to the optimum, whatever the landscape
+    xg = GROUP_X[0]                                # each group starts on its header's left edge
+    g = fig.add_axes([xg / FW, y0 / FH, P / FW, P / FH])
+    f = _Trend()
+    landscape(g, f, 4.0, n_levels=9, log=False)
+    start = rng.uniform(-3.3, 3.3, (12, 2))
+    end = f.c + 0.35 * rng.standard_normal((12, 2))
+    for a_, b_ in zip(start, end):
+        g.plot(*np.c_[a_, b_], color="white", lw=0.9, alpha=0.55, zorder=5)
+    g.scatter(*start.T, s=26, facecolors="white", edgecolors=INKC, linewidths=1.2, zorder=6)
+    points(g, end, INKC, s=38, z=8)
+    ax0.text(xg + P / 2, y0 - 0.06, "Rules for new points\nand the population", **cap)
+    # problem: two landscapes, each needing a different search
+    xs = [GROUP_X[1], GROUP_X[1] + P + 0.35]
     a = fig.add_axes([xs[0] / FW, y0 / FH, P / FW, P / FH])
     landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
-    points(a, rng.uniform(-2.9, 2.9, (14, 2)), INKC, s=45, z=8)
+    points(a, rng.uniform(-2.9, 2.9, (14, 2)), INKC, s=40, z=8)
     b = fig.add_axes([xs[1] / FW, y0 / FH, P / FW, P / FH])
     landscape(b, val, 3.0)
     m = -1.6 * R[:, 0]; C = R @ np.diag([1.0, 0.04]) @ R.T
     _ellipse(b, m, 0.45 * C, MID, lw=2.6)
-    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=40, z=8)
+    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=36, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
-    for k, (title, need, c) in enumerate([("Many local\nminima", "Wide spread", INKC),
-                                          ("Elongated in a\ndiagonal direction", "Diagonal steps", MID)]):
-        ax0.text(xs[k] + P / 2, y0 - 0.06, title, ha="center", va="top", fontsize=20, color=DARK,
-                 linespacing=1.1)
+    for k, (title, need, c) in enumerate([("Many local\nminima", "Spread widely", INKC),
+                                          ("Elongated in a\ndiagonal direction", "Step diagonally", MID)]):
+        ax0.text(xs[k] + P / 2, y0 - 0.06, title, **cap)
         t = ax0.text(xs[k] + P / 2 + 0.16, 0.14, need, ha="center", va="center", fontsize=18, color=DARK)
         bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
         ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, 0.03), 0.22, 0.22, color=c, lw=0))
-    # arrow
-    xa = 2 * P + G + 0.6
-    ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 0.95, y0 + P / 2), arrowstyle="-|>", mutation_scale=26,
-                      color=DARK, lw=3.2))       # the same plain arrow as the other slides, not a block arrow
-    # approach: evaluations per rule over the run
-    xb = APPROACH_X - 0.2                          # the bars start under the Approach header
+    # arrows between the groups
+    for xa in (xg + P + 0.2, xs[1] + P + 0.2):
+        ax0.add_patch(FAP((xa, y0 + P / 2), (xa + 0.5, y0 + P / 2), arrowstyle="-|>", mutation_scale=24,
+                          color=DARK, lw=3.0))
+    # approach: evaluations per search over the run
+    xb = GROUP_X[2]
     shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
-    bw, gap = 1.1, (FW - APPROACH_X - 3 * 1.1) / 2
-    ax0.text(xb + 0.2 + 1.5 * bw + gap, y0 - 0.42, "Evaluations per search on\nthe elongated landscape",
-             ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)        # under the Start / Middle / End labels
+    bw = 0.95; gap = (FW - xb - 3 * bw) / 2
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
-        x = xb + 0.2 + k * (bw + gap)
+        x = xb + k * (bw + gap)
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
         ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
-        ax0.text(x + bw / 2, y0 - 0.26, lab, ha="center", va="center", fontsize=18, color=DARK)
+        ax0.text(x + bw / 2, y0 - 0.06, lab, ha="center", va="top", fontsize=18, color=DARK)
+    ax0.text(xb + 1.5 * bw + gap, y0 - 0.42, "Evaluations per search on\nthe elongated landscape",
+             ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 

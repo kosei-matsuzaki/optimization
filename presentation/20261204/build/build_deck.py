@@ -1073,26 +1073,33 @@ def s_hard():
 
 
 def s_purpose():
-    s = content("No single best search for every landscape",
-                "近くを試す方法がうまくいかなかった 2 つの地形をもう一度見ます。"
-                "局所解がたくさんある地形では、点を広く散らして探す必要があります。"
-                "斜め方向に細長い地形では、その向きに沿って進む必要があります。"
-                "一つの探し方で両方をうまくこなすのは難しく、しかも新しい問題がどちらの地形かは事前に分かりません。"
-                "全部の探し方を試すと、評価の予算を使い切ってしまいます。"
-                "そこで、いくつかの探し方を用意し、うまくいっている探し方に多くの評価を配ります。"
-                "これを実行の中で自動で行うのが、今日扱う手法の目的です。"
-                "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。")
+    s = content("From one search to a combination of searches",
+                "ここまでの話をまとめて、この分野の目的を述べます。"
+                "進化計算の研究の目的は、どんな関数でも最適解を見つけられる探し方を作ることです。"
+                "そのために、毎世代の新しい点の作り方と、集団に残す点の選び方の規則を工夫します。"
+                "左の図のように、散らばった集団が世代を重ねて最適解に集まる探し方が理想です。"
+                "これまでにたくさんの規則が提案されてきました。"
+                "ところが、どの規則にも効く関数と効かない関数があります。"
+                "局所解がたくさんある地形では、点を広く散らす探し方が必要です。"
+                "斜め方向に細長い地形では、その向きに沿って進む探し方が必要です。"
+                "しかも新しい問題がどちらの地形かは、事前に分かりません。"
+                "そこで、いくつかの探し方を用意して一つの実行の中で組み合わせます。"
+                "うまくいっている探し方に、多くの評価を配ります。"
+                "右の棒は、細長い地形でその配分が実行の途中で変わる様子の例です。"
+                "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
+                "このあと、部品になる二つの探し方 CMA-ES と DE を説明し、それらの組み合わせ方を見ます。")
     top = BODY_T - I(0.05)
     pic = picture(s, "p7_body.png", MX, top + I(0.85), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
-    text(s, MX, top, I(6.0), I(0.45), [[B("Problem")]])
-    text(s, MX, top + I(0.45), I(7.1), I(0.45), "A different search for each landscape, unknown in advance",
-         size=T_SEC, color=MUTED)
-    from figs import APPROACH_X
-    xr = pic.left + int(I(APPROACH_X) * sc)
-    text(s, xr, top, SW - MX - xr, I(0.45), [[B("Approach"), R(" " + mark(["rice"]), MUTED, size=18, base=30000)]])
-    text(s, xr, top + I(0.45), SW - MX - xr, I(0.45), "More evaluations to the better search",
-         size=T_SEC, color=MUTED)
+    from figs import GROUP_X
+    heads = [([B("Goal")], "Optimum on any function"),
+             ([B("Problem")], "Each search fits only some landscapes"),
+             ([B("Approach"), R(" " + mark(["rice"]), MUTED, size=18, base=30000)], "Combination of searches")]
+    for k, (hd, sub) in enumerate(heads):
+        x = pic.left + int(I(GROUP_X[k]) * sc)
+        x1 = pic.left + int(I(GROUP_X[k + 1]) * sc) if k < 2 else SW - MX
+        text(s, x, top, x1 - x, I(0.45), [hd])
+        text(s, x, top + I(0.45), x1 - x, I(0.45), sub, size=T_SEC, color=MUTED)
     source(s, ["rice"], headline=False)
 
 def s_ea():
@@ -1571,7 +1578,7 @@ def s_spacma_run():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_examples(); s_problem(); s_hard(); s_ea(); s_purpose(); s_agenda()
+s_examples(); s_problem(); s_hard(); s_ea(); s_purpose()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
