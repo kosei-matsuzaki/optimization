@@ -3736,7 +3736,7 @@ def spacma_page(stage):
             if g > 0:                                # circles: in DE the square is the trial point u
                 a.plot(*p, "o", ms=9 + 11 * np.sqrt(g / max(gain)), color=VERM if de else BLUE, mec="white",
                        mew=1.8, zorder=8 + 0.01 * z_)
-        ax0.text(0.75 + P / 2, WFH - 0.04, "Improved new points", ha="center", va="top", fontsize=19,
+        ax0.text(0.75 + P / 2, WFH - 0.04, "Example of improved new points", ha="center", va="top", fontsize=19,
                  color=DARK)
         ax0.text(0.75 + P / 2, ym - 0.06, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)   # below
         ax0.add_patch(FancyArrowPatch((4.65, ym + P / 2), (5.25, ym + P / 2), arrowstyle="-|>", mutation_scale=20,

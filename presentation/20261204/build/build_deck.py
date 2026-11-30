@@ -385,8 +385,10 @@ def source(s, keys=None, note=None, headline=True):
         keys, note = None, keys
     keys = keys or []
     parts = [f"[{cite(k)}] {REFS[k]}" for k in keys]
-    if note:
+    if note and note.startswith("*"):          # a footnote to a mark on the slide stays in the footer
         parts.append(note)
+    elif note:                                 # what the figure shows: placed under the figure (fig_notes)
+        s._fig_note = note
     if keys and headline and getattr(s, "_headline", None) is not None:
         p = s._headline.text_frame.paragraphs[0]
         r = p.add_run(); r.text = " " + mark(keys)
@@ -1288,8 +1290,7 @@ def s_imode():
 
 
 def ea4_page(s, stage):
-    note = {"intro": "Counts are an illustration.", "reset": "Success rates are assumed, not measured."}[stage]
-    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_page_{stage}.png", ["bujok"], HYB, note)
+    method_strip(s, "EA4eig", "Bujok & Kolenovský, 2022", f"ea4_page_{stage}.png", ["bujok"], HYB)
 
 
 def s_ea4eig():
@@ -1541,8 +1542,7 @@ def s_cma_eq():
 
 
 def spacma_page(s, stage):
-    note = {"intro": None, "fcp": "Rule as in the authors’ code. Points and gains are an illustration."}[stage]
-    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_page_{stage}.png", ["mohamed"], HYB, note)
+    method_strip(s, "LSHADE-SPACMA", "Mohamed et al., 2017", f"spacma_page_{stage}.png", ["mohamed"], HYB)
 
 
 def s_spacma_flow():
@@ -1594,6 +1594,20 @@ s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_ea4_reset(); s_biedrzycki(); s_winners()
 s_summary(); s_open(); s_refs()
+
+# Figure notes (conditions of a run, or that values are an illustration): centred under the slide's main picture,
+# just below the lowest element of the body, so they read as part of the figure and not as a reference.
+for sl in prs.slides:
+    note = getattr(sl, "_fig_note", None)
+    if not note:
+        continue
+    body = [sh for sh in sl.shapes if sh.name not in ("chrome", "source")]
+    pics = [sh for sh in body if sh.shape_type == 13]
+    main = max(pics, key=lambda p: p.width * p.height)
+    low = max(sh.top + sh.height for sh in body)
+    cx = main.left + main.width // 2
+    w_ = min(I(text_width(note, T_SMALL) + 0.2), CW)
+    text(sl, cx - w_ // 2, low + I(0.08), w_, I(0.3), note, size=T_SMALL, color=MUTED, align=PP_ALIGN.CENTER)
 
 # Vertical centring: center.py measures each rendered slide and stores how far its body must move.
 OFFSETS = HERE / "center_offsets.json"
