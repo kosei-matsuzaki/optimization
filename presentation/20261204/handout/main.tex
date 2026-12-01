@@ -36,6 +36,7 @@
 \def\@bstctlcite[#1]#2{\@bsphack\@for\@citeb:=#2\do{\edef\@citeb{\expandafter\@firstofone\@citeb}%
   \if@filesw\immediate\write\csname #1\endcsname{\string\citation{\@citeb}}\fi}\@esphack}
 \makeatother
+\renewcommand{\headfont}{\gtfamily\rmfamily\bfseries}   % Latin letters in headings in the body's roman (bold), as in the Abstract heading; Japanese stays gothic
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\N}{\mathcal{N}}
 \newcommand{\xx}{\bm{x}}
