@@ -4951,8 +4951,8 @@ def approaches():
     AP["new_y"] = ys - CAP_GAP - 0.72             # top of the examples
     # 2 improved components: parent selection (step 1) and the choices over the run
     x0, x1 = AP["cards"][1]; rh = AP["rows"]
-    iw, ih = 1.3, 0.5
-    ix = x0 + 0.75
+    iw, ih = 1.1, 0.5
+    ix = x0 + 0.95                               # leaves room for the y labels (CR, N, 180) inside the card
     runs = _run_data()
     for r in range(4):
         yc = top - 0.3 - r * rh
