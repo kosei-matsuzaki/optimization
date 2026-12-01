@@ -1966,7 +1966,7 @@ def p7_body():
     # the groups sit in tinted blocks drawn on the slide, so they need no arrows between them
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    cap = dict(ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
+    cap = dict(ha="center", va="top", fontsize=20, color=DARK, linespacing=1.0)
     # goal: one population converging to the optimum, whatever the landscape
     xg = GROUPS[0][0]
     g = fig.add_axes([xg / FW, y0 / FH, P / FW, P / FH])
@@ -2006,8 +2006,8 @@ def p7_body():
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
         ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
         ax0.text(x + bw / 2, y0 - CAP_GAP, lab, ha="center", va="top", fontsize=18, color=DARK)
-    ax0.text(xb + 1.5 * bw + gap, y0 - 0.42, "Evaluations per search on\nthe elongated landscape",
-             ha="center", va="top", fontsize=20, color=DARK, linespacing=1.1)
+    ax0.text(xb + 1.5 * bw + gap, y0 - 0.5, "Evaluations per search on\nthe elongated landscape",
+             ha="center", va="top", fontsize=20, color=DARK, linespacing=1.0)   # apart from Start / Middle / End
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -2618,7 +2618,7 @@ def de_run_strip(runs=100):
         fig.text(0.1 / FW, (y + P / 2 + 0.22) / FH, name, ha="left", va="center", fontsize=21, color=col,
                  fontweight="bold")
         fig.text(0.1 / FW, (y + P / 2 - 0.25) / FH, f"Near the optimum\nin {ok} of {runs} runs", ha="left",
-                 va="top", fontsize=18, color="#4A4A4A", linespacing=1.15)
+                 va="top", fontsize=18, color="#4A4A4A", linespacing=1.0)
         for k, e in enumerate(evals):
             a = fig.add_axes([(x0p + k * (P + Gp)) / FW, y / FH, P / FW, P / FH])
             landscape(a, f, 1.06 * lim, n_levels=7, log=False)   # a little wider than the bounds, so points

@@ -237,7 +237,7 @@ def card(s, x, top, w, h, icon, paras, icon_w=I(2.3)):
     ty = top + I(0.25) + I(1.15) + I(0.2)
     if len(paras) == 2 and isinstance(paras[1], dict):      # title, then body: the body starts on one line
         text(s, x + I(0.3), ty, w - I(0.6), I(0.45), [paras[0]])
-        text(s, x + I(0.3), ty + I(0.55), w - I(0.6), top + h - ty - I(0.75), [paras[1]])
+        text(s, x + I(0.3), ty + I(0.55), w - I(0.6), top + h - ty - I(0.75), [paras[1]], spacing=0.95)
     else:
         text(s, x + I(0.3), ty, w - I(0.6), top + h - ty - I(0.2), paras)
 
@@ -971,8 +971,8 @@ def s_summary():
     for r_, (head, ask, t1, t2, found) in enumerate(rows):
         y = top + r_ * (rh + g)
         box(s, MX, y, CW, rh, fill=TINT)
-        text(s, xl, y, I(3.4), rh, [head, {"runs": [R(ask, MUTED, size=T_SEC)], "gap": 4}], size=T_BODY,
-             anchor=MSO_ANCHOR.MIDDLE)
+        text(s, xl, y, I(3.4), rh, [head, {"runs": [R(ask, MUTED, size=T_SEC)], "gap": 10}], size=T_BODY,
+             anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)    # title apart, the wrapped lines of the question tight
         pic = picture_fit(s, t1, xt1, y + I(0.15), tw, rh - I(0.3)); pic.left = xt1
         arrow(s, xar, y + rh // 2, xar + I(0.4), y + rh // 2, color=MUTED, weight=2.5)
         if t2:
@@ -1167,9 +1167,11 @@ def s_map():
         box(s, MX, y, CW, gh, fill=tint, line=None)
         # the group's name and, centred under it, what it means (no per-row labels)
         lw_ = I(3.0)
-        text(s, MX + I(0.2), y, lw_, gh, [[B(gname, gcol, size=T_BODY)],
-                                          {"runs": [R(desc[gname], MUTED, size=T_SMALL + 2)], "gap": 4}],
-             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        # title, then its description: a clear gap after the title, the description's lines tight together
+        text(s, MX + I(0.2), y, lw_, gh, [[B(gname, gcol, size=T_BODY)]] +
+             [{"runs": [R(ln, MUTED, size=T_SMALL + 2)], "gap": 8 if k == 0 else 0}
+              for k, ln in enumerate(desc[gname].split("\n"))],
+             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
         for r_, (idea, items) in enumerate(rows):
             ry = y + pad + r_ * rh
             for nm, yr, key, win, side in items:
