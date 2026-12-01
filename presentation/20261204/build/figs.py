@@ -449,7 +449,7 @@ def alloc_shares():
 def biedrzycki_bars():
     """CEC 2022 points of EA4eig configurations (Biedrzycki 2026, Table 2; 10-D and 20-D, 30 runs)."""
     rows = [("IDEbd + jSO only", 221_912, VERM), ("All 4 components", 159_090, GRAY), ("CoBiDE alone", 97_200, VERM_SOFT)]
-    ranks = ["Rank 1 of 17", "Rank 15 of 17", "Rank 17 of 17"]       # rank among the 17 configurations compared
+    ranks = [f"Rank {r} of 17 variants" for r in (1, 15, 17)]   # among the 17 combinations of components, not CEC
     fig, ax = plt.subplots(figsize=(7.4, 3.9))
     fig.subplots_adjust(0.36, 0.04, 0.83, 0.86)
     for i, (lab, v, c) in enumerate(rows):
@@ -1264,7 +1264,7 @@ def ea_cycle():
              fontweight="bold")
     Gs = 1.1; left = bx + bw / 2 - (3 * S + 2 * Gs) / 2
     py = by + 0.25 + 0.32
-    titles = ["Better half", "New points nearby", "Best 10 of all"]     # numbered by badges, as on the rings
+    titles = ["Best 5", "New points nearby", "Best 10 of all 20"]     # numbered by badges, as on the rings
     for k in range(3):
         x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, py / FH, S / FW, S / FH])
@@ -1988,7 +1988,7 @@ def p7_body():
     landscape(b, val, 3.0)
     m = -1.6 * R[:, 0]; C = R @ np.diag([1.0, 0.04]) @ R.T
     _ellipse(b, m, 0.45 * C, MID, lw=2.6)
-    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=36, z=8)
+    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.2 * C).T, MID, s=60, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
     # under each landscape: its name, then the search that suits it in that search's colour (as drawn above)
     for k, (title, need, c) in enumerate([("Many local minima", "Wide spread", INKC),
@@ -2479,7 +2479,7 @@ def _cma_draw(a, k, big, G):
         a.plot(*m2, "o", ms=12 if big else 6, mfc="white", mec=DARK, mew=2.6 if big else 1.4, zorder=10)
         if big:
             a.plot(*m, "+", ms=18, mew=3, color="#5A5A5A", zorder=10)
-            a.text(m[0] - 0.05, m[1] + 0.6, r"Old $m$", color="#5A5A5A", ha="right", **lab)
+            a.text(m[0] - 0.3, m[1] - 0.02, r"Old $m$", color="#5A5A5A", ha="right", va="center", **lab)   # beside its +
             a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
     elif k == 3:
         a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2 if big else 1.2, ls=(0, (5, 4)), zorder=6))
@@ -2634,7 +2634,7 @@ def de_run_strip(runs=100):
                 path = np.array([cma_run[i][0] for i in range(j + 1)])
                 a.plot(*path.T, color=DARK, lw=1.8, alpha=0.7, zorder=5)
                 m, s_, C, X = cma_run[j]
-                _ellipse(a, m, s_ * s_ * C, BLUE, lw=2.6)
+                _ellipse(a, m, 0.25 * s_ * s_ * C, BLUE, lw=2.6)   # one standard deviation, so it stays inside
                 points(a, X, BLUE, s=40, z=8)
             a.plot(0, 0, marker="*", ms=20, color=DARK, mec="white", mew=1.4, zorder=9)
             a.set_xlim(-1.06 * lim, 1.06 * lim); a.set_ylim(-1.06 * lim, 1.06 * lim)
@@ -2646,6 +2646,33 @@ def de_run_strip(runs=100):
     fig.savefig(OUT / "de_run_strip.png", transparent=True, bbox_inches=None)
     plt.close(fig)
     print("de_run_strip: DE", de_ok, "CMA-ES", cma_ok, "of", runs, "; CMA-ES seed", seed)
+
+
+def de_only_strip():
+    """Slide: DE alone on many local minima, the population after 30, 120, 330 and 930 evaluations (the run of
+    de_run_strip, which the handout keeps with CMA-ES under it). The comparison with CMA-ES is on its own slide."""
+    lim, gens = 3.2, [0, 3, 10, 30]
+    evals = [30 * (g + 1) for g in gens]
+    de_frames, _ = _de_rastrigin(5, 30)
+    f = Rastrigin()
+    FW, P, Gp = 12.0, 2.45, 0.42
+    FH = P + 0.45
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    x0p = (FW - 4 * P - 3 * Gp) / 2; y = FH - P - 0.02
+    for k, e in enumerate(evals):
+        x = x0p + k * (P + Gp)
+        a = fig.add_axes([x / FW, y / FH, P / FW, P / FH])
+        landscape(a, f, 1.06 * lim, n_levels=7, log=False)
+        points(a, de_frames[gens[k]], VERM, s=55, z=8)
+        a.plot(0, 0, marker="*", ms=22, color=DARK, mec="white", mew=1.4, zorder=9)
+        a.set_xlim(-1.06 * lim, 1.06 * lim); a.set_ylim(-1.06 * lim, 1.06 * lim)
+        ax0.text(x + P / 2, y - CAP_GAP, M(f"{e:,}") + " evaluations", ha="center", va="top", fontsize=19,
+                 color=DARK)
+        if k < 3:
+            ax0.plot(x + P + Gp / 2, y + P / 2, marker=">", ms=12, color=DARK, mec="none")
+    fig.savefig(OUT / "de_only_strip.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
 
 
 # ── what SHADE and L-SHADE change in DE (2026-11-27) ─────────────────────────
@@ -2986,12 +3013,15 @@ def cma_de_table():
 OPS3 = [("DE 1", "#EDB48A"), ("DE 2", VERM), ("ES", BLUE)]
 
 
+FIXED_GEOM = (0.6, 3.4, 0.55)          # x of the first panel, panel width, gap (inches); the slide sets the names by it
+
+
 def fixed_shares(named=False):
     """Three ways to fix the split before the run, as the share of new points over the run (schematic).
     named: the method's name above each panel, for the handout (the slide sets the names as text)."""
-    FW, FH, P, Gp, H = 12.0, (4.0 if named else 3.55), 3.2, 0.8, 2.45
+    FW, FH, H = 12.0, (4.0 if named else 3.55), 2.45
+    x0, P, Gp = FIXED_GEOM
     fig = plt.figure(figsize=(FW, FH))
-    x0 = 0.6
     e = np.linspace(0, 1, 200)
     titles = ["Separate populations and budgets", "Every operator on each point", "Stages in a fixed order"]
     for k in range(3):
@@ -3014,12 +3044,14 @@ def fixed_shares(named=False):
                 a.text(0.5, (j + 0.5) / 3, nm, ha="center", va="center", fontsize=18,
                        color="white" if j else DARK, fontweight="bold")
         else:                                    # HSES: one stage after another
-            a.fill_between(e, 0, 1, where=e <= 0.3, color="#B8C2CC", lw=0)
-            a.fill_between(e, 0, 1, where=(e >= 0.3) & (e <= 0.7), color=BLUE, lw=0)
-            a.fill_between(e, 0, 1, where=e >= 0.7, color="#B8C2CC", lw=0)
-            a.plot([0.3, 0.3], [0, 1], color="white", lw=2); a.plot([0.7, 0.7], [0, 1], color="white", lw=2)
-            for xm in (0.15, 0.85):
-                a.text(xm, 0.5, "Each\nvariable", ha="center", va="center", fontsize=18, color=DARK, linespacing=1.1)
+            c1, c2 = 0.345, 0.655                # wide enough for "Sampling" and "CMA-ES" at 18 pt
+            a.fill_between(e, 0, 1, where=e <= c1, color="#B8C2CC", lw=0)
+            a.fill_between(e, 0, 1, where=(e >= c1) & (e <= c2), color=BLUE, lw=0)
+            a.fill_between(e, 0, 1, where=e >= c2, color="#B8C2CC", lw=0)
+            a.plot([c1, c1], [0, 1], color="white", lw=2); a.plot([c2, c2], [0, 1], color="white", lw=2)
+            for xm in (c1 / 2, (1 + c2) / 2):    # HSES's univariate sampling stage, in the words of the winners slide
+                a.text(xm, 0.5, "Sampling\nper\nvariable", ha="center", va="center", fontsize=18, color=DARK,
+                       linespacing=1.0)
             a.text(0.5, 0.5, "CMA-ES", ha="center", va="center", fontsize=18, color="white", fontweight="bold")
         a.set_xlim(0, 1); a.set_ylim(0, 1)
         a.set_xticks([]); a.set_yticks([])
@@ -3094,16 +3126,14 @@ def reward_kinds():
         u = g_["used"]                               # room at the bottom of the block for the slide's "Used by"
         a = fig.add_axes([(bx + 0.55) / FW, (by + u + 0.32) / FH, (bw - 1.1) / FW, (bh - u - 0.82) / FH])
         a.set_facecolor("none")
-        cols = [c if i == best else to_rgba(c, 0.3) for i, (_, c) in enumerate(OPS3)]
-        a.bar(range(3), q, color=cols, width=0.62)
+        a.bar(range(3), q, color=[c for _, c in OPS3], width=0.62)   # colours keep their operator on every bar
         for i, v in enumerate(q):
-            a.text(i, v + max(q) * 0.04, M(fmt.format(v)), ha="center", va="bottom", fontsize=18,
-                   color=DARK if i == best else GRAY)
+            a.text(i, v + max(q) * 0.04, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
         a.set_ylim(0, max(q) * 1.3); a.set_yticks([]); a.set_xticks([])
         for i, (nm, _) in enumerate(OPS3):
             a.annotate(nm, (i, 0), xycoords=("data", "axes fraction"), xytext=(0, -6), textcoords="offset points",
                        ha="center", va="top", fontsize=18, color=DARK if i == best else GRAY,
-                       fontweight="bold" if i == best else "normal")
+                       fontweight="bold" if i == best else "normal")       # the top operator: bold name only
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
         a.tick_params(length=0)
@@ -3128,20 +3158,20 @@ def rule_kinds(bars_only=False):
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
 
     def bars(a, vals, hi, fmt="{:.2f}", top=1.0, extra=None):
-        cl = [c if (hi is None or i == hi) else to_rgba(c, 0.3) for i, c in enumerate(cols)]
-        a.bar(range(3), vals, color=cl, width=0.62)
+        # every bar keeps its operator's colour; the operator a rule favours is marked by its bold name only
+        a.bar(range(3), vals, color=cols, width=0.62)
         if extra is not None:                    # UCB: the bonus on top of the reward, hatched
-            ec = [c if i == hi else to_rgba(c, 0.35) for i, c in enumerate(cols)]
             # no outline (it would stick out past the bar below); a light tint of the colour marks the area
-            a.bar(range(3), extra, bottom=vals, color=[to_rgba(c, 0.15) for c in ec], edgecolor=ec, hatch="//",
+            a.bar(range(3), extra, bottom=vals, color=[to_rgba(c, 0.15) for c in cols], edgecolor=cols, hatch="//",
                   width=0.62, lw=0)
         tops = vals + (extra if extra is not None else 0)
-        if extra is not None:
+        if extra is not None:                    # a score, not a probability: one operator is chosen
             a.text(0, tops[0] + 0.03, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)
+            a.text(hi, tops[hi] + 0.03, "Chosen", ha="center", va="bottom", fontsize=18, color=DARK,
+                   fontweight="bold")
         for i, v in enumerate(vals):
             if extra is None:
-                a.text(i, tops[i] + 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18,
-                       color=DARK if (hi is None or i == hi) else GRAY)
+                a.text(i, tops[i] + 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
         a.set_ylim(0, top); a.set_yticks([]); a.set_xticks([]); a.set_facecolor("none")
         for i, nm in enumerate(names):
             a.annotate(nm, (i, 0), xycoords=("data", "axes fraction"), xytext=(0, -6), textcoords="offset points",
@@ -3153,20 +3183,22 @@ def rule_kinds(bars_only=False):
     # top: the rewards, a small chart centred, its title above
     ax.text(FW / 2, FH - 0.04, "Success rate " + r"$q_k$", ha="center", va="top", fontsize=19, color=DARK)
     a = fig.add_axes([(FW / 2 - 1.1) / FW, (FH - 1.42) / FH, 2.2 / FW, 0.92 / FH])
-    bars(a, q, None, top=0.62)
-    # three blocks
+    bars(a, q, None, top=0.78)
+    # three blocks: two give probabilities, UCB picks one operator
     bw, gap, bh = g_["bw"], g_["gap"], 2.8
-    specs = [("Probability matching", pm, None, None, r"p_k = p_{\min} + c\, q_k"),
+    specs = [("Probability matching", pm, 0, None,
+              r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}"),
              ("Adaptive pursuit", ap, 0, None, r"p_{\mathrm{best}} \rightarrow p_{\max}"),
-             ("UCB bandit", q, int(np.argmax(q + bonus)), bonus, r"\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
+             ("UCB bandit", q, int(np.argmax(q + bonus)), bonus,
+              r"k^* = \arg\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
     for k, (name, vals, hi, extra, eq) in enumerate(specs):
         bx = k * (bw + gap)
         ax.add_patch(FancyBboxPatch((bx, 0), bw, bh, boxstyle="round,pad=0,rounding_size=0.12", fc=PANEL,
                                     ec="none", zorder=0))
         ax.text(bx + bw / 2, bh - 0.22, name, ha="center", va="center", fontsize=19, color=DARK, fontweight="bold")
-        a = fig.add_axes([(bx + 0.55) / FW, 0.95 / FH, (bw - 1.1) / FW, (bh - 1.45) / FH])
-        bars(a, vals, hi, top=1.0, extra=extra)
-        ax.text(bx + bw / 2, 0.3, f"${eq}$", ha="center", va="center", fontsize=19, color=DARK)
+        a = fig.add_axes([(bx + 0.55) / FW, 1.12 / FH, (bw - 1.1) / FW, (bh - 1.62) / FH])
+        bars(a, vals, hi, top=1.08, extra=extra)
+        ax.text(bx + bw / 2, 0.4, f"${eq}$", ha="center", va="center", fontsize=19, color=DARK)
     fig.savefig(OUT / ("rule_bars.png" if bars_only else "rule_kinds.png"), transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -3399,11 +3431,9 @@ def _formula_box(ax0, eq, y0=3.36, h=0.86, fs=22, box=True):
         yy = y0 + h / 2 + (len(lines) - 1 - 2 * i) * h / (2 * len(lines)) * 0.95
         t = ax0.text((CX0 + CX1) / 2, yy, e[1:] if e.startswith("~") else f"${e}$", ha="center", va="center",
                      fontsize=fs, color=DARK, zorder=2)
-        for size in range(fs, 13, -1):           # keep the formula inside the strip, sums and fractions too
-            t.set_fontsize(size)
-            bb = t.get_window_extent(r).transformed(inv)
-            if bb.height <= h / len(lines) - 0.04 and bb.width <= CX1 - CX0 - 2 * PAD - 0.3:
-                break
+        bb = t.get_window_extent(r).transformed(inv)   # one size on every card: never shrunk to fit, so a formula
+        if bb.height > h / len(lines) - 0.04 or bb.width > CX1 - CX0 - 2 * PAD - 0.3:   # that does not fit is reported
+            print(f"FORMULA DOES NOT FIT ({bb.width:.2f} x {bb.height:.2f} in): {e}")
 
 
 def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
@@ -3423,11 +3453,11 @@ def _sym_rows(ax0, rows, x, y, col, dy=0.33, fs=20, rule_to=None):
 # Gaps by relation (inches): a figure and its caption below are closest, a title and its figure next, and a
 # title and the element above it (another group) farthest.
 CAP_GAP, TITLE_GAP, GROUP_GAP = 0.1, 0.16, 0.45
-FBOX = (2.70, 4.30)          # the white box of a step card: 0.16 inside above the formula and below the rows
-FORM = (3.48, 0.66)          # formula block (bottom, height) inside the box; sums with limits fit at full size
-SYM_Y, SYM_DY = 3.25, 0.27   # the symbol rows: set apart from the formula, smaller, grey and tight together
-SUB_Y = 2.13                 # centre of the example's title: GROUP_GAP below the box
-EX_TOP = 1.85                # top of the example area: TITLE_GAP below the title
+FBOX = (2.64, 4.30)          # the white box of a step card: 0.16 inside above the formula and below the rows
+FORM = (3.42, 0.72)          # formula block (bottom, height) inside the box; fractions fit at 22 pt, never shrunk
+SYM_Y, SYM_DY = 3.19, 0.27   # the symbol rows: set apart from the formula, smaller, grey and tight together
+SUB_Y = 2.07                 # centre of the example's title: GROUP_GAP below the box
+EX_TOP = 1.79                # top of the example area: TITLE_GAP below the title
 
 
 def _legend_rows(ax0, rows, xr, y, dy=0.27):
@@ -3512,12 +3542,14 @@ def cma_wheel(stage):
         _ellipse(a, m, S, BLUE, lw=3.2)
         points(a, G[3], BLUE, s=45, z=8)
         a.plot(*m, "+", ms=22, mew=3.5, color=DARK, zorder=9)
-        w_, V_ = np.linalg.eigh(S); ax_ = V_[:, 1] * 2 * np.sqrt(w_[1]); ax_ = ax_ if ax_[0] > 0 else -ax_
-        _arrow(a, m, m + ax_, BLUE, lw=2.6, ms=18)
-        nrm = np.array([-ax_[1], ax_[0]]) / np.linalg.norm(ax_)
-        a.text(*(m - 0.5 * nrm + np.array([0.1, -0.1])), r"$m$", fontsize=22, color=DARK, ha="center", va="center",
+        # sigma as on the sampling page: a dashed circle of radius 2 sigma (the size before any shape) with a
+        # horizontal arrow; the solid ellipse is the shape C gives it
+        from matplotlib.patches import Circle as Circ
+        a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2.0, ls=(0, (5, 4)), zorder=6))
+        _arrow(a, m, m + np.array([2 * sig, 0]), BLUE, lw=2.6, ms=18)
+        a.text(m[0] - 0.42, m[1] + 0.05, r"$m$", fontsize=22, color=DARK, ha="center", va="center",
                path_effects=_halo(), zorder=11)
-        a.text(*(m + 0.55 * ax_ + 0.45 * nrm), r"$\sigma$", fontsize=22, color=BLUE, ha="center", va="center",
+        a.text(m[0] + sig, m[1] - 0.42, r"$\sigma$", fontsize=22, color=BLUE, ha="center", va="center",
                path_effects=_halo(), zorder=11)
         a.text(0.06, 0.06, r"Covariance $C$", transform=a.transAxes, fontsize=18, color=BLUE, ha="left", va="bottom",
                path_effects=_halo(), zorder=11)
@@ -3530,11 +3562,11 @@ def cma_wheel(stage):
                 [(r"y_k", "Random step"), (r"C", "Covariance of the steps")],
                 r"Example of $\sigma$ and $C$"),
             2: (r"Mean $m$, toward the best $\mu$ points",
-                r"m \leftarrow \sum_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
+                r"m \leftarrow {\sum}_{i=1}^{\mu}\, w_i\, x_{i:\lambda}",
                 [(r"x_{i:\lambda}", r"The $i$-th best point"), (r"w_i", "Weight, larger if better")],
                 r"Example of weights, $\mu = 6$"),
             3: (r"Covariance $C$, along good steps",
-                r"C \leftarrow (1 - c_\mu)\, C + c_\mu \sum_{i=1}^{\mu}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
+                r"C \leftarrow (1 - c_\mu)\, C + c_\mu {\sum}_{i}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
                 [(r"y_{i:\lambda}", r"Step to $i$-th best, over $\sigma$"), (r"c_\mu", "Learning rate")],
                 "Example of a real run, zoomed in"),
             4: (r"Step size $\sigma$, from the path of $m$",
@@ -3543,7 +3575,7 @@ def cma_wheel(stage):
                 [(r"p_\sigma", "Path of the mean"),
                  (r"\ell", "Length of a random path")], "Example of a real run"),
         }[STEP[focus]]
-        area = _card_step(ax0, BLUE, *card, eq_fs=20 if STEP[focus] in (3, 4) else 22, num=focus + 1)
+        area = _card_step(ax0, BLUE, *card, num=focus + 1)          # every card formula at 22 pt
         _cma_extra(fig, ax0, STEP[focus], area, G)
     _check_margin(fig, f"cma_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"cma_wheel_{stage}.png")
@@ -3581,20 +3613,25 @@ def _cma_extra(fig, ax0, focus, area, G):
             landscape(a, sq, lim, center=tuple(mk), n_levels=12, log=False)   # sqrt keeps the shading even
             _ellipse(a, mk, sk ** 2 * Ck, BLUE, lw=2.4)
     else:
-        fr, hist = _cma_real_run(45)
-        a = fig.add_axes([(x0 + 0.75) / WFW, (y0 + 0.62) / WFH, (x1 - x0 - 1.0) / WFW, (y1 - y0 - 0.75) / WFH])
+        # the first 20 generations on a linear axis, so both behaviours of the card show: sigma grows while the
+        # steps point the same way (far from the optimum), then shrinks once they turn back and forth
+        fr, hist = _cma_real_run(21)
+        a = fig.add_axes([(x0 + 0.75) / WFW, (y0 + 0.55) / WFH, (x1 - x0 - 1.0) / WFW, (y1 - y0 - 0.6) / WFH])
         s_ = np.array([h[1] for h in hist])
-        a.semilogy(np.arange(len(s_)), s_, color=BLUE, lw=2.6)
+        a.plot(np.arange(len(s_)), s_, color=BLUE, lw=2.6)
         k = int(np.argmax(s_))
-        a.set_yticks([1e-3, 1]); a.set_yticklabels([M(r"10^{-3}"), M("1")])
-        a.set_xticks([0, 20, 40]); a.set_xticklabels([M(0), M(20), M(40)])
-        a.minorticks_off(); a.set_ylim(s_.min() * 0.4, s_.max() * 4)  # room inside the axes for the label above the peak
+        a.set_yticks([0, 1]); a.set_yticklabels([M("0"), M("1")])
+        a.set_xticks([0, 10, 20]); a.set_xticklabels([M(0), M(10), M(20)])
+        a.set_xlim(0, 20); a.set_ylim(0, s_.max() * 1.6)       # room above the peak for its label
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
         a.tick_params(labelsize=18, pad=2)
-        a.set_ylabel(r"$\sigma$", fontsize=22, rotation=0, labelpad=4, va="center")
+        a.set_ylabel(r"$\sigma$", fontsize=22, rotation=0, labelpad=12, va="center")
         a.set_xlabel("Generation", fontsize=18, color="#4A4A4A", labelpad=0)
-        # no notes beside the plot: the rise and the fall speak for themselves, and the talk names them
+        # the two behaviours named in the words of the big panel, each beside its part of the line
+        a.text(k + 0.3, s_[k] + 0.1, r"Larger $\sigma$", ha="center", va="bottom", fontsize=18, color=BLUE)
+        j = k + 7
+        a.text(j + 0.3, s_[j] + 0.12, r"Smaller $\sigma$", ha="left", va="bottom", fontsize=18, color=BLUE)
 
 
 def de_wheel(stage):
@@ -3644,7 +3681,7 @@ def de_wheel(stage):
                 [(r"u", "Trial point from step 2"), (r"f", "Objective value")],
                 r"Example of a better and a worse $u$"),
         }[focus]
-        area = _card_step(ax0, VERM, *card, eq_fs=20 if focus == 1 else 22, num=focus + 1)
+        area = _card_step(ax0, VERM, *card, num=focus + 1)
         _de_extra(fig, ax0, focus, area, S)
     _check_margin(fig, f"de_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"de_wheel_{stage}.png")
@@ -3748,7 +3785,7 @@ def shade_wheel():
                        arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.8, mutation_scale=12))
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
-    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
+    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated for each point, every generation", marked=(0, 1, 4))
     # two parallel sections, each headed by the numbers of the steps it explains: (1, 5) the memory, (2) mutation
     from matplotlib.patches import FancyBboxPatch
     for y0_, y1_ in ((2.16, WFH - 0.04), (0.04, 1.98)):      # two cards, one per section, 0.18 apart
@@ -3807,8 +3844,17 @@ def shade_wheel():
     ax0.text(bx0 + 0.2, ym, r"Draw $CR_i$", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
     ax0.text(bx1 - 1.3, ym, "Mean of", ha="left", va="center", fontsize=18, color=DARK, zorder=4)
     ax0.plot(bx1 - 0.25, ym, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)
-    ax0.text((bx0 + bx1) / 2, by0 - 0.1, r"Filled = improved,  $M_F$: Cauchy draws", ha="center",
-             va="top", fontsize=18, color=GRAY)
+    # a small key under the box: the two marks of the draws (M_F, drawn from a Cauchy curve, is in the notes)
+    rr_ = fig.canvas.get_renderer(); inv_ = ax0.transData.inverted(); yk = by0 - 0.24; items = []; x = 0.0
+    for filled, t in ((True, "Improved"), (False, "Not improved")):
+        mk = (ax0.plot(x, yk, "o", ms=11, color=VERM, mec="white", mew=1.2, zorder=4)[0] if filled else
+              ax0.plot(x, yk, "o", ms=10, mfc="white", mec=GRAY, mew=1.5, zorder=4)[0])
+        tt = ax0.text(x + 0.17, yk, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        x = tt.get_window_extent(rr_).transformed(inv_).x1 + 0.4
+        items.append((mk, tt))
+    dx = (bx0 + bx1) / 2 - (x - 0.4) / 2
+    for mk, tt in items:
+        mk.set_xdata([v + dx for v in mk.get_xdata()]); tt.set_x(tt.get_position()[0] + dx)
     # (2) the changed mutation: a small picture beside the formula, in the same form as the card above
     head(1.98 - 0.36, (2,), "Mutation toward a top point")   # the same place in its card as the heading above
     Pm = 1.05; mx0, my0 = CX0 + PAD, 0.28
@@ -3981,8 +4027,11 @@ def spacma_page(stage):
         # left: the population, the key in one row under it
         P = 3.55; xl = (0.65 + 7.05) / 2 - P / 2; yl = 0.92
         a = fig.add_axes([xl / WFW, yl / WFH, P / WFW, P / WFH])
-        _spacma_draw(a, 0, True, S)
-        _ellipse(a, m, C, BLUE, lw=2.4, ls=(0, (5, 4)))
+        landscape(a, f, 4.0, n_levels=10, log=False)
+        # L-SHADE's points are members of the population; CMA-ES's are new points drawn from N(m, C), so they
+        # lie in its ellipse (two standard deviations), drawn over the points so no point hides its outline
+        points(a, pop[to_de], VERM, s=70, z=8); points(a, samples, BLUE, s=70, z=8)
+        _ellipse(a, m, C, BLUE, lw=2.6, ls=(0, (5, 3)), z=9)
         ax0.text(xl + P / 2, yl + P + TITLE_GAP, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
                  va="bottom", fontsize=19, color=DARK)
         r_ = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
@@ -4033,7 +4082,9 @@ def spacma_page(stage):
         gain = []
         for p, de in new:                            # gain over the parent's value, illustrative
             gain.append(max(0.0, np.median(fit) - f(p)))
-        P = 3.7; ym = 0.45                            # room above for the title and what the size means
+        # the title's top on the card's top, TITLE_GAP above the map; the caption under the map ends at the card's
+        # bottom; the bars stand on the map's bottom line and their title sits on the map title's line
+        ym = 0.04 + 0.27 + CAP_GAP; P = WFH - 0.04 - 0.27 - TITLE_GAP - ym
         a = fig.add_axes([0.75 / WFW, ym / WFH, P / WFW, P / WFH])
         landscape(a, f, 4.0, n_levels=10, log=False)   # only the new points that improved, nothing unlabelled
         order = np.argsort(gain)[::-1]                # large squares first, so the small ones stay visible on top
@@ -4045,19 +4096,20 @@ def spacma_page(stage):
         ax0.text(0.75 + P / 2, WFH - 0.04, "Example of improved new points", ha="center", va="top", fontsize=19,
                  color=DARK)
         ax0.text(0.75 + P / 2, ym - CAP_GAP, "Size = improvement", ha="center", va="top", fontsize=18, color=GRAY)   # below
-        ax0.add_patch(FancyArrowPatch((4.65, ym + P / 2), (5.25, ym + P / 2), arrowstyle="-|>", mutation_scale=20,
-                                      color=DARK, lw=2.2))
-        b = fig.add_axes([5.45 / WFW, ym / WFH, 1.45 / WFW, (P - 0.3) / WFH])
+        xa = 0.75 + P + 0.15; bxl = 5.55
+        ax0.add_patch(FancyArrowPatch((xa, ym + P * 0.4), (bxl - 0.1, ym + P * 0.4), arrowstyle="-|>",
+                                      mutation_scale=20, color=DARK, lw=2.2))   # between the two, at the bars' middle
+        b = fig.add_axes([bxl / WFW, ym / WFH, 1.4 / WFW, P / WFH])
         b.bar([0, 1], [3, 1], color=[VERM, BLUE], width=0.6)
         b.set_xticks([0, 1]); b.set_xticklabels([r"$\Delta_1$", r"$\Delta_2$"], fontsize=22)
-        b.set_yticks([]); b.set_ylim(0, 3.6); b.set_xlim(-0.6, 1.6); b.tick_params(length=0)
+        b.set_yticks([]); b.set_ylim(0, 3.45); b.set_xlim(-0.6, 1.6); b.tick_params(length=0)
         for sp in ("top", "right", "left"):
             b.spines[sp].set_visible(False)
         for i, v in enumerate([3, 1]):
             b.text(i, v + 0.08, M(v), ha="center", va="bottom", fontsize=20, color=DARK)
-        ax0.text(6.17, WFH - 0.04, "Total gain", ha="center", va="top", fontsize=19, color=DARK)
+        ax0.text(bxl + 0.7, WFH - 0.04, "Total gain", ha="center", va="top", fontsize=19, color=DARK)
         area = _card_step(ax0, HYB, "FCP update by the gains",
-                          r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \frac{\Delta_1}{\Delta_1 + \Delta_2}",
+                          r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \dfrac{\Delta_1}{\Delta_1 + \Delta_2}",
                           [(r"\Delta_1", "Gain made by L-SHADE"), (r"\Delta_2", "Gain made by CMA-ES")],
                           r"Example of $\Delta_1 = 3$ and $\Delta_2 = 1$")
         x0, y0, x1, y1 = area
@@ -4100,7 +4152,7 @@ def ea4_page(stage):
         a.add_patch(plt.Polygon([[0, 1.03], [-0.1, 1.24], [0.1, 1.24]], color=DARK))
         a.set_xlim(-1.75, 1.75); a.set_ylim(-1.45, 1.55); a.set_aspect("equal"); a.axis("off")
         ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ of the next generation", ha="center", va="top", fontsize=19, color=DARK)
-        area = _card_step(ax0, HYB, "Four components in turn",
+        area = _card_step(ax0, HYB, "One component per generation",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
                           [(r"s_h", "Successes, initial value 2"), (r"p_h", r"Chance of component $h$")],
                           "Example of IDEbd with 4 successes")
@@ -4147,7 +4199,7 @@ def ea4_page(stage):
                 k_.set_xdata([v + dx for v in k_.get_xdata()])
             else:
                 k_.set_x(k_.get_position()[0] + dx)
-        area = _card_step(ax0, HYB, "Reset of every count below 1/20",
+        area = _card_step(ax0, HYB, "Reset at a probability below 1/20",
                           r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
                           [(r"\min_h\, p_h", "Lowest of the four"), (r"s_h", r"Successes of component $h$")],
                           "Example of a reset")
