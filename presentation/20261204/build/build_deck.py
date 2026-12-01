@@ -1695,6 +1695,16 @@ for sl in prs.slides:
             if ref is not None:
                 ref.set("idx", "0")
 
+# python-pptx adds the notes master's relationship but not <p:notesMasterIdLst> in presentation.xml. PowerPoint
+# tolerates that; Keynote refuses the whole file ("invalid file format"). Add the list after the slide masters.
+_prs_el = prs.part._element
+if _prs_el.find(qn("p:notesMasterIdLst")) is None:
+    _nm = [r.rId for r in prs.part.rels.values() if r.reltype.endswith("/notesMaster")]
+    if _nm:
+        _lst = _prs_el.makeelement(qn("p:notesMasterIdLst"), {})
+        _lst.append(_lst.makeelement(qn("p:notesMasterId"), {qn("r:id"): _nm[0]}))
+        _prs_el.find(qn("p:sldMasterIdLst")).addnext(_lst)
+
 out = (HERE / "render" / "20261204_static.pptx") if STATIC else (HERE.parent / "20261204.pptx")
 out.parent.mkdir(exist_ok=True)
 prs.save(str(out))
