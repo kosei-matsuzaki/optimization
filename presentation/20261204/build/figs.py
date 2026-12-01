@@ -3039,7 +3039,8 @@ def fixed_shares(named=False):
                            arrowprops=dict(arrowstyle="<|-|>", color=DARK, lw=1.8, mutation_scale=14))
             a.text(0.39, lows[0] + shares[0] / 2, "Exchange", ha="right", va="center", fontsize=18, color=DARK)
         elif k == 1:                             # CoDE: three DE strategies make a trial for every point
-            for j, (nm, col) in enumerate([("DE 1", VERM_SOFT), ("DE 2", VERM), ("DE 3", "#8A3B0A")]):
+            for j, (nm, col) in enumerate([("One difference", VERM_SOFT), ("Two differences", VERM),
+                                            ("No crossover", "#8A3B0A")]):   # CoDE's three DE strategies, in plain words
                 a.fill_between(e, j / 3, (j + 1) / 3, color=col, lw=0)
                 a.text(0.5, (j + 0.5) / 3, nm, ha="center", va="center", fontsize=18,
                        color="white" if j else DARK, fontweight="bold")

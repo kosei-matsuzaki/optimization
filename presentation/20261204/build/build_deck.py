@@ -310,6 +310,12 @@ def method_head(s, name, who, col):
     r = p.add_run(); r.text = f"  ({who})"; _run(r, {}, T_BODY, False, MUTED)
 
 
+def full_name(s, text_):
+    """The full name of an abbreviated method, small and grey under the headline, on the page that introduces it."""
+    tb = text(s, MX, HEAD_T + I(0.52), CW, I(0.34), text_, size=T_SEC, color=MUTED)
+    tb.name = "chrome"
+
+
 def method_strip(s, name, who, img, keys, col, note=None):
     """A page of a method's step-by-step strip. Every page keeps the method's headline; the strip is drawn at
     the slide's full width so the steps beside the enlarged one can run off the edges."""
@@ -523,8 +529,8 @@ def s_dependence():
     picture_centered(s, "cma_de_visual.png", SW // 2, BODY_T + I(0.05), h=I(4.1))
     source(s, ["coco"], "Setup: Our runs in 2 variables, 480 evaluations on the valley and 930 on local minima | "
                         "Points per generation, CMA-ES 12 and DE 20 on the valley, CMA-ES 6 by default and DE 30 on local minima | "
-                        "BBOB in 10 variables, COCO data, evaluations to an error of 10^-8 | "
-                        "IPOP-CMA-ES faster on 18 of the 24 functions, L-SHADE with restarts on 5")
+                        "BBOB: Black-Box Optimization Benchmarking, 10 variables, COCO data, evaluations to an error of 10^-8 | "
+                        "IPOP-CMA-ES, CMA-ES restarted with a growing population, faster on 18 of the 24, L-SHADE on 5")
 
 def s_question():
     s = content("So who gets the next evaluation, and based on what?",
@@ -585,6 +591,7 @@ def s_lpsr_gif():
     method_intro(s, "L-SHADE", "Tanabe & Fukunaga, 2014",
                                   "lpsr_strip.png", ["tanabe2014"], col=VERM,
                  note="Setup: DE with L-SHADE’s reduction of the population, 80 to 4 points | F = 0.5, CR = 0.9, 2 variables")
+    full_name(s, "SHADE with Linear population size reduction")
 
 def s_loop():
     s = content("The common loop of combining methods",
@@ -598,7 +605,10 @@ def s_loop():
                 "その報酬から次の選択確率を決めて上に戻します。"
                 "手法ごとに違うのは、報酬の測り方と、選択確率への変え方です。"
                 "配分を固定する手法は、4 から上に戻る矢印がない特別な場合です。")
-    picture_centered(s, "loop_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.75))
+    picture_centered(s, "loop_flow.png", SW // 2, BODY_T - I(0.1), h=I(4.3))
+    source(s, "Note: DE 1: a random point plus a scaled difference of two points | "
+              "DE 2: a pull toward the best point plus a scaled difference | "
+              "ES: Evolution Strategy, a draw from a normal distribution around good points")
 
 
 def s_aos():
@@ -662,8 +672,8 @@ def s_rules():
              "Drop in best value", "Trained policy", "Learned before the run"),
             ("RDEx", "2025", "tao2026", [("DE 1", D_), ("DE 2", D_)], "Improvement",
              "Probability matching", "Starts at 0.7")]
-    cw = [I(2.72), I(4.26), I(2.55), CW - I(9.53)]      # measured: longest name, four chips (+0.15 clear), longest reward
-    top = BODY_T - I(0.1); hh, h = I(0.5), I(0.74)
+    cw = [I(2.72), I(4.26), I(2.6), CW - I(9.58)]       # measured: longest name, four chips (+0.15 clear), longest reward
+    top = BODY_T - I(0.1); hh, h = I(0.42), I(0.66)
     heads = ["Algorithm", "Components", "Reward", "Rule"]
     x = MX
     for c, t_ in enumerate(heads):
@@ -683,8 +693,8 @@ def s_rules():
         cx = MX + cw[0] + I(0.1)
         for t_, (fill, col) in parts:
             cwid = I(font.getlength(t_) / 720 + 0.26)          # text width plus the same margin on both sides
-            box(s, cx, y + I(0.15), cwid, h - I(0.3), fill=fill)
-            tb = text(s, cx, y + I(0.15), cwid, h - I(0.3), t_, size=16, bold=True, color=col,
+            box(s, cx, y + I(0.14), cwid, h - I(0.28), fill=fill)
+            tb = text(s, cx, y + I(0.14), cwid, h - I(0.28), t_, size=16, bold=True, color=col,
                       align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
             tb.text_frame.word_wrap = False
             cx += cwid + I(0.12)                                # at least 0.1 in between boxes
@@ -698,6 +708,8 @@ def s_rules():
     rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
     rl.line.color.rgb = INK; rl.line.width = Pt(1.5)
     keys = sorted([r[2] for r in rows], key=cite)
+    s._fig_note = ("Note: DE-like: EBO, modelled on butterflies; DE 1 to DE 3: DE variants with different ways to make new points | "
+                   "CoBiDE, IDEbd, jSO, JDE21, MadDE, NL-SHADE-RSP: improved versions of DE")
     source(s, keys, headline=False)
 
 
@@ -769,11 +781,11 @@ def s_winners():
     from PIL import ImageFont
     font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160)
     n = len(rows); cw_ = int(CW / n)
-    y_line = BODY_T + I(0.8)
+    y_line = BODY_T + I(0.72)
     ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX + cw_ // 2, y_line, MX + CW - cw_ // 2, y_line)
     ln.line.color.rgb = LINE; ln.line.width = Pt(2)
     d = I(0.42)
-    ch, cg = I(0.42), I(0.1)                         # chip height and the gap between stacked chips (>= 0.1 in)
+    ch, cg = I(0.38), I(0.1)                         # chip height and the gap between stacked chips (>= 0.1 in)
     low = 0
     for k, (yr, nm, key, comb, parts) in enumerate(rows):
         cx = MX + int(cw_ * (k + 0.5))
@@ -807,7 +819,9 @@ def s_winners():
     keys = [r[2] for r in rows]
     source(s, sorted(set(keys + ["biedrzycki"]), key=cite),
            f"* 2nd in the recomputed CEC 2022 ranking {mark(['biedrzycki'])}.", headline=False)
-    s._fig_note = "Note: Years with a different format or no published winner omitted"
+    s._fig_note = ("Note: CEC: IEEE Congress on Evolutionary Computation, with a yearly competition | "
+                   "IMODE: Improved Multi-Operator DE; NL-SHADE-RSP, L-SRTDE: improved versions of L-SHADE | "
+                   "Years with a different format or no published winner omitted")
 
 
 def s_ela():
@@ -1348,6 +1362,7 @@ def s_ea4eig():
                 "右下は IDEbd が当たって 4 回成功した例で、回数が 9 から 13 に増え、次に当たる確率が上がります。"
                 "図の回数は説明のための例です。")
     ea4_page(s, "intro")
+    full_name(s, "Cooperative model of four evolutionary algorithms with eigen crossover")
 
 
 def s_ea4_reset():
@@ -1462,6 +1477,7 @@ def s_shade_draw():
                 "F の平均は二乗を使うので、大きめの値に寄ります。"
                 "記憶の下の印は、塗りつぶした丸が改善した点、白抜きの丸が改善しなかった点です。")
     method_strip(s, "SHADE", "Tanabe & Fukunaga, 2013", "shade_wheel.png", ["tanabe2013"], VERM)
+    full_name(s, "Success-History based Adaptive Differential Evolution")
 
 def cma_page(s, stage):
     method_strip(s, "CMA-ES", "Hansen & Ostermeier, 2001", f"cma_wheel_{stage}.png", ["hansen2001", "hansen2016"],
@@ -1519,7 +1535,7 @@ def s_de_run():
                 "930 回の評価では、ほとんどの点が最適解とそのすぐ隣の谷にいます。"
                 "CMA-ES との比較は、両方の手法を説明し終えたあと、組み合わせの章の最初で見ます。")
     picture_centered(s, "de_only_strip.png", SW // 2, BODY_T + I(0.2), w=CW)
-    source(s, "Setup: DE/rand/1/bin with 30 points, 2 variables | F = 0.5, CR = 0.9")
+    source(s, "Setup: Basic DE with 30 points, 2 variables | F = 0.5, CR = 0.9")
 
 def s_shade():
     s = content("SHADE’s memory of CR on two landscapes",
@@ -1551,7 +1567,7 @@ def s_de_tuning():
                 "そのため、CR を大きくして座標をまとめて変える必要があります。"
                 "良い設定は問題によって逆になるので、問題ごとに調整が必要になります。")
     picture_centered(s, "de_tuning_bars.png", SW // 2, BODY_T + I(0.05), h=I(4.3))
-    source(s, "Setup: DE/rand/1/bin with 50 points, 10 variables, median of 5 runs | "
+    source(s, "Setup: Basic DE with 50 points, 10 variables, median of 5 runs | "
               "Rastrigin function for many local minima, independent variables | "
               "Rotated ellipsoid for the elongated valley, dependent variables")
 
@@ -1581,6 +1597,7 @@ def s_cma_flow():
                 "その円を共分散 C が谷の向きに伸ばしたものが、実線の楕円です。"
                                 "次の 4 枚では輪を回し、説明する手順を右に出して拡大します。")
     cma_page(s, "intro")
+    full_name(s, "Covariance Matrix Adaptation Evolution Strategy")
 
 def s_cma_eq():
     s = content("The mean moves and C stretches toward good steps",
@@ -1613,6 +1630,7 @@ def s_spacma_flow():
                 "CMA-ES の平均 m と共分散 C は、L-SHADE が作った点も含めた集団全体の上位から学びます。"
                 "集団は L-SHADE と同じく予算に比例して小さくします。")
     spacma_page(s, "intro")
+    full_name(s, "L-SHADE with Semi-Parameter Adaptation, combined with CMA-ES")
 
 
 def s_spacma_eq():

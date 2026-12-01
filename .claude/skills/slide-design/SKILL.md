@@ -121,6 +121,7 @@ description: スライド（輪講・発表・進捗報告のデッキ）を作�
 - **独特な言い回しや造語を使わず、誰でも分かる一般的な用語を使う**（2026-11-24）。記号（x）や比喩（narrow tilted valley、dips、shares、credit、parts）ではなく、その分野で普通に使う語か、平易な説明にする。
   - 例: x → Variables、narrow tilted valley → Elongated in a diagonal direction、dips → local minima、shares → probabilities、credit → reward、parts → components、centre/size/shape → mean/step size/covariance、split → allocation、hand out points → Assign operators。
   - 使った語はデッキ全体で統一する。
+- **略称の手法名は、その手法を解説する最初のページの見出しの下に正式名を灰色で書く**（2026-12-02、ユーザーの指示。概観の地図や表には書かない）。部品の名前（DE 1、CoBiDE など）は、図の下の注に平易な一言で説明する。current-to-pbest/1 のような戦略名は使わず、何をするかを普通の言葉で書く。
 - 専門用語は初出で定義するか、平易な語に言い換える（例: trials → new points、ill-conditioned → narrow valleys）。
 - 同じものは全スライドで同じ語で呼ぶ（operator、learned rule など）。
 
