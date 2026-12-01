@@ -625,22 +625,24 @@ def s_aos_eq():
     source(s, ["thierens", "fialho"])
 
 def s_rules():
-    s = content("Learned methods: allocation rules in recent work",
-                "近年の組み合わせた手法も同じループで、配分の規則だけが違います。"
-                "LSHADE-SPACMA は改善量の比で点ごとの確率を動かします。"
-                "EBOwithCMAR は、蝶の行動をもとにした EBO に、CMA-ES を使う段階を加えた手法です。良さと広がりで部分集団ごとに採点します。"
-                "IMODE は Improved Multi-Operator DE の略で、改善量に比例して配ります。EA4eig は成功回数でルーレットを回します。"
-                "右の列 Minimum が、各演算子の確率の下限です。"
-                "どの規則も確率に下限を置くか、下がりすぎたら戻すので、どの部品にも評価が残ります。")
+    s = content("Learned methods: reward and rule in recent work",
+                "近年の組み合わせた手法を、前の 2 枚の二つの焦点、報酬と規則で並べました。"
+                "LSHADE-SPACMA と IMODE は改善量、EBOwithCMAR は良さと広がり、EA4eig は成功回数を報酬にします。"
+                "EBOwithCMAR は、蝶の行動をもとにした EBO に、CMA-ES を使う段階を加えた手法です。"
+                "IMODE は Improved Multi-Operator DE の略です。"
+                "規則はどれも報酬に比例させる probability matching で、違いはほぼ報酬の測り方にあります。"
+                "灰色の小さな数字は確率の範囲です。どの部品の確率も 0 にならないよう、下限と上限で挟みます。"
+                "EA4eig は範囲の代わりに、どれかの確率が 20 分の 1 を下回ったら全員の回数を戻します。"
+                "確率を配る単位は、LSHADE-SPACMA と IMODE が点ごと、EBOwithCMAR が部分集団ごと、EA4eig が世代ごとです。")
     D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
-    rows = [("LSHADE-SPACMA", "2017", [("L-SHADE", D_), ("CMA-ES", E_)], "Per point, improvement", "0.2"),
-            ("EBOwithCMAR", "2017", [("DE-like", D_), ("CMA-ES", E_)], "Per group, quality and spread", "0.1"),
-            ("IMODE", "2020", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement", "0.1"),
+    rows = [("LSHADE-SPACMA", "2017", [("L-SHADE", D_), ("CMA-ES", E_)], "Improvement", "0.2 to 0.8"),
+            ("EBOwithCMAR", "2017", [("DE-like", D_), ("CMA-ES", E_)], "Quality and spread", "0.1 to 0.9"),
+            ("IMODE", "2020", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Improvement", "0.1 to 0.9"),
             ("EA4eig", "2022", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
-             "Per generation, successes", "1/20")]
-    cw = [I(2.85), I(4.3), I(3.45), CW - I(10.6)]     # measured: longest name, four chips, longest rule
+             "Success count", "Reset below 1/20")]
+    cw = [I(2.75), I(4.5), I(2.4), CW - I(9.65)]       # measured: longest name, four chips (+0.15 clear), longest reward
     top = BODY_T - I(0.1); hh, h = I(0.55), I(0.86)
-    heads = ["Algorithm", "Components", "Probability update", "Minimum"]
+    heads = ["Algorithm", "Components", "Reward", "Rule"]
     x = MX
     for c, t_ in enumerate(heads):
         text(s, x + (I(0.15) if c == 0 else I(0.1)), top, cw[c], hh, t_, size=T_SEC, bold=True, color=MUTED,
@@ -648,7 +650,7 @@ def s_rules():
         x += cw[c]
     from PIL import ImageFont
     font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 160)
-    for k, (nm, res, parts, how, low) in enumerate(rows):
+    for k, (nm, res, parts, reward, rng_) in enumerate(rows):
         y = top + hh + k * h
         rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, y, MX + CW, y)
         rl.line.color.rgb = INK if k == 0 else LINE; rl.line.width = Pt(1.5 if k == 0 else 1.0)
@@ -656,7 +658,7 @@ def s_rules():
         text(s, MX + I(0.15), y, cw[0] - I(0.15), h,
              [[B(nm), R(" " + mark([key]), MUTED, size=14, base=30000)],
               {"runs": [R(res, MUTED, size=16)], "gap": 2}], size=T_SEC,
-             anchor=MSO_ANCHOR.MIDDLE).text_frame.word_wrap = False
+             anchor=MSO_ANCHOR.MIDDLE, spacing=0.95).text_frame.word_wrap = False
         cx = MX + cw[0] + I(0.1)
         for t_, (fill, col) in parts:
             cwid = I(font.getlength(t_) / 720 + 0.26)          # text width plus the same margin on both sides
@@ -666,13 +668,11 @@ def s_rules():
             tb.text_frame.word_wrap = False
             cx += cwid + I(0.12)                                # at least 0.1 in between boxes
         x = MX + cw[0] + cw[1]
-        text(s, x + I(0.1), y, cw[2] - I(0.1), h, how, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, x + I(0.1), y, cw[2] - I(0.1), h, reward, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)   # the 3 measures
         x += cw[2]
-        if nm == "EA4eig":                                   # the bound, and under it what happens below it
-            math(s, low, x + I(0.1), y + I(0.1), size=T_SEC + 2)
-            text(s, x + I(0.1), y + I(0.47), I(1.3), I(0.3), "with reset", size=16, color=MUTED)
-        else:
-            math(s, low, x + I(0.1), y + h // 2, size=T_SEC + 2, cy=True)   # the size of the row's text
+        text(s, x + I(0.1), y, cw[3] - I(0.1), h,                # the rule of the slide before, its range under it
+             [[R("Probability matching")], {"runs": [R(rng_, MUTED, size=16)], "gap": 2}], size=T_SEC,
+             anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
     yb = top + hh + len(rows) * h
     rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
     rl.line.color.rgb = INK; rl.line.width = Pt(1.5)

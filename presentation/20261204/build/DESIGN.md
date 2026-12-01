@@ -418,3 +418,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01 追記: 31 枚目の新しい点を横一列に（演算子ごとに淡い色の帯、名前は帯の下）。凡例の Filled = … とブロックの補足（Improved / made など）を削除。
 - 2026-12-01 追記: 31 枚目の Used by を削除（手法名はノートで）、出典行の文献も外す。DE の改善した点の大きさに差をつけ（面積が改善量に比例、合計は 0.7 / 1.2 / 2.0 のまま）、点を大きく。
 - 2026-12-01: 32 枚目を 31 枚目と同じ形に（上に報酬＝成功率の小さな棒、下に 3 つの規則のブロックを横並び。各ブロックは名前、多く配る演算子を濃くした棒、棒の下に式。一言の説明は削除、UCB の斜線の棒に Bonus のラベル）。
+- 2026-12-01: 33 枚目の表の列を Algorithm / Components / Reward / Rule に（31・32 枚目の二つの焦点に対応）。Minimum の列（確率の下限）を削除し、範囲は Rule の下に灰色で（0.2 to 0.8 など、EA4eig は Reset below 1/20）。見出しを Learned methods: reward and rule in recent work に。
