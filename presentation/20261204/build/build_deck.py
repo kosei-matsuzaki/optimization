@@ -1107,7 +1107,7 @@ def s_purpose():
     source(s, ["rice"], headline=False)
 
 def s_ea():
-    s = content("Evolutionary algorithms with a population of points",
+    s = content("Evolutionary algorithms",
                 "近くを試すだけでは閉じ込められるので、点の集まりで探す進化計算を使います。"
                 "上の段は集団が世代ごとに変わる様子で、散らばった点が星の印の最適解のまわりに集まっていきます。"
                 "矢印 1 本が 1 世代で、g は世代の番号です。"
