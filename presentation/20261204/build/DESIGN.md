@@ -504,3 +504,11 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
   - Improved components「One part of a rule improved」: 同じ DE の規則を同じ親と同じ乱数で 1 世代、F = 1.4（Fixed setting）と F = 0.5（Adapted setting）。親より良い点を塗り、悪い点を白抜きに。実際の計算で 2 of 10 better と 6 of 10 better。例は部品ごとに 1 行（Settings SHADE 2013、Population size L-SHADE 2014、Parents SPS 2015、Restart IPOP-CMA-ES 2005）。手順の番号の印はなくした。
   - Combination of methods（Today’s topic、Rice の番号）: 同じ親に二つの規則の新しい点を一緒に（青の標本と朱の差の点）、右に新しい点の割合の例の棒（60% / 40%、手法の色）。割合は例。
 - 文献番号はカードの左から読む順。ノートを新しい図に合わせて書き直し（塗りの点が親より良い点、配分と協調の導入）。
+
+### 2026-12-01 追記: 8 枚目の図を簡素に（ユーザーの指示）
+
+- 親を 6 点（6 枚目の世代 0 の 10 点のうち `AP_PARENTS`）に減らし、地形に白い薄い覆い（alpha 0.4）をかけて色の印を目立たせた。各図で一つのことだけを示す。
+- New components: 正規分布の楕円と青い新しい点 4 つ。差の規則は一つの作り方だけ（黒い差の矢印と、F = 0.5 で足した朱色の矢印、その先の新しい点 1 つ）。
+- Improved components: 同じ三つの親の同じ作り方を F = 1.4（Fixed setting、良い谷を飛び越える）と F = 0.5（Adapted setting、最適解の近く）で計算。両方の新しい点が図の内側に入る親を探して選んだ（`AP_DE`、x_r1 = (0.61, −2.83)、F = 0.5 で (0.81, −0.85)、F = 1.4 で (1.18, 2.70)、最適解は (0.9, −0.6)）。塗り分けと点の数を削除。例は 2 行（SHADE 2013, L-SHADE 2014 / SPS 2015, IPOP-CMA-ES 2005）、改良する部分はノートで。
+- Combination of methods: 楕円と青 3 点、朱 3 点だけ。割合の棒は数値なし、キャプションは Share of new points。
+- カードの高さを中身に合わせた（`AP["FH"]` を見出し・図・キャプション・例 2 行から計算）。カード 2 は例の行が収まるよう少し広く（3.65 / 4.25 / 3.8 in）。

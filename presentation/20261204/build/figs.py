@@ -4920,27 +4920,32 @@ def goal_problem():
     plt.close(fig)
 
 
-# three cards of the same width in figure inches; titles, sub-lines and the example lines are slide text
-AP = dict(FW=12.0, FH=4.9, cards=((0.0, 3.9), (4.05, 7.95), (8.1, 12.0)), head=1.0, P=1.52, gap=0.35)
+# three cards of the same width in figure inches; titles, sub-lines and the example lines are slide text.
+# The cards are as tall as their content: heading, panels, two-line captions, two example lines.
+AP = dict(FW=12.0, cards=((0.0, 3.65), (3.8, 8.05), (8.2, 12.0)), head=1.0, P=1.6, gap=0.35, cap=0.62, ex=0.68,
+          bottom=0.2)
+AP["FH"] = AP["head"] + 0.1 + AP["P"] + CAP_GAP + AP["cap"] + AP["ex"] + AP["bottom"]
+AP_PARENTS = [0, 1, 3, 4, 7, 9]        # six of the ten points of slide 6 at g = 0
+AP_DE = (1, 3, 7)                       # x_r1, x_r3 -> x_r2: F = 0.5 lands by the optimum, F = 1.4 overshoots
 
 
 def _ap_layout():
-    """Panels of each card (two per card, the same places in every card) and the line of the captions."""
+    """Panels of each card (two per card, the same places in every card) and the top of the example lines."""
     top = AP["FH"] - AP["head"] - 0.1
     py = top - AP["P"]
     xs = [[(x0 + x1) / 2 - AP["P"] - AP["gap"] / 2, (x0 + x1) / 2 + AP["gap"] / 2] for x0, x1 in AP["cards"]]
-    return xs, py, py - CAP_GAP - 0.62          # panel lefts, panel bottom, top of the example lines
+    return xs, py, py - CAP_GAP - AP["cap"]
 
 
 def approaches():
-    """Slide 8: the three directions of research on the same landscape and the same parents (the population at
-    g = 0 of slide 6). 1 a new rule for new points: a normal distribution learned from the best half, and a scaled
-    difference of two points. 2 the same DE rule with a fixed, too large F (1.4) and an adapted F (0.5), one
-    generation with the same random choices, new points better than their parent filled. 3 both rules on one
-    population, with an example share of the new points."""
+    """Slide 8: the three directions of research on the same landscape and the same six parents, one point per
+    panel. 1 two new rules: a normal distribution (four new points) and a scaled difference of two points (one
+    construction). 2 the same DE construction with F = 1.4 (overshoots) and F = 0.5 (lands by the optimum).
+    3 both rules on one population, and a share of the new points without numbers."""
     from matplotlib.patches import FancyBboxPatch
     E = _ea_gen()
-    f, lim, Par = E["f"], E["lim"], E["snaps"][0]
+    f, lim = E["f"], E["lim"]
+    P0 = E["snaps"][0]; Par = P0[AP_PARENTS]
     fit = np.array([f(p) for p in Par])
     FW, FH, P = AP["FW"], AP["FH"], AP["P"]
     xs, py, _ = _ap_layout()
@@ -4955,55 +4960,58 @@ def approaches():
 
     def panel(card, j):
         a = fig.add_axes([xs[card][j] / FW, py / FH, P / FW, P / FH])
-        landscape(a, f, lim, n_levels=9, log=False)
-        points(a, Par, PG, s=34, z=6)
+        landscape(a, f, lim, n_levels=7, log=False)
+        a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.4, lw=0, zorder=3))
+        points(a, Par, PG, s=40, z=6)
         return a
 
     def cap(card, j, t):
         ax0.text(xs[card][j] + P / 2, py - CAP_GAP, t, ha="center", va="top", fontsize=18, color=DARK, linespacing=1.0)
-    best = Par[np.argsort(fit)[:5]]
-    m, C = best.mean(0), np.cov(best.T) + 0.05 * np.eye(2)
-    rng = np.random.default_rng(10)
-    idx = np.array([rng.choice(np.delete(np.arange(len(Par)), i), 3, replace=False) for i in range(len(Par))])
-    clip = lambda V: np.clip(V, -lim + 0.15, lim - 0.15)
-    samples = m + rng.standard_normal((6, 2)) @ np.linalg.cholesky(C).T
-    # 1 new rules: a normal distribution, a difference of two points
+    best = Par[np.argsort(fit)[:3]]
+    m, C = best.mean(0), np.cov(best.T) + 0.15 * np.eye(2)
+    C = C * (2.0 / (2 * np.sqrt(np.linalg.eigvalsh(C).max()))) ** 2     # the ellipse (2 sd) at most 2.0 across
+    for sd in range(200):                              # four new points inside it, clear of the parents and each other
+        rng = np.random.default_rng(sd)
+        samples = m + rng.standard_normal((4, 2)) @ np.linalg.cholesky(0.45 * C).T
+        d = np.linalg.norm(samples[:, None] - np.vstack([Par, samples])[None], axis=2)
+        d[np.arange(4), len(Par) + np.arange(4)] = 9
+        if d.min() > 0.55 and np.all(np.abs(samples) < lim - 0.4) and np.linalg.norm(samples - f.c, axis=1).min() > 0.45:
+            break
+    r1, r3, r2 = (P0[i] for i in AP_DE)
+
+    def de(a, F_):
+        _arrow(a, r3, r2, DARK, lw=2.0, ms=13)                       # the difference of two points
+        v = r1 + F_ * (r2 - r3)
+        _arrow(a, r1, v, VERM, lw=2.6, ms=15)                        # F times it, added to x_r1
+        points(a, v, VERM, s=70, z=9)
+    # 1 new rules
     a = panel(0, 0)
-    _ellipse(a, m, C, BLUE, lw=2.4, z=7); points(a, samples, BLUE, s=46, z=8)
+    _ellipse(a, m, C, BLUE, lw=2.6, z=7); points(a, samples, BLUE, s=60, z=8)
     cap(0, 0, "Normal\ndistribution")
-    a = panel(0, 1)
-    V = Par[idx[:, 0]] + 0.5 * (Par[idx[:, 1]] - Par[idx[:, 2]])
-    # one construction drawn out (x_r3 -> x_r2, then F times it from x_r1): the longest difference whose x_r1 and
-    # new point stay clear of the optimum's star
-    ok = [k for k in range(len(V)) if np.linalg.norm(Par[idx[k, 0]] - f.c) > 1.0 and np.linalg.norm(V[k] - f.c) > 0.6
-          and np.all(np.abs(V[k]) < lim - 0.3)]
-    i = max(ok, key=lambda k: np.linalg.norm(Par[idx[k, 1]] - Par[idx[k, 2]]))
-    r1, r2, r3 = Par[idx[i]]
-    _arrow(a, r3, r2, DARK, lw=1.6, ms=11)
-    _arrow(a, r1, V[i], VERM, lw=2.2, ms=13)
-    points(a, clip(V), VERM, s=46, z=8)
+    a = panel(0, 1); de(a, 0.5)
     cap(0, 1, "Difference of\ntwo points")
-    # 2 the same rule, F fixed too large or adapted: filled = better than its parent
+    # 2 the same construction, F fixed too large or adapted
     for j, (F_, t) in enumerate(((1.4, "Fixed setting"), (0.5, "Adapted setting"))):
-        a = panel(1, j)
-        V = Par[idx[:, 0]] + F_ * (Par[idx[:, 1]] - Par[idx[:, 2]])
-        better = np.array([f(v) for v in V]) < fit
-        Vc = clip(V)
-        a.scatter(*Vc[better].T, s=46, color=VERM, edgecolors="white", linewidths=1.0, zorder=8)
-        a.scatter(*Vc[~better].T, s=40, facecolors="white", edgecolors=VERM, linewidths=1.8, zorder=8)
-        cap(1, j, f"{t}\n{int(better.sum())} of {len(V)} better")
-    # 3 both rules on one population, and the share of the new points
+        a = panel(1, j); de(a, F_)
+        cap(1, j, t)
+    # 3 both rules on one population, and the share of new points
     a = panel(2, 0)
-    _ellipse(a, m, C, BLUE, lw=2.4, z=7)
-    V = Par[idx[:, 0]] + 0.5 * (Par[idx[:, 1]] - Par[idx[:, 2]])
-    points(a, clip(V[:6]), VERM, s=46, z=8); points(a, samples[:4], BLUE, s=46, z=8)
+    _ellipse(a, m, C, BLUE, lw=2.6, z=7); points(a, samples[:3], BLUE, s=60, z=8)
+    import itertools                                  # three DE points (F = 0.5) inside the panel, apart from the rest
+    V = []
+    for i, j, k in itertools.permutations(range(len(Par)), 3):
+        v = Par[i] + 0.5 * (Par[j] - Par[k])
+        if (np.all(np.abs(v) < lim - 0.5) and np.min(np.linalg.norm(Par - v, axis=1)) > 0.6
+                and np.linalg.norm(v - f.c) > 0.6 and all(np.linalg.norm(v - w) > 1.0 for w in V + list(samples[:3]))):
+            V.append(v)
+        if len(V) == 3:
+            break
+    points(a, np.array(V), VERM, s=60, z=8)
     cap(2, 0, "Two rules on\none population")
-    bx = xs[2][1] + P / 2 - 0.3                       # the share bar in the second panel's place
-    for y0_, h_, c_, t_ in ((py, 0.6 * P, VERM, "60%"), (py + 0.6 * P, 0.4 * P, BLUE, "40%")):
+    bx = xs[2][1] + P / 2 - 0.3
+    for y0_, h_, c_ in ((py, 0.6 * P, VERM), (py + 0.6 * P, 0.4 * P, BLUE)):
         ax0.add_patch(plt.Rectangle((bx, y0_), 0.6, h_, color=c_, lw=0, zorder=2))
-        ax0.text(bx + 0.3, y0_ + h_ / 2, M(t_), ha="center", va="center", fontsize=18, color="white", zorder=3)
-    cap(2, 1, "Example share\nof new points")
-    # the key of the colours, once, under the cards' figures is not needed: the slide's sub-lines name the rules
+    cap(2, 1, "Share of\nnew points")
     _check_margin(fig, "approaches", right=FW, left=0)
     fig.savefig(OUT / "approaches.png", transparent=True, bbox_inches=None)
     plt.close(fig)
