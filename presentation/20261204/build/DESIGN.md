@@ -512,3 +512,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Improved components: 同じ三つの親の同じ作り方を F = 1.4（Fixed setting、良い谷を飛び越える）と F = 0.5（Adapted setting、最適解の近く）で計算。両方の新しい点が図の内側に入る親を探して選んだ（`AP_DE`、x_r1 = (0.61, −2.83)、F = 0.5 で (0.81, −0.85)、F = 1.4 で (1.18, 2.70)、最適解は (0.9, −0.6)）。塗り分けと点の数を削除。例は 2 行（SHADE 2013, L-SHADE 2014 / SPS 2015, IPOP-CMA-ES 2005）、改良する部分はノートで。
 - Combination of methods: 楕円と青 3 点、朱 3 点だけ。割合の棒は数値なし、キャプションは Share of new points。
 - カードの高さを中身に合わせた（`AP["FH"]` を見出し・図・キャプション・例 2 行から計算）。カード 2 は例の行が収まるよう少し広く（3.65 / 4.25 / 3.8 in）。
+- BBOB の紹介（2026-12-01、ユーザーの指示）: 背景の 9 枚目から、組み合わせの章の Results of the two combinations の直後（40/47）へ移した。前後のノート（背景の Contents、Approaches、Strengths、Results、BBOB）のつなぎを直した。

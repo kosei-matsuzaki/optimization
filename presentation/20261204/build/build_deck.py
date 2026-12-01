@@ -475,7 +475,7 @@ def s_toc(current=0):
             ("Summary", "Main points", INK)]
     if current == 0:
         note = ("今日の内容です。背景では、ブラックボックス最適化と進化計算の仕組みを見たあと、この分野の目的と難しさ、"
-                "それに対する研究の三つの方向を見ます。今日の話題はそのうちの組み合わせです。最後に標準のテスト関数 BBOB を紹介します。"
+                "それに対する研究の三つの方向を見ます。今日の話題はそのうちの組み合わせです。"
                 "そのあと、部品になる CMA-ES と DE をそれぞれ説明します。"
                 "次に二つを一つの実行の中で組み合わせる方法を、評価の配分と情報のやり取りの二つの面から見ます。"
                 "そのあと、組み合わせた部品が本当に効いているかを確かめた研究と、競技会の結果を紹介します。"
@@ -540,7 +540,7 @@ def s_dependence():
                 "小さな谷がたくさんある地形では、930 回の評価で最適解の近くに入ったのが CMA-ES は 100 回中 28 回、DE は 96 回でした。"
                 "この比較では、どちらも 1 世代の点の数をその手法の普通の値にしています。局所解の多い地形では、CMA-ES は pycma の既定の 6 点、DE は 30 点です。"
                 "CMA-ES を DE と同じ 30 点にして同じ条件で 100 回走らせると、74 回でした。点を増やすと大きく良くなりますが、DE の 96 回には届きません。"
-                "図の下の最後の注は、背景で見た BBOB の 24 関数での比較です。"
+                "図の下の最後の注は、手法を比べる標準のテスト関数群 BBOB の 24 関数での比較です。中身はこの章の後半で見ます。"
                 "COCO の公開データで、10 変数のとき誤差が 10 のマイナス 8 乗に届くまでの評価回数を比べました。"
                 "比べたのは、集団を大きくして再スタートする IPOP-CMA-ES と、再スタートを付けた L-SHADE です。"
                 "IPOP-CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも届いていません。"
@@ -748,7 +748,7 @@ def s_shares():
 def s_combo_results():
     s = content("Results of the two combinations",
                 "ここまでの 2 つの組み合わせを、部品の手法と同じ条件で走らせて比べました。"
-                "私たちの実装で、BBOB の 24 関数を 10 変数にし、評価回数 25,000 回で 20 回ずつ走らせています。"
+                "私たちの実装で、手法を比べる標準のテスト関数群 BBOB の 24 関数を 10 変数にし、評価回数 25,000 回で 20 回ずつ走らせています。"
                 "上が LSHADE-SPACMA と 2 つの部品、下が EA4eig と 4 つの部品で、淡い帯の行が組み合わせです。"
                 "Solved は、20 回の半分以上で誤差が 10 のマイナス 8 乗を下回った関数の数です。"
                 "Best と Worst は、そのブロックの中で平均誤差が一番小さい関数と一番大きい関数の数です。"
@@ -764,7 +764,7 @@ def s_combo_results():
                 "評価の一部が弱い部品に回るので、強い部品だけを使うより詰め切れない関数があります。"
                 "CoBiDE は元の論文のとおりに作った単独の版で、EA4eig の中の CoBiDE とは細部が違います。"
                 "CMA-ES は再スタートのない素の版です。正準環境ではない手元の計算機で回した結果です。"
-                "次のスライドで、どの関数で増えて、どの関数で減ったかを見ます。")
+                "次のスライドで BBOB の 24 関数がどんな関数かを見てから、どの関数で増えて、どの関数で減ったかを見ます。")
     picture_centered(s, "combo_results.png", SW // 2, BODY_T + I(0.05), w=I(11.4))
     source(s, "Setup: Our implementations, BBOB, 10 variables, 25,000 evaluations, 20 runs | "
               "Solved: error below 10^-8 in at least half the runs | "
@@ -1377,7 +1377,7 @@ def s_approach():
                 "右の棒は、新しい点をどちらの規則にどれだけ作らせるかの割合です。この割合をどう決めるかが配分の問題です。"
                 "また、正規分布は朱色の点も含めた集団全体から作れるので、手法の間で情報をやり取りできます。これが協調です。"
                 "どの手法にどれだけ評価を配るかという問いは、Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
-                "このあと、手法を比べる標準のテスト関数 BBOB を見てから、部品になる CMA-ES と DE を説明します。")
+                "このあと、部品になる CMA-ES と DE を説明します。")
     from figs import AP, _ap_layout
     keys = ["hansen2001", "storn", "tanabe2013", "tanabe2014", "guo2015sps", "auger2005", "rice"]
     for k in keys:
@@ -1419,7 +1419,7 @@ def s_bbob():
                 "四つ目と五つ目は局所解の多い多峰の関数です。"
                 "四つ目は全体として一つの大きな谷の形があり、五つ目はその形が弱く、どこに最適解があるかの手がかりが少ない関数です。"
                 "例えば 17 番は Schaffer の F7、20 番は Schwefel、21 番は 101 個の山を重ねた Gallagher の関数です。"
-                "目的のスライドで言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しく、組み合わせの章で、組み合わせた手法がこの中のどれを解いたかを見ます。")
+                "背景の目的で言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しく、次のスライドで、組み合わせた手法がこの中のどれを解いたかを見ます。")
     picture_centered(s, "bbob_groups.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
     source(s, ["hansen2009bbob"], "Note: Each function drawn in 2 variables, darker for lower values | "
                                   "Star at the optimum, functions from the ioh package used in our runs")
@@ -1960,13 +1960,13 @@ def s_spacma_run():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_problem(); s_examples(); s_hard(); s_ea(); s_goal(); s_approach(); s_bbob()
+s_problem(); s_examples(); s_hard(); s_ea(); s_goal(); s_approach()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_tuning(); s_shade_draw(); s_lpsr_gif()
 s_dependence(); s_ways()
 s_loop(); s_map(); s_reward(); s_rule(); s_rules()
 s_coop_shared(); s_coop_eig(); s_coop_handover()
-s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_combo_results(); s_hard_solved()
+s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_combo_results(); s_bbob(); s_hard_solved()
 s_biedrzycki(); s_winners()
 s_summary(); s_refs()
 MAIN_TOTAL = _PAGE                            # pages of the main flow, title to references
