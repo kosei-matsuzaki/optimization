@@ -2834,56 +2834,88 @@ def lshade_effect():
 
 
 def cma_de_visual():
-    """CMA-ES and DE side by side as pictures: how each makes new points on the landscape it suits, a short
-    caption under each, and one strip of the 24 BBOB functions coloured by the faster of the two (COCO data)."""
+    """CMA-ES and DE as a 2 x 3 grid: rows are the methods, columns two landscapes and BBOB. Each landscape cell is
+    a real run with the same budget for both methods (path of the mean or of the best point, the final points),
+    its result written under it; the last column counts the BBOB functions each solved faster (COCO data)."""
     d = json.loads(DATA.read_text())
     ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
     win = {}
     for fn in range(1, 25):
         a_, b_ = ip[str(fn)]["ert"], ls[str(fn)]["ert"]
         win[fn] = None if not (np.isfinite(a_) or np.isfinite(b_)) else ("cma" if a_ < b_ else "de")
-    FW, FH = 10.4, 4.75                          # no wide empty margins, so the slide shows it larger
+    fv, R = rotated_valley(theta=35, cond=30)
+    ras = Rastrigin()
+
+    def de_run(f, lim, n, G, seed):                # DE/rand/1/bin, F = 0.5, CR = 0.9; the best point's path
+        rng = np.random.default_rng(seed); P = rng.uniform(-lim, lim, (n, 2)); fit = np.array([f(p) for p in P])
+        path = [P[np.argmin(fit)].copy()]
+        for _ in range(G):
+            for i_ in range(n):
+                a1, b1, c1 = rng.choice([j_ for j_ in range(n) if j_ != i_], 3, replace=False)
+                v = P[a1] + 0.5 * (P[b1] - P[c1]); m_ = rng.random(2) < 0.9; m_[rng.integers(2)] = True
+                u = np.clip(np.where(m_, v, P[i_]), -lim, lim); fu = f(u)
+                if fu <= fit[i_]:
+                    P[i_], fit[i_] = u, fu
+            path.append(P[np.argmin(fit)].copy())
+        return P, fit, np.array(path)
+    # valley: 480 evaluations each (CMA-ES 40 generations of 12, DE 24 generations of 20)
+    _, hist = _cma_real_run(40)
+    cma_v = (np.array([h[0] for h in hist]), hist[-1], fv(hist[-1][0]))
+    Pd, fd, pathd = de_run(fv, 3.0, 20, 24, 0)
+    # many local minima: 930 evaluations each, the runs of the DE slide
+    de_frames, de_fit = _de_rastrigin(5, 30)
+    cma_r, _ = _cma_rastrigin(6, 930)
+    FW, FH = 12.0, 4.65
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    P, yP = 2.35, 1.72
-    rng = np.random.default_rng(3)
-    for c, (cx, name, col) in enumerate(((2.65, "CMA-ES", BLUE), (7.75, "DE", VERM))):
-        ax0.text(cx, yP + P + 0.16, name, ha="center", va="bottom", fontsize=24, color=col, fontweight="bold")
-        a = fig.add_axes([(cx - P / 2) / FW, yP / FH, P / FW, P / FH])
-        if c == 0:                               # one distribution, its shape learned along the valley
-            f, R = rotated_valley(theta=35, cond=30)
-            landscape(a, f, 3.0)
-            m = -0.7 * R[:, 0]; S = R @ np.diag([2.6, 0.09]) @ R.T
-            pts = m + rng.standard_normal((12, 2)) @ np.linalg.cholesky(S * 0.45).T
-            _ellipse(a, m, S * 0.45, BLUE, lw=2.8)
-            points(a, pts, BLUE, s=40, z=8)
-            a.plot(*m, "+", ms=18, mew=3, color=DARK, zorder=9)
-            lines = ("Strong on elongated valleys", r"One normal distribution, learns its shape $C$")
-        else:                                    # a population, new points from differences
-            landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
-            pop = rng.uniform(-2.8, 2.8, (16, 2))
-            r1, r2, r3 = np.array([-2.0, -1.8]), np.array([1.9, 1.0]), np.array([0.4, -1.6])
-            pop[:3] = [r1, r2, r3]
-            points(a, pop, VERM_SOFT, s=36, z=6)
-            v = r1 + 0.8 * (r2 - r3)
-            points(a, np.vstack([r1, r2, r3]), VERM, s=60, z=7)
-            _arrow(a, r3, r2, DARK, lw=2.0, ms=14); _arrow(a, r1, v, VERM, lw=2.6, ms=16)
-            a.plot(*v, "o", ms=11, mfc="white", mec=VERM, mew=2.4, zorder=9)
-            lines = ("Strong on many local minima", "A population, new points from differences")
-        ax0.text(cx, yP - CAP_GAP, lines[0], ha="center", va="top", fontsize=20, color=DARK, fontweight="bold")
-        ax0.text(cx, yP - CAP_GAP - 0.36, lines[1], ha="center", va="top", fontsize=18, color="#4A4A4A")
-    # one strip: each square is a BBOB function, coloured by the method that solved it faster
-    sq, g = 0.26, 0.06
-    total = 24 * sq + 23 * g; x0 = FW / 2 - total / 2 + 0.85; y0 = 0.12
-    ax0.text(x0 - 0.2, y0 + sq / 2, "Faster on BBOB", ha="right", va="center", fontsize=19, color=DARK,
-             fontweight="bold")
-    order = sorted(range(1, 25), key=lambda fn: {"cma": 0, None: 1, "de": 2}[win[fn]])
-    for k, fn in enumerate(order):
-        colr = {"cma": BLUE, "de": VERM, None: "#D5DBE1"}[win[fn]]
-        ax0.add_patch(plt.Rectangle((x0 + k * (sq + g), y0), sq, sq, color=colr, lw=0))
-    n_c = sum(v == "cma" for v in win.values()); n_d = sum(v == "de" for v in win.values())
-    ax0.text(x0, y0 + sq + 0.06, f"CMA-ES {n_c}", ha="left", va="bottom", fontsize=18, color=BLUE, fontweight="bold")
-    ax0.text(x0 + total, y0 + sq + 0.06, f"DE {n_d}", ha="right", va="bottom", fontsize=18, color=VERM, fontweight="bold")
+    P_, capH = 1.55, 0.45
+    xs = [2.05, 2.05 + P_ + 1.3]; xb = xs[1] + P_ + 1.0   # landscape columns (room for captions), then BBOB
+    ys = [FH - 0.45 - P_, FH - 0.45 - 2 * P_ - capH]
+    for x, t in ((xs[0], "Elongated valley"), (xs[1], "Many local minima")):
+        ax0.text(x + P_ / 2, FH - 0.04, t, ha="center", va="top", fontsize=20, color=DARK)
+    ax0.text(xb + 12 * 0.14, FH - 0.04, "Faster on BBOB", ha="center", va="top", fontsize=20, color=DARK)
+    for r_, (name, col) in enumerate((("CMA-ES", BLUE), ("DE", VERM))):
+        y = ys[r_]
+        ax0.text(0.1, y + P_ / 2, name, ha="left", va="center", fontsize=24, color=col, fontweight="bold")
+        for c_ in range(2):
+            a = fig.add_axes([xs[c_] / FW, y / FH, P_ / FW, P_ / FH])
+            if c_ == 0:
+                landscape(a, fv, 3.0)
+                if r_ == 0:
+                    path, (m, s_, C), err = cma_v
+                    a.plot(*path.T, color=DARK, lw=1.8, alpha=0.75, zorder=5)
+                    a.plot(*path[0], "o", ms=9, color="white", mec=DARK, mew=2, zorder=9)
+                    a.plot(*path[-1], "o", ms=9, color=BLUE, mec="white", mew=1.3, zorder=9)
+                    cap = "Error " + _sci(err)
+                else:
+                    a.plot(*pathd.T, color=DARK, lw=1.8, alpha=0.75, zorder=5)
+                    a.plot(*pathd[0], "o", ms=9, color="white", mec=DARK, mew=2, zorder=9)
+                    points(a, Pd, VERM, s=30, z=8)
+                    cap = "Error " + _sci(fd.min())
+            else:
+                landscape(a, ras, 3.2, n_levels=7, log=False)
+                if r_ == 0:
+                    path = np.array([q[0] for q in cma_r])
+                    a.plot(*path.T, color=DARK, lw=1.8, alpha=0.75, zorder=5)
+                    a.plot(*path[0], "o", ms=9, color="white", mec=DARK, mew=2, zorder=9)
+                    m, s_, C, X = cma_r[-1]
+                    _ellipse(a, m, s_ * s_ * C, BLUE, lw=2.4); points(a, X, BLUE, s=26, z=8)
+                    cap = "Near the optimum in 28 of 100"
+                else:
+                    points(a, de_frames[-1], VERM, s=30, z=8)
+                    cap = "Near the optimum in 96 of 100"
+            a.set_xlim(a.get_xlim()); a.set_ylim(a.get_ylim())
+            better = (r_ == 0) == (c_ == 0)               # CMA-ES on the valley, DE on local minima
+            ax0.text(xs[c_] + P_ / 2, y - CAP_GAP, cap, ha="center", va="top", fontsize=18,
+                     color=col if better else DARK, fontweight="bold" if better else "normal")
+        # BBOB: one square per function, filled where this method was faster
+        sq, g = 0.11, 0.03; n = 0
+        for fn in range(1, 25):
+            hit = win[fn] == ("cma" if r_ == 0 else "de"); n += hit
+            ax0.add_patch(plt.Rectangle((xb + (fn - 1) * (sq + g), y + P_ / 2 - 0.2), sq, 0.4,
+                                        fc=col if hit else "#E3E7EB", ec="none"))
+        ax0.text(xb + 24 * (sq + g) + 0.08, y + P_ / 2, f"{n} of 24", ha="left", va="center", fontsize=20,
+                 color=col, fontweight="bold")
     fig.savefig(OUT / "cma_de_visual.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 

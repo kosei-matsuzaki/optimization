@@ -502,16 +502,17 @@ def s_problem():
 def s_dependence():
     sec("Combination")
     s = content("Strengths of CMA-ES and DE",
-                "ここまでの 2 つの手法を並べます。"
-                "CMA-ES は分布を一つ持ち、その形 C を谷に合わせて学びます。"
-                "DE は点の集団を持ち、点どうしの差で新しい点を作ります。"
-                "得意な地形も違い、CMA-ES は斜めに細長い谷、DE は変数が独立で小さな谷がたくさんある地形に強くなります。"
-                "下の四角の列は、連続最適化の標準のテスト関数群 BBOB の 24 関数での比較です。"
+                "ここまでの 2 つの手法を、同じ条件で走らせて並べました。"
+                "行が手法、左の 2 列が地形で、線は分布の平均または一番良い点が通った道、白い丸が出発点です。"
+                "斜めに細長い谷では同じ 480 回の評価で、CMA-ES の誤差は 10 のマイナス 13 乗、DE は 10 のマイナス 6 乗でした。"
+                "CMA-ES は谷の形を学ぶので、ずっと速く詰められます。"
+                "小さな谷がたくさんある地形では、930 回の評価で最適解の近くに入ったのが CMA-ES は 100 回中 28 回、DE は 96 回でした。"
+                "右の列は、連続最適化の標準のテスト関数群 BBOB の 24 関数での比較です。"
                 "IPOP-CMA-ES と、再スタートを付けた L-SHADE の公開データで、どちらが速く解いたかを四角の色で示しました。"
                 "CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも解けていません。"
                 "どちらか一つでは足りないので、1 回の実行の中で両方を使う方法が出てきました。")
     picture_centered(s, "cma_de_visual.png", SW // 2, BODY_T + I(0.05), h=I(4.4))
-    source(s, ["coco"], "Data: One square per BBOB function, 24 functions in 10 variables | IPOP-CMA-ES against L-SHADE with restarts, grey for neither")
+    source(s, ["coco"], "Data: Landscapes: our runs in 2 variables, 480 and 930 evaluations | BBOB: 24 functions in 10 variables, IPOP-CMA-ES against L-SHADE with restarts")
 
 def s_question():
     s = content("So who gets the next evaluation, and based on what?",
