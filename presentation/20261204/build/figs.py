@@ -4228,3 +4228,67 @@ def handout_crops():
     im = Image.open(OUT / "ea4_page_reset.png")
     w, h = im.size
     im.crop((0, 0, int(w * (CX0 - 0.15) / WFW), h)).save(OUT / "ea4_reset_plot.png")
+
+
+def combo_gain(combo):
+    """A combination against each of its components on the 24 BBOB functions (our runs, 10 variables, median of
+    20). One row per component: a bar up where the combination's median error is lower, down in the component's
+    colour where the component's is, its height the ratio of the medians in orders of magnitude; no bar where the
+    difference is not significant. The last row compares with the best component on each function. The counts of
+    the significant wins and losses sit at the right end of each row, at the height of its bars."""
+    d = json.loads((OUT.parent.parent / "figs" / "data" / "combo_gain.json").read_text())["sets"][combo]
+    name = {"EA4eig-Simpl": "IDEbd"}
+    colour = lambda m: BLUE if m == "CMA-ES" else VERM
+    rows = [(m, name.get(m, m), colour(m)) for m in d["components"]]
+    rows.append(("best", "Best of\nthe two" if len(rows) == 2 else "Best of\nthe four", GRAY))
+    cap = 4.0
+    n = len(rows); rh, gap = (0.95, 0.12) if n <= 3 else (0.58, 0.08)
+    FW, top_, bot_ = 12.0, 0.98, 0.36
+    FH = top_ + n * rh + (n - 1) * gap + bot_
+    fig = plt.figure(figsize=(FW, FH))
+    L, R = 2.3, 1.45                          # row names on the left, counts on the right
+    groups = [(1, 5, "Independent\nvariables"), (6, 9, "Moderate"), (10, 14, "Elongated"),
+              (15, 19, "Many minima,\nclear trend"), (20, 24, "Many minima,\nno trend")]
+    for k, (key, lab, c) in enumerate(rows):
+        y0 = FH - top_ - (k + 1) * rh - k * gap
+        ax = fig.add_axes([L / FW, y0 / FH, (FW - L - R) / FW, rh / FH])
+        for g, (a, b, glab) in enumerate(groups):
+            if g % 2 == 0:
+                ax.axvspan(a - 0.5, b + 0.5, fc="#F2F4F6", ec="none", zorder=0, lw=0)
+            if k == 0:                                   # above the triangles of the bars beyond the axis
+                ax.annotate(glab, ((a + b) / 2, cap + 0.3), xytext=(0, 12), textcoords="offset points",
+                            ha="center", va="bottom", fontsize=18, color=GRAY, linespacing=1.0)
+        better = worse = 0
+        for r in d["rows"]:
+            v = r["vs"][key]
+            if v["p"] >= 0.05:
+                continue
+            s = np.sign(v["log"]) or np.sign(v["mean_b"] - v["mean_c"])
+            h = float(np.clip(abs(v["log"]), 0.3, cap)) * s     # a tie of medians still shows as a short bar
+            col = HYB if s > 0 else colour(v["name"])
+            better += s > 0; worse += s < 0
+            ax.bar(r["f"], h, width=0.7, color=col, zorder=3)
+            if abs(v["log"]) > cap:                            # beyond the axis: a triangle at the end
+                ax.plot(r["f"], h, marker="^" if s > 0 else "v", ms=11, color=col, zorder=4, clip_on=False)
+        ax.axhline(0, color=DARK, lw=1.2, zorder=2)
+        for yv in (-3, 3):
+            ax.axhline(yv, color=LIGHT, lw=1.0, ls=(0, (3, 3)), zorder=1)
+        ax.set_xlim(0.4, 24.6); ax.set_ylim(-cap - 0.3, cap + 0.3)
+        ax.set_yticks([]); ax.set_xticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        fig.text(0.1 / FW, (y0 + rh / 2) / FH, lab, ha="left", va="center", fontsize=20, color=c,
+                 fontweight="bold", linespacing=1.0)
+        xr = (FW - R + 0.2) / FW
+        fig.text(xr, (y0 + rh * 0.72) / FH, f"Better {M(better)}", ha="left", va="center", fontsize=18, color=HYB)
+        fig.text(xr, (y0 + rh * 0.28) / FH, f"Worse {M(worse)}", ha="left", va="center", fontsize=18,
+                 color=GRAY if key == "best" else c)
+        if k == n - 1:
+            ax.set_xticks(range(1, 25)); ax.set_xticklabels([M(i) for i in range(1, 25)], fontsize=18)
+            ax.tick_params(axis="x", length=0)
+            fig.text(0.1 / FW, (y0 - 0.19) / FH, "BBOB function", ha="left", va="center", fontsize=18,
+                     color=DARK)                     # on the line of the numbers, in the column of the row names
+        if k == 0:                                           # the scale once, left of the first row's dashed line
+            ax.text(0.3, 3, M("1000×"), ha="right", va="center", fontsize=18, color=GRAY)
+    fig.savefig(OUT / f"combo_gain_{combo.split('-')[0].lower()}.png", bbox_inches=None, transparent=True)
+    plt.close(fig)

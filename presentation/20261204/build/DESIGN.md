@@ -442,3 +442,10 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 41 枚目: 見出し CEC winners, 2014 to 2025、2025 年 RDEx（灰色、DE 1・DE 2）、点の色の凡例、注 Years with a different format or no published winner omitted（図のない slide でも図の下の注を置けるように `_fig_note_top` と左余白の扱いを追加）。
 - Summary: 2 列目 More CMA-ES early on the elongated valley、3 列目の題 Effects of combining・More components, not always better。
 - 2026-12-02: 略称の手法の正式名を、手法解説の最初のページの見出しの下に灰色で（CMA-ES、SHADE、L-SHADE、LSHADE-SPACMA、EA4eig。full_name）。部品の平易な説明を図の下の注に（28 枚目 DE 1・DE 2・ES、33 枚目 DE-like・CoBiDE など・DE 1〜3、41 枚目 CEC・IMODE・NL-SHADE-RSP・L-SRTDE、27 枚目 BBOB・IPOP-CMA-ES）。30 枚目の CoDE の帯を One difference / Two differences / No crossover に。20・21 枚目の DE/rand/1/bin を Basic DE に。
+
+### 2026-12-01 組み合わせの効果の分析（2 枚追加）
+
+- 「組み合わせると部品よりどれだけ、どう良くなるか」の定量・定性の分析として、Effects of combining の章の冒頭に 2 枚を追加（`s_spacma_gain`、`s_ea4_gain`。章の Contents はこの前に移動）。
+- 図は `figs.combo_gain()`。データは `runs/20261013_145739_allmethods3_d10_quick`（自前の実装、BBOB-24、10 変数、25,000 評価、20 回、Windows ローカル＝正準環境ではない）から `figs/data/combo_gain.json` に集計した。誤差は 1e-8 で床打ち、Mann–Whitney p < 0.05 の関数だけ棒を描く。棒の高さは中央値の比（桁、±4 で打ち切り、超えたら三角）。上向きの灰色が組み合わせの勝ち、下向きは部品の色。行の右に勝ち・負けの数。最下行は関数ごとに一番良い部品との比較。
+- 主な数: LSHADE-SPACMA は L-SHADE に 10 勝 2 敗、CMA-ES に 11 勝 3 敗、良い方の部品に 7 勝 5 敗。EA4eig は CoBiDE 19-0、IDEbd 14-2、CMA-ES 9-10、jSO 5-9、一番良い部品に 1-13。CoBiDE は元論文どおりの単独版、IDEbd は `EA4eig-Simpl`（不具合修正済み）。
+- Contents の 5 章の説明を「Measured gains and competition results」に。Biedrzycki のノートの「前の章で見た」と、EA4eig の 2 枚目のノートの最後の文を書き換え。Summary のノートに新しい結果を 1 文ずつ追加（スライドの図と文は変えていない）。
