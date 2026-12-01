@@ -3128,7 +3128,9 @@ def rule_kinds(bars_only=False):
         a.bar(range(3), vals, color=cl, width=0.62)
         if extra is not None:                    # UCB: the bonus on top of the reward, hatched
             ec = [c if i == hi else to_rgba(c, 0.35) for i, c in enumerate(cols)]
-            a.bar(range(3), extra, bottom=vals, color="white", edgecolor=ec, hatch="//", width=0.62, lw=1.5)
+            # no outline (it would stick out past the bar below); a light tint of the colour marks the area
+            a.bar(range(3), extra, bottom=vals, color=[to_rgba(c, 0.15) for c in ec], edgecolor=ec, hatch="//",
+                  width=0.62, lw=0)
         tops = vals + (extra if extra is not None else 0)
         if extra is not None:
             a.text(0, tops[0] + 0.03, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)
@@ -3870,7 +3872,8 @@ def _ea4_draw(a, k, big, counts=(3, 9, 4, 6)):
     c = np.array(counts, float)
     if k == 2:                                       # successes are added to the chosen one's count
         a.bar(range(4), c, color=[e[1] for e in EA4], width=0.62)
-        a.bar(1, 4, bottom=c[1], color="white", edgecolor=VERM, hatch="//", width=0.62, lw=1.5)
+        from matplotlib.colors import to_rgba
+        a.bar(1, 4, bottom=c[1], color=to_rgba(VERM, 0.15), edgecolor=VERM, hatch="//", width=0.62, lw=0)   # no outline
         a.set_ylim(0, 16)
         if big:
             a.text(1, c[1] + 4.3, "+4", ha="center", va="bottom", fontsize=20, color=VERM)
