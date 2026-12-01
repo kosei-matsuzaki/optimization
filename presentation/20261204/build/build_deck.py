@@ -1229,18 +1229,7 @@ def s_reward():
                 "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。各棒グラフで濃い棒が一番の演算子です。")
     from figs import REWARD_BLOCKS as RB
     pic = picture_centered(s, "reward_kinds.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
-    sc = pic.width / I(RB["FW"])
-    who = [[("SaDE, EA4eig", ["qin2009", "bujok"])], [("AMALGAM-SO", ["vrugt2009"])],
-           [("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])]]
-    for k, lines in enumerate(who):                  # inside the bottom of each block: "Used by", then the methods
-        cx = pic.left + int(I(k * (RB["bw"] + RB["gap"]) + RB["bw"] / 2) * sc)
-        y = pic.top + int(I(RB["FH"] - RB["by"] - RB["used"] + 0.05) * sc)
-        paras = [{"runs": [R("Used by", MUTED, size=T_SMALL + 2)], "gap": 0}] + \
-                [{"runs": [R(ln, INK, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
-                 for ln, keys in lines]
-        text(s, cx - I(1.7), y, I(3.4), I(0.9), paras, align=PP_ALIGN.CENTER, spacing=0.95)
-    source(s, ["qin2009", "bujok", "vrugt2009", "latorre2010", "mohamed", "sallam"], "Note: Illustrative new points",
-           headline=False)
+    source(s, "Note: Illustrative new points")       # the methods that use each measure are named in the talk
 
 
 def s_rule():

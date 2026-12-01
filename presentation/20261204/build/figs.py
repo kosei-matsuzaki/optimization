@@ -3034,7 +3034,7 @@ def fixed_shares(named=False):
     plt.close(fig)
 
 
-REWARD_BLOCKS = dict(FW=12.0, FH=4.65, bw=3.76, gap=0.36, by=0.0, bh=2.95, used=0.95)   # shared with build_deck.s_reward
+REWARD_BLOCKS = dict(FW=12.0, FH=4.45, bw=3.76, gap=0.36, by=0.0, bh=2.6, used=0.1)   # shared with build_deck.s_reward
 
 
 def reward_kinds():
@@ -3044,29 +3044,32 @@ def reward_kinds():
     from matplotlib.colors import to_rgba
     from matplotlib.patches import FancyBboxPatch
     g_ = REWARD_BLOCKS
-    trials = {"DE 1": [0.12, 0.1, 0.18, 0.15, 0.15] + [0] * 5,    # improvement of each trial (0 = no gain)
-              "DE 2": [0.35, 0.45, 0.4] + [0] * 7,
+    trials = {"DE 1": [0.05, 0.22, 0.1, 0.25, 0.08] + [0] * 5,   # improvement of each trial (0 = no gain)
+              "DE 2": [0.2, 0.65, 0.35] + [0] * 7,                 # sums 0.7, 1.2 and 2.0 as before
               "ES": [2.0] + [0] * 3}
+    rad = lambda g: 0.05 + 0.22 * np.sqrt(g / 2.0) if g > 0 else 0.085    # area grows with the improvement
     FW, FH = g_["FW"], g_["FH"]
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
     # top: all new points in one row, each operator's points on its own tinted band, its name under the band
     tints = {"DE 1": "#FBF0E7", "DE 2": "#F7DECB", "ES": "#E2EEF7"}
-    sp_, pad_, gseg = 0.36, 0.14, 0.22
-    widths = [len(trials[nm]) * sp_ + 2 * pad_ for nm, _ in OPS3]
+    sp_, pad_, gseg = 0.1, 0.12, 0.22                # gap between points, inner margin, gap between bands
+    slots = {nm: [2 * rad(g) for g in trials[nm]] for nm, _ in OPS3}
+    widths = [sum(slots[nm]) + sp_ * (len(slots[nm]) - 1) + 2 * pad_ for nm, _ in OPS3]
     x = FW / 2 - (sum(widths) + 2 * gseg) / 2
-    yr, hr = FH - 0.62, 0.5                          # centre of the row, band height
+    yr, hr = FH - 0.72, 0.68                         # centre of the row, band height
     ax.text(FW / 2, FH - 0.04, "New points of one generation", ha="center", va="top", fontsize=19, color=DARK)
     for (nm, col), w in zip(OPS3, widths):
         ax.add_patch(FancyBboxPatch((x, yr - hr / 2), w, hr, boxstyle="round,pad=0,rounding_size=0.1",
                                     fc=tints[nm], ec="none", zorder=1))
-        for k_, g in enumerate(trials[nm]):
-            cx = x + pad_ + (k_ + 0.5) * sp_
+        cx = x + pad_
+        for g in trials[nm]:
+            r = rad(g); cx += r
             if g > 0:
-                ax.add_patch(Circle((cx, yr), 0.06 + 0.075 * np.sqrt(g / 0.4), color=col, ec="white", lw=1.2,
-                                    zorder=3))
+                ax.add_patch(Circle((cx, yr), r, color=col, ec="white", lw=1.2, zorder=3))
             else:
-                ax.add_patch(Circle((cx, yr), 0.07, fc="white", ec="#B8C0C8", lw=1.5, zorder=3))
+                ax.add_patch(Circle((cx, yr), r, fc="white", ec="#B8C0C8", lw=1.5, zorder=3))
+            cx += r + sp_
         ax.text(x + w / 2, yr - hr / 2 - CAP_GAP, nm, ha="center", va="top", fontsize=18, color=DARK,
                 fontweight="bold")
         x += w + gseg
