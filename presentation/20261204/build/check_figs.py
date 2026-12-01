@@ -82,7 +82,7 @@ reward_kinds rule_kinds spacma_fcp example_icons card_icons signal_icons icon_fa
 design_choices bbob_groups hard_functions eig_crossover shared_population handover summary_cols de_tuning_bars""".split()
 for c in calls:
     getattr(figs, c)()
-for st in ['intro','sample','mean','cov','sigma','cs']: figs.cma_wheel(st)
+for st in ['intro','sample','mean','cov','sigma']: figs.cma_wheel(st)
 for st in ['intro','mut','cx','sel']: figs.de_wheel(st)
 for st in ['intro','fcp']: figs.spacma_page(st)
 for st in ['intro','reset','both']: figs.ea4_page(st)

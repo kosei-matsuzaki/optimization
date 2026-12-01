@@ -478,11 +478,10 @@ def s_toc(current=0):
     else:
         note = {1: "ここから部品になる一つ目の手法、CMA-ES です。"
                    "正規分布を一つ持ち、その形を谷に合わせて学びます。"
-                   "1 世代の流れを見たあと、要になる共分散とステップ幅をまとめて見て、実際に走らせた様子を見ます。"
-                   "各手順の細かい説明は付録に置きました。",
+                   "1 世代の手順を一つずつ見たあと、実際に走らせた様子を見ます。",
                 2: "二つ目の部品、DE です。"
                    "集団の中の点の差を使って新しい点を作ります。"
-                   "流れと変異を見たあと、設定の選び方の難しさを見ます。"
+                   "手順を一つずつ見たあと、設定の選び方の難しさを見ます。"
                    "そのあと、設計の選択肢の例として、パラメータ制御の SHADE と、集団の大きさを変える L-SHADE を紹介します。",
                 3: "ここから本題の組み合わせ方です。"
                    "まず二つの手法の得意な地形を比べ、組み合わせ方の分類を見ます。"
@@ -1250,11 +1249,11 @@ def s_appendix():
     APPENDIX = True
     s = slide()
     text(s, MX, I(2.6), CW, I(0.9), "Appendix", size=T_TITLE, bold=True)
-    text(s, MX, I(3.5), CW, I(0.5), "Step-by-step pages of the methods and further runs", size=T_SEC, color=MUTED)
+    text(s, MX, I(3.5), CW, I(0.5), "Further runs and details", size=T_SEC, color=MUTED)
     text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL, color=FOOT, align=PP_ALIGN.RIGHT)
     for sh in s.shapes:
         sh.name = "chrome"
-    s.notes_slide.notes_text_frame.text = ("ここからは付録です。本編で省いた手法の各手順の説明と、追加の実行結果を、元の章の順に置いています。"
+    s.notes_slide.notes_text_frame.text = ("ここからは付録です。本編から外した追加の実行結果と細部の説明を、元の章の順に置いています。"
                                            "質問に応じて使います。")
 
 
@@ -1679,9 +1678,7 @@ def s_de_flow():
                 "これを全員について行い、次の世代に進みます。"
                 "左の輪が 1 つの点についての 3 つの手順で、上の変異から時計回りに進みます。"
                 "右の図が集団で、黒い点が今の点 x_i です。白抜きの丸が x_i の変異点 v、四角が試行点 u で、輪の中でも同じ印を使います。"
-                "交叉では、座標ごとに確率 CR で v から、残りを x_i から取って u を作ります。"
-                "選択では、u が x_i より良いか同じなら置き換えます。"
-                "次のスライドでは、DE の特徴の変異を拡大します。交叉と選択の詳しい説明は付録に置きました。")
+                "次の 3 枚では輪を回し、説明する手順を右に出して拡大します。")
     s_de_strip(s, "intro")
 
 def s_de_strip(s, stage):
@@ -1753,21 +1750,6 @@ def s_shade_draw():
 def cma_page(s, stage):
     method_strip(s, "CMA-ES", "Hansen & Ostermeier, 2001", f"cma_wheel_{stage}.png", ["hansen2001", "hansen2016"],
                  BLUE)
-
-def s_cma_cs():
-    s = content("CMA-ES",
-                "CMA-ES の要は、分布の形と大きさを学ぶ二つの規則です。輪の 3 と 4 を拡大しました。"
-                "3 の共分散では、平均から良い点へのステップ y を σ で割ったものの向きに、分布を伸ばします。"
-                "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
-                "4 のステップ幅では、平均が動いた道のりを進化経路 p_σ として累積し、ランダムに動いたときの長さ ℓ と比べます。"
-                "何世代も同じ向きに進んでいれば道のりが長くなり、σ を大きくします。行ったり来たりしていれば σ を小さくします。"
-                "式では省きましたが、実際の CMA-ES は p_c という平均の道のりの向きにも C を伸ばし、σ の指数には小さな係数が掛かります。"
-                "右下は同じ谷での実際の実行を、同じ縮尺で 4 つの世代に並べたものです。"
-                "世代 0 の円が、2 世代で大きくなりながら谷の向きに伸び、4 世代でさらに細長くなり、6 世代では小さくなります。"
-                "σ が大きさを、C が形を決めていることが分かります。"
-                "各手順の一枚ずつの説明は付録にあります。")
-    cma_page(s, "cs")
-
 
 def s_cma_sample():
     s = content("CMA-ES",
@@ -1842,7 +1824,7 @@ def s_shade():
 
 def s_de_tuning():
     s = content("Best CR of DE on two landscapes",
-                "DE には F と CR の 2 つの設定があります。F は差に掛ける倍率、CR は交叉で変異点から取る座標の割合です。"
+                "DE には F と CR の 2 つの設定があります。"
                 "背景で見た 2 種類の地形を 10 変数にして、9 通りの組み合わせを試しました。"
                 "棒は、各 CR で F を 3 通り試した中で一番良かった誤差で、低いほど良い結果です。縦軸は対数です。"
                 "小さな谷がたくさんある地形では CR が 0.1 のときが良く、斜めに細長い谷では CR が 0.9 のときが良くなりました。"
@@ -1877,13 +1859,11 @@ def s_cma_flow():
                 "分布は平均 m、ステップ幅 σ、共分散 C の三つで決まります。"
                 "毎世代、この分布から λ 個の点を生成し、評価します。λ は 1 世代に作る点の数です。"
                 "そのうち良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
-                "左の輪が 1 世代の 4 つの手順で、左上の 1 から時計回りに進みます。"
-                "1 で点を生成し、2 で良い μ 個の重み付き平均に平均を動かします。"
+                "左の輪が 1 世代の 4 つの手順で、左上の 1 から時計回りに進みます。良い μ 個を選ぶことは、2 の平均の更新に含めています。"
                 "右の図が分布で、十字が平均 m です。"
                 "点線の円と横向きの矢印がステップ幅 σ で、分布全体の大きさを決めます。"
                 "その円を共分散 C が谷の向きに伸ばしたものが、実線の楕円です。"
-                "次のスライドでは、CMA-ES の要になる 3 の共分散と 4 のステップ幅を拡大します。"
-                "1 と 2 を含む各手順の詳しい説明は付録に置きました。")
+                "次の 4 枚では輪を回し、説明する手順を右に出して拡大します。")
     cma_page(s, "intro")
     full_name(s, "Covariance Matrix Adaptation Evolution Strategy")
 
@@ -1950,8 +1930,8 @@ def s_spacma_run():
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
 s_problem(); s_examples(); s_hard(); s_ea(); s_design(); s_purpose(); s_bbob()
-s_cma_flow(); s_cma_cs(); s_cma_gif()
-s_de_flow(); s_de_mut(); s_de_tuning(); s_shade_draw(); s_lpsr_gif()
+s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
+s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_tuning(); s_shade_draw(); s_lpsr_gif()
 s_dependence(); s_ways()
 s_loop(); s_map(); s_reward(); s_rule(); s_rules()
 s_coop_shared(); s_coop_eig(); s_coop_handover()
@@ -1960,8 +1940,7 @@ s_biedrzycki(); s_winners()
 s_summary(); s_refs()
 # Appendix: the slides that left the main flow, in their original order, each under its chapter in the header
 s_appendix()
-SECTION = "CMA-ES"; s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma()
-SECTION = "DE"; s_de_cx(); s_de_sel(); s_de_run(); s_shade(); s_lshade_effect()
+SECTION = "DE"; s_de_run(); s_shade(); s_lshade_effect()
 SECTION = "Combination"; s_fixed(); s_ea4_reset()
 
 # Figure notes (conditions of a run, or that values are an illustration): centred under the slide's main picture,

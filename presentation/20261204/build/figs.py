@@ -2181,7 +2181,7 @@ def cma_strip(stage):
     f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
     S2 = sig ** 2 * C2
     # four steps: selecting the best mu points is part of updating the mean, so it has no step of its own
-    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3, "cs": (2, 3)}[stage]
+    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3}[stage]
     names = [r"1 Sampling $\lambda$", r"2 Mean $m$ from best $\mu$", r"3 Covariance $C$", r"4 Step size $\sigma$"]
     STEP = [0, 2, 3, 4]                          # the drawing (and card) of each ring position
     eqs = [r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)", None,
@@ -2419,7 +2419,7 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
     rend = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
     for k, (x, y, sz) in enumerate(pos):
         a = fig.add_axes([(x - sz / 2) / WFW, (y - sz / 2) / WFH, sz / WFW, sz / WFH])
-        big = (k in focus) if isinstance(focus, tuple) else k == focus
+        big = k == focus
         draw(a, k, big)
         if k in marked:                          # a step that is new or changed on this page
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, fill=False, ec=color, lw=3,
@@ -2453,7 +2453,7 @@ def _minis(fig, x0, y0, n, size, gap, titles, title_fs=18):
     return axes
 
 
-def _cma_draw(a, k, big, G, long_labels=True):
+def _cma_draw(a, k, big, G):
     """Step k of one CMA-ES generation on the valley (shared by every CMA-ES page)."""
     from matplotlib.patches import Circle as Circ
     f, m, sig, X, order, w, best, Yb, m2, C2 = G
@@ -2505,10 +2505,9 @@ def _cma_draw(a, k, big, G, long_labels=True):
                              ls="-" if j == 3 else (0, (5, 4)), zorder=6))
         for p0, p1 in zip(ms_[:-1], ms_[1:]):
             _arrow(a, p0, p1, DARK, lw=2.8 if big else 1.4, ms=18 if big else 8)
-        if big and long_labels:
+        if big:
             a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps in the\nsame direction", color=DARK, ha="center",
                    va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
-        if big:
             a.text(0.95, 0.95, r"Larger $\sigma$", transform=a.transAxes, color=BLUE, ha="right", va="top", **lab)
 
 
@@ -3365,9 +3364,6 @@ def _cycle(fig, ax0, focus, geom, names, color, draw, label, marked=()):
     n = len(names)
     if focus is None:
         phis, szs = list(angles), [sizes] * n
-    elif isinstance(focus, tuple):               # several steps enlarged: angles are absolute, sizes = (big, other)
-        phis = list(angles)
-        szs = [sizes[0] if k in focus else sizes[1] for k in range(n)]
     else:
         phis = [angles[(k - focus) % n] for k in range(n)]
         szs = [sizes[0] if k == focus else sizes[1] for k in range(n)]
@@ -3422,8 +3418,8 @@ def _card(ax0, color, heading, num=None, bottom=0.04):
     ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
                                  fc=PANEL, ec="none", zorder=0))
     x = CX0 + PAD
-    for nm_ in ((num,) if isinstance(num, int) else (num or ())):
-        _badge(ax0, x + 0.17, y1 - 0.36, nm_, color)
+    if num is not None:
+        _badge(ax0, x + 0.17, y1 - 0.36, num, color)
         x += 0.46
     ax0.text(x, y1 - 0.36, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
@@ -3525,7 +3521,6 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 GEOM_FIVE = (3.85, 2.62, 1.95, 1.6, [90, 18, -61, -119, 162], 0.9, None)                 # SHADE's five steps
 GEOM_CMA_INTRO = (3.85, 2.8, 1.7, 2.0, [138, 42, -42, -138], 1.3, None)     # panels as large as the height allows
 GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), None)
-GEOM_CMA_TWO = (3.6, 2.5, 2.1, 1.84, [-135, 135, 45, -45], (1.9, 1.0), None)   # steps 3 and 4 enlarged
 GEOM_DE_INTRO = (3.6, 2.38, 1.95, 1.62, [90, -30, -150], 1.5, None)      # the earlier, better-balanced ring
 GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), None)
 
@@ -3536,18 +3531,14 @@ def cma_wheel(stage):
     G = _cma_generation()
     f, m, sig = G[0], G[1], G[2]
     # four steps: selecting the best mu points is part of updating the mean, so it has no step of its own
-    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3, "cs": (2, 3)}[stage]
+    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3}[stage]
     names = [r"1 Sampling $\lambda$", r"2 Mean $m$ from best $\mu$", r"3 Covariance $C$", r"4 Step size $\sigma$"]
     STEP = [0, 2, 3, 4]                          # the drawing (and card) of each ring position
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
-    geom = GEOM_CMA_INTRO if focus is None else GEOM_CMA_TWO if isinstance(focus, tuple) else GEOM_CMA_STEP
-    _cycle(fig, ax0, focus, geom, names, BLUE,
-           lambda a, k, big: _cma_draw(a, STEP[k], big, G, long_labels=not isinstance(focus, tuple)),
-           "Repeated every generation")
-    if isinstance(focus, tuple):
-        _cma_cs_card(fig, ax0)
-    elif focus is None:
+    _cycle(fig, ax0, focus, GEOM_CMA_INTRO if focus is None else GEOM_CMA_STEP, names, BLUE,
+           lambda a, k, big: _cma_draw(a, STEP[k], big, G), "Repeated every generation")
+    if focus is None:
         _card(ax0, BLUE, "One normal distribution")
         _formula_box(ax0, r"x_k \sim \mathcal{N}(m,\ \sigma^2 C)")
         P = 3.4 - 0.25 - (0.04 + PAD)
@@ -3595,36 +3586,6 @@ def cma_wheel(stage):
     _check_margin(fig, f"cma_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"cma_wheel_{stage}.png")
     plt.close(fig)
-
-
-def _cma_cs_card(fig, ax0):
-    """The card of the page on covariance and step size together: both rules in one white box, the path of the
-    mean named under them, and a real run at one scale, where the distribution first grows and stretches along
-    the valley and then shrinks."""
-    from matplotlib.patches import FancyBboxPatch
-    _card(ax0, BLUE, r"Covariance $C$ and step size $\sigma$", num=(3, 4))
-    top, bot = FBOX[1], 2.35
-    ax0.add_patch(FancyBboxPatch((CX0 + PAD, bot), CX1 - CX0 - 2 * PAD, top - bot,
-                                 boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
-    _formula_box(ax0, r"C \leftarrow (1 - c_\mu)\, C + c_\mu {\sum}_{i}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
-                 y0=3.58, h=0.56, box=False)
-    _formula_box(ax0, r"\sigma \leftarrow \sigma\, \exp\!\left(\dfrac{\|p_\sigma\|}{\ell} - 1\right)",
-                 y0=2.8, h=0.72, box=False)
-    _legend_rows(ax0, [(r"p_\sigma", "Path of the mean")], 0, 2.63)
-    sub_y = bot - GROUP_GAP - 0.12
-    ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, sub_y, "Example of a real run, one scale", ha="center", va="center",
-             fontsize=18, color=GRAY)
-    gens = [0, 2, 4, 6]
-    fr, hist = _cma_real_run(8)
-    area = (CARD_IN[0], 0.04 + PAD, CARD_IN[1], sub_y - 0.12 - TITLE_GAP)
-    axes = _minis_in(fig, area, 4, [M(f"g = {k}") for k in gens], gap=0.35)
-    h = 4.6                                      # the two-standard-deviation ellipse of g = 2 fits
-    sq = type("Sq", (), {"grid": staticmethod(lambda X, Y: np.sqrt(fr.grid(X, Y)))})()
-    for a, k in zip(axes, gens):
-        mk, sk, Ck = hist[k]
-        landscape(a, sq, h, center=tuple(mk), n_levels=10, log=False, star=False)
-        _ellipse(a, mk, sk ** 2 * Ck, BLUE, lw=2.2)
-        a.plot(*mk, "+", ms=10, mew=2, color=DARK, zorder=9)
 
 
 def _cma_extra(fig, ax0, focus, area, G):

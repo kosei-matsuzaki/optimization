@@ -450,7 +450,7 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 数: LSHADE-SPACMA 13 / 11 / 1 / 1.62、L-SHADE 10 / 4 / 4 / 2.02、CMA-ES 11 / 5 / 13 / 2.35。EA4eig 7 / 9 / 0 / 2.29、CoBiDE 2 / 0 / 11 / 4.25、IDEbd（`EA4eig-Simpl`）3 / 4 / 4 / 3.15、CMA-ES 11 / 10 / 7 / 2.94、jSO 10 / 11 / 1 / 2.38。
 - Biedrzycki のスライドから右の「Other findings」の 3 枚のカード（不具合の修正の話）を削除し、棒グラフだけを中央に大きく置いた。図の下の注も版の不具合の行を削除。ノートも不具合の話を外し、私たちの BBOB での 2 部品と 4 部品の比較（4 部品が 9 関数、2 部品が 2 関数で良い）を 1 文で添えた。Summary のノートの IDEbd の不具合の文も外した。
 
-## 2026-12-01 教員のレビューを受けた再構成（本編 42 枚＋付録 12 枚、計 54 枚）
+## 2026-12-01 教員のレビューを受けた再構成（その後の追記で本編 47 枚＋付録 6 枚、計 53 枚）
 
 指摘は三つ。(1) 進化計算の研究が「組み合わせるだけ」に聞こえる。設計には親の選択・新しい点の生成・生存者の選択・パラメータ制御などの選択肢があり、組み合わせは方向の一つ（ユーザーの補足: 部品の改良のほかに、新しい部品を作る方向もある）。(2) CMA-ES と DE に時間をかけすぎで、組み合わせが配分だけに聞こえる。協調（CMA-ES が DE の点から共分散を学ぶ、手法の間の情報の受け渡し）も大事。(3) BBOB に触れるなら難しい問題が解けることを見せる。ユーザーの指示で、本編から外したスライドは消さずに付録へ移した（長くなるのは承知で、あとで削る）。
 
@@ -476,3 +476,12 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 固有ベクトル交叉（`figs/data/eig_crossover.json`）: Basic DE（DE/rand/1/bin、50 点、F 0.5）と、毎世代、集団の良い半分の共分散の固有ベクトルの座標で交叉する版。10 変数、2 万評価、7 回の中央値。回転楕円体（cond 1e4）: CR 0.1 で 2.5e2 → 1.2e-10、CR 0.9 で 1.8e-5 → 9.6e-11。Rastrigin（変数分離）: CR 0.1 で 7.1e-10 → 21、CR 0.9 で 23 → 36。参考に回転 Rastrigin では CR 0.1 で 31 → 22、CR 0.9 で 35 → 31（スライドには載せていない）。
 - 集団の共有（`figs/data/shared_population.json`）: 60 点、半分を L-SHADE の試行点、半分を CMA-ES の標本に固定した組み合わせ。CMA-ES は標準の規則（rank-one と rank-μ、ステップ幅は CSA）で両方同じ、違いは m と C を「自分の標本の良い半分」から学ぶか「集団全体の良い半分」から学ぶかだけ。回転楕円体 10 変数 cond 1e4、1.5 万評価、7 回の中央値。C の形と谷のずれ（C^1/2 H C^1/2 の条件数、1 で一致）は約 3,800 評価で全体 4.3、自分だけ 120。約 7,600 評価で誤差は全体 3.4e-10、自分だけ 1.1e-3。σ は両方とも単調に小さくなり、発散しない（以前の簡略版の 1/5 則で谷で σ が大きくなる問題は、この実験では CSA を使って避けた）。
 - 難しい関数（`figs/data/hard_functions.json`）: f17 は LSHADE-SPACMA 15/20、L-SHADE 0、CMA-ES 0。f18 は 5/20 対 0・0（スライドに列なし、ノートで）。f20 は 3/20 対 0・0。f21 は EA4eig 12/20、部品は CoBiDE 8・jSO 6・IDEbd 5・CMA-ES 3。落とした関数は f12（CMA-ES 20/20、LSHADE-SPACMA と EA4eig は 0）と f4（L-SHADE 5/20、LSHADE-SPACMA 0）。
+
+### 2026-12-01 追記: 部品の手法の手順のページを本編に戻す（ユーザーの指示）
+
+- ユーザーの指示: CMA-ES と DE の輪と各手順の説明は本編に残す（発表中に必要に応じて飛ばす）。
+- CMA-ES: 輪 → 手順 4 枚（点の生成、平均、共分散、ステップ幅。前の版のまま）→ Covariance learning on an elongated valley。共分散とステップ幅をまとめた 1 枚（`cma_wheel("cs")`、`GEOM_CMA_TWO`、`_cma_cs_card`）は削除した。輪の 5 枚の画像は bed4437 のものに戻した（作り直すと描画の細部の揺れで画素が変わるため）。
+- DE: 輪 → 変異 → 交叉 → 選択（付録から戻した、変更なし）→ Best CR → SHADE（Parameter control by a memory）→ L-SHADE（Population size の軸）。
+- 付録は DE on many local minima、SHADE’s memory of CR、Fixed and shrinking populations、Fixed methods、EA4eig の模擬の 5 枚と区切り。区切りの副題を Further runs and details に。
+- ノート: CMA-ES と DE の最初のページ、Contents（CMA-ES、DE）、Best CR を前の言い回しに戻した（CR の定義は交叉のページにあるので Best CR に足した一文を外した）。
+- 本編 47 枚（References まで）、付録 6 枚（区切りを含む）、計 53 枚。
