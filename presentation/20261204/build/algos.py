@@ -1,6 +1,8 @@
 """Small vectorised re-implementations used for the figures of the DE chapter (not the project's optimizers).
 
-  de       : DE/rand/1/bin, one generation at a time
+  de       : DE/rand/1/bin, one generation at a time; eig=True does the binomial crossover in the coordinates
+             of the eigenvectors of the covariance of the best half of the population (eigen crossover,
+             Guo & Yang 2015, with the best half as in CoBiDE), in every generation
   shade    : SHADE (Tanabe & Fukunaga 2013) with current-to-pbest/1, archive and a success-history memory;
              lpsr=True gives L-SHADE's linear population size reduction (Tanabe & Fukunaga 2014)
 Test functions take a matrix of points (one per row) and return one value per row.
@@ -26,17 +28,30 @@ def _repair(V, X):
     return np.where(V > HI, (X + HI) / 2, V)
 
 
-def de(f, D, budget, seed, N=50, F=0.5, CR=0.9):
+def de(f, D, budget, seed, N=50, F=0.5, CR=0.9, eig=False, hist=False):
+    """Returns the best value at the end, or with hist=True the history (evaluations, best value)."""
     rng = np.random.default_rng(seed)
     P = rng.uniform(LO, HI, (N, D)); fit = f(P); nfe = N
+    H = [(nfe, fit.min())]
     while nfe + N <= budget:
         idx = np.array([rng.choice(np.delete(np.arange(N), i), 3, replace=False) for i in range(N)])
-        V = _repair(P[idx[:, 0]] + F * (P[idx[:, 1]] - P[idx[:, 2]]), P)
+        V = P[idx[:, 0]] + F * (P[idx[:, 1]] - P[idx[:, 2]])
         mask = rng.random((N, D)) < CR; mask[np.arange(N), rng.integers(D, size=N)] = True
-        U = np.where(mask, V, P); fu = f(U); nfe += N
+        if eig:                                    # crossover along the axes of the population's covariance
+            B = np.linalg.eigh(np.cov(P[np.argsort(fit)[:N // 2]].T))[1]
+            U = np.where(mask, V @ B, P @ B) @ B.T
+        else:
+            U = np.where(mask, V, P)
+        U = _repair(U, P); fu = f(U); nfe += N
         better = fu <= fit
         P[better], fit[better] = U[better], fu[better]
-    return fit.min()
+        H.append((nfe, fit.min()))
+    return np.array(H) if hist else fit.min()
+
+
+def rotated_rastrigin(D, seed=1):
+    Q, _ = np.linalg.qr(np.random.default_rng(seed).standard_normal((D, D)))
+    return lambda X: rastrigin(X @ Q.T)
 
 
 def shade(f, D, budget, seed, N0=100, lpsr=False, H=6, p=0.11, arc=2.6, Nmin=4):

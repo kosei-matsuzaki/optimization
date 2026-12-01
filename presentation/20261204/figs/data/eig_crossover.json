@@ -1,0 +1,23 @@
+{
+ "setup": "DE/rand/1/bin, F 0.5, 50 points, 10 variables, 20000 evaluations, median of 7 runs; eigen crossover in the eigenvectors of the covariance of the best half, every generation",
+ "Many local minima": {
+  "0.1": {
+   "basic": 7.104858923412394e-10,
+   "eigen": 20.912246760596787
+  },
+  "0.9": {
+   "basic": 22.5505684848207,
+   "eigen": 36.4859378739588
+  }
+ },
+ "Elongated in a diagonal direction": {
+  "0.1": {
+   "basic": 252.38541652603794,
+   "eigen": 1.154001692943383e-10
+  },
+  "0.9": {
+   "basic": 1.7790000726083094e-05,
+   "eigen": 9.571730923263878e-11
+  }
+ }
+}
