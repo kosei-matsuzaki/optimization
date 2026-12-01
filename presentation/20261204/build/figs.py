@@ -3919,33 +3919,56 @@ def spacma_page(stage):
     f, pop, to_de, fit, best, m, C, trials, samples = S
     fig, ax0 = _canvas()
     if stage == "intro":
-        P = 4.25
-        a = fig.add_axes([0.75 / WFW, 0.04 / WFH, P / WFW, P / WFH])
+        # left: the population, the key in one row under it
+        P = 3.55; xl = (0.65 + 7.05) / 2 - P / 2; yl = 0.92
+        a = fig.add_axes([xl / WFW, yl / WFH, P / WFW, P / WFH])
         _spacma_draw(a, 0, True, S)
         _ellipse(a, m, C, BLUE, lw=2.4, ls=(0, (5, 4)))
-        ax0.text(0.75 + P / 2, WFH - 0.04, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
-                 va="top", fontsize=19, color=DARK)
-        for i, (c, t) in enumerate([(VERM, "To L-SHADE"), (BLUE, "To CMA-ES")]):
-            y = 3.1 - i * 0.5
-            ax0.plot(5.3, y, "o", ms=13, color=c, mec="white", mew=1.5)     # the key keeps clear of the card
-            ax0.text(5.5, y, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
-        ax0.plot([5.13, 5.47], [2.1, 2.1], color=BLUE, lw=2.4, ls=(0, (4, 3)))
-        ax0.text(5.55, 2.1, "CMA-ES\ndistribution", ha="left", va="center", fontsize=18, color="#4A4A4A",
-                 linespacing=1.05)
-        area = _card_step(ax0, HYB, "One population, two methods",
-                          r"~L-SHADE with probability $\mathrm{FCP}$, else CMA-ES",
+        ax0.text(xl + P / 2, yl + P + TITLE_GAP, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
+                 va="bottom", fontsize=19, color=DARK)
+        r_ = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
+        # the key under the figure in two short rows, each centred
+        for row, entries in enumerate(((("o", VERM, "To L-SHADE"), ("o", BLUE, "To CMA-ES")),
+                                       (("--", BLUE, "CMA-ES distribution"),))):
+            yk = yl - CAP_GAP - 0.17 - row * 0.34; items = []; x = 0.0
+            for kind, c, t in entries:
+                mk = (ax0.plot(x + 0.1, yk, "o", ms=12, color=c, mec="white", mew=1.5)[0] if kind == "o" else
+                      ax0.plot([x - 0.05, x + 0.27], [yk, yk], color=c, lw=2.4, ls=(0, (4, 3)))[0])
+                tt = ax0.text(x + 0.36, yk, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+                x = tt.get_window_extent(r_).transformed(inv).x1 + 0.4
+                items.append((mk, tt))
+            dx = xl + P / 2 - (x - 0.4) / 2
+            for mk, tt in items:
+                mk.set_xdata([v + dx for v in mk.get_xdata()]); tt.set_x(tt.get_position()[0] + dx)
+        # right: the share as a split bar in the white box, then what each method makes
+        area = _card_step(ax0, HYB, "One population, two methods", "~",          # the split bar takes the formula's place
                           [(r"\mathrm{FCP}", "L-SHADE’s share of points"),
-                           (r"m,\ C", "From the best points")],
-                          "Example of new points of each method", eq_fs=18)
-        axes = _minis_in(fig, area, 2, ["From L-SHADE", "From CMA-ES"], gap=0.8)
-        for a, de in zip(axes, (True, False)):
-            landscape(a, f, 4.0, n_levels=10, log=False)
-            points(a, pop, LIGHT, s=18, z=6)
+                           (r"m,\ C", "From the best of all points")],
+                          "Example of new points of each method")
+        bx0, bx1 = CX0 + PAD + 0.25, CX1 - PAD - 0.25; yb_, hb_ = FORM[0] + 0.1, 0.42
+        cut = bx0 + 0.6 * (bx1 - bx0)
+        ax0.add_patch(plt.Rectangle((bx0, yb_), cut - bx0, hb_, color=VERM, lw=0, zorder=2))
+        ax0.add_patch(plt.Rectangle((cut, yb_), bx1 - cut, hb_, color=BLUE, lw=0, zorder=2))
+        ax0.text((bx0 + cut) / 2, yb_ + hb_ / 2, r"L-SHADE  $0.6$", ha="center", va="center", fontsize=18,
+                 color="white", fontweight="bold", zorder=3)
+        ax0.text((cut + bx1) / 2, yb_ + hb_ / 2, r"CMA-ES  $0.4$", ha="center", va="center", fontsize=18, color="white",
+                 fontweight="bold", zorder=3)
+        x0, y0, x1, y1 = area
+        cap = CAP_GAP + 0.28; gap_ = 0.35
+        Pw = (x1 - x0 - gap_) / 2; Ph = y1 - y0 - cap
+        for k, de in enumerate((True, False)):
+            a = fig.add_axes([(x0 + k * (Pw + gap_)) / WFW, (y0 + cap) / WFH, Pw / WFW, Ph / WFH])
+            hy = 3.2; hx = hy * Pw / Ph
+            landscape(a, f, hx, n_levels=9, log=False)
+            a.set_xlim(-hx, hx); a.set_ylim(-hy, hy); a.set_aspect("auto")
+            points(a, pop, LIGHT, s=16, z=6)
             if de:
-                for p0, p1 in trials[:3]:
+                for p0, p1 in trials[:4]:
                     _arrow(a, p0, p1, VERM, lw=2.2, ms=13)
             else:
-                _ellipse(a, m, C, BLUE, lw=2); points(a, samples, BLUE, s=26, z=8)
+                _ellipse(a, m, C, BLUE, lw=2.2); points(a, samples, BLUE, s=26, z=8)
+            a.text(0.5, -CAP_GAP / Ph, "From L-SHADE" if de else "From CMA-ES", transform=a.transAxes,
+                   ha="center", va="top", fontsize=18, color=DARK)
     else:
         new = [(t[1], True) for t in trials] + [(p, False) for p in samples]
         gain = []
