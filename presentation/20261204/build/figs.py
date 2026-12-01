@@ -3034,7 +3034,7 @@ def fixed_shares(named=False):
     plt.close(fig)
 
 
-REWARD_BLOCKS = dict(FW=12.0, FH=4.75, bw=3.76, gap=0.36, by=0.0, bh=3.05, used=0.95)   # shared with build_deck.s_reward
+REWARD_BLOCKS = dict(FW=12.0, FH=4.65, bw=3.76, gap=0.36, by=0.0, bh=2.95, used=0.95)   # shared with build_deck.s_reward
 
 
 def reward_kinds():
@@ -3050,22 +3050,26 @@ def reward_kinds():
     FW, FH = g_["FW"], g_["FH"]
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    # top: the new points, rows centred on the slide, the key to the right
-    x_lab = 3.0
-    for r_, (nm, col) in enumerate(OPS3):
-        y = FH - 0.28 - r_ * 0.44
-        ax.text(x_lab, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
-        x = x_lab + 0.9
-        for g in trials[nm]:
-            rad = 0.06 + 0.06 * np.sqrt(g / 0.4) if g > 0 else 0.07
-            x += rad
+    # top: all new points in one row, each operator's points on its own tinted band, its name under the band
+    tints = {"DE 1": "#FBF0E7", "DE 2": "#F7DECB", "ES": "#E2EEF7"}
+    sp_, pad_, gseg = 0.36, 0.14, 0.22
+    widths = [len(trials[nm]) * sp_ + 2 * pad_ for nm, _ in OPS3]
+    x = FW / 2 - (sum(widths) + 2 * gseg) / 2
+    yr, hr = FH - 0.62, 0.5                          # centre of the row, band height
+    ax.text(FW / 2, FH - 0.04, "New points of one generation", ha="center", va="top", fontsize=19, color=DARK)
+    for (nm, col), w in zip(OPS3, widths):
+        ax.add_patch(FancyBboxPatch((x, yr - hr / 2), w, hr, boxstyle="round,pad=0,rounding_size=0.1",
+                                    fc=tints[nm], ec="none", zorder=1))
+        for k_, g in enumerate(trials[nm]):
+            cx = x + pad_ + (k_ + 0.5) * sp_
             if g > 0:
-                ax.add_patch(Circle((x, y), rad, color=col, zorder=3))
+                ax.add_patch(Circle((cx, yr), 0.06 + 0.075 * np.sqrt(g / 0.4), color=col, ec="white", lw=1.2,
+                                    zorder=3))
             else:
-                ax.add_patch(Circle((x, y), 0.07, fc="white", ec=LIGHT, lw=1.5, zorder=3))
-            x += rad + 0.12
-    ax.text(8.0, FH - 0.5, "New points of one generation", ha="left", va="center", fontsize=19, color=DARK)
-    ax.text(8.0, FH - 0.86, "Filled = improvement, size = amount", ha="left", va="center", fontsize=18, color=GRAY)
+                ax.add_patch(Circle((cx, yr), 0.07, fc="white", ec="#B8C0C8", lw=1.5, zorder=3))
+        ax.text(x + w / 2, yr - hr / 2 - CAP_GAP, nm, ha="center", va="top", fontsize=18, color=DARK,
+                fontweight="bold")
+        x += w + gseg
     # three blocks
     defs = [("Success rate", "Improved / made", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", "Points kept", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
@@ -3078,11 +3082,10 @@ def reward_kinds():
                                     ec="none", zorder=0))
         ax.text(bx + bw / 2, by + bh - 0.22, name, ha="center", va="center", fontsize=19, color=DARK,
                 fontweight="bold")
-        ax.text(bx + bw / 2, by + bh - 0.5, what, ha="center", va="center", fontsize=18, color=GRAY)
         q = [fn(trials[nm]) for nm, _ in OPS3]
         best = int(np.argmax(q))
         u = g_["used"]                               # room at the bottom of the block for the slide's "Used by"
-        a = fig.add_axes([(bx + 0.55) / FW, (by + u + 0.32) / FH, (bw - 1.1) / FW, (bh - u - 1.12) / FH])
+        a = fig.add_axes([(bx + 0.55) / FW, (by + u + 0.32) / FH, (bw - 1.1) / FW, (bh - u - 0.82) / FH])
         a.set_facecolor("none")
         cols = [c if i == best else to_rgba(c, 0.3) for i, (_, c) in enumerate(OPS3)]
         a.bar(range(3), q, color=cols, width=0.62)
