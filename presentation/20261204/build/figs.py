@@ -2865,57 +2865,54 @@ def cma_de_visual():
     # many local minima: 930 evaluations each, the runs of the DE slide
     de_frames, de_fit = _de_rastrigin(5, 30)
     cma_r, _ = _cma_rastrigin(6, 930)
-    FW, FH = 12.0, 4.65
+    # 2 x 2: rows the methods, columns the landscapes; wide cells (the runs spread along x), result below each
+    Ph, Pw, capH, gx = 1.62, 3.3, 0.42, 0.75
+    FW = 1.75 + 2 * Pw + gx; FH = 0.42 + 2 * (Ph + capH) + 0.12
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    P_, capH = 1.55, 0.45
-    xs = [2.05, 2.05 + P_ + 1.3]; xb = xs[1] + P_ + 1.0   # landscape columns (room for captions), then BBOB
-    ys = [FH - 0.45 - P_, FH - 0.45 - 2 * P_ - capH]
+    xs = [1.75, 1.75 + Pw + gx]
+    ys = [FH - 0.42 - Ph, FH - 0.42 - 2 * Ph - capH]
     for x, t in ((xs[0], "Elongated valley"), (xs[1], "Many local minima")):
-        ax0.text(x + P_ / 2, FH - 0.04, t, ha="center", va="top", fontsize=20, color=DARK)
-    ax0.text(xb + 12 * 0.14, FH - 0.04, "Faster on BBOB", ha="center", va="top", fontsize=20, color=DARK)
+        ax0.text(x + Pw / 2, FH - 0.02, t, ha="center", va="top", fontsize=20, color=DARK)
     for r_, (name, col) in enumerate((("CMA-ES", BLUE), ("DE", VERM))):
         y = ys[r_]
-        ax0.text(0.1, y + P_ / 2, name, ha="left", va="center", fontsize=24, color=col, fontweight="bold")
+        ax0.text(0.05, y + Ph / 2, name, ha="left", va="center", fontsize=24, color=col, fontweight="bold")
         for c_ in range(2):
-            a = fig.add_axes([xs[c_] / FW, y / FH, P_ / FW, P_ / FH])
+            a = fig.add_axes([xs[c_] / FW, y / FH, Pw / FW, Ph / FH])
+            hy = 2.3 if c_ == 0 else 3.0; hx = hy * Pw / Ph
             if c_ == 0:
-                landscape(a, fv, 3.0)
+                landscape(a, fv, hx)
                 if r_ == 0:
                     path, (m, s_, C), err = cma_v
-                    a.plot(*path.T, color=DARK, lw=1.8, alpha=0.75, zorder=5)
-                    a.plot(*path[0], "o", ms=9, color="white", mec=DARK, mew=2, zorder=9)
-                    a.plot(*path[-1], "o", ms=9, color=BLUE, mec="white", mew=1.3, zorder=9)
+                    a.plot(*path.T, color=DARK, lw=2.0, alpha=0.8, zorder=5)
+                    a.plot(*path[0], "o", ms=10, color="white", mec=DARK, mew=2, zorder=9)
+                    a.plot(*path[-1], "o", ms=10, color=BLUE, mec="white", mew=1.3, zorder=9)
                     cap = "Error " + _sci(err)
                 else:
-                    a.plot(*pathd.T, color=DARK, lw=1.8, alpha=0.75, zorder=5)
-                    a.plot(*pathd[0], "o", ms=9, color="white", mec=DARK, mew=2, zorder=9)
-                    points(a, Pd, VERM, s=30, z=8)
+                    a.plot(*pathd.T, color=DARK, lw=2.0, alpha=0.8, zorder=5)
+                    a.plot(*pathd[0], "o", ms=10, color="white", mec=DARK, mew=2, zorder=9)
+                    points(a, Pd, VERM, s=36, z=8)
                     cap = "Error " + _sci(fd.min())
             else:
-                landscape(a, ras, 3.2, n_levels=7, log=False)
+                class _Wide:                         # display only: the same minima, a gentler bowl, so a wide
+                    def grid(self, X, Y):            # panel is not dominated by the bowl's outer rings
+                        return 20 + 0.5 * (X * X + Y * Y) - 10 * np.cos(2 * np.pi * X) - 10 * np.cos(2 * np.pi * Y)
+                    __call__ = lambda self, x: self.grid(x[0], x[1])
+                landscape(a, _Wide(), hx, n_levels=7, log=False)
                 if r_ == 0:
                     path = np.array([q[0] for q in cma_r])
-                    a.plot(*path.T, color=DARK, lw=1.8, alpha=0.75, zorder=5)
-                    a.plot(*path[0], "o", ms=9, color="white", mec=DARK, mew=2, zorder=9)
+                    a.plot(*path.T, color=DARK, lw=2.0, alpha=0.8, zorder=5)
+                    a.plot(*path[0], "o", ms=10, color="white", mec=DARK, mew=2, zorder=9)
                     m, s_, C, X = cma_r[-1]
-                    _ellipse(a, m, s_ * s_ * C, BLUE, lw=2.4); points(a, X, BLUE, s=26, z=8)
-                    cap = "Near the optimum in 28 of 100"
+                    _ellipse(a, m, s_ * s_ * C, BLUE, lw=2.4); points(a, X, BLUE, s=30, z=8)
+                    cap = "Near the optimum in 28 of 100 runs"
                 else:
-                    points(a, de_frames[-1], VERM, s=30, z=8)
-                    cap = "Near the optimum in 96 of 100"
-            a.set_xlim(a.get_xlim()); a.set_ylim(a.get_ylim())
+                    points(a, de_frames[-1], VERM, s=36, z=8)
+                    cap = "Near the optimum in 96 of 100 runs"
+            a.set_xlim(-hx, hx); a.set_ylim(-hy, hy); a.set_aspect("auto")
             better = (r_ == 0) == (c_ == 0)               # CMA-ES on the valley, DE on local minima
-            ax0.text(xs[c_] + P_ / 2, y - CAP_GAP, cap, ha="center", va="top", fontsize=18,
+            ax0.text(xs[c_] + Pw / 2, y - CAP_GAP, cap, ha="center", va="top", fontsize=19,
                      color=col if better else DARK, fontweight="bold" if better else "normal")
-        # BBOB: one square per function, filled where this method was faster
-        sq, g = 0.11, 0.03; n = 0
-        for fn in range(1, 25):
-            hit = win[fn] == ("cma" if r_ == 0 else "de"); n += hit
-            ax0.add_patch(plt.Rectangle((xb + (fn - 1) * (sq + g), y + P_ / 2 - 0.2), sq, 0.4,
-                                        fc=col if hit else "#E3E7EB", ec="none"))
-        ax0.text(xb + 24 * (sq + g) + 0.08, y + P_ / 2, f"{n} of 24", ha="left", va="center", fontsize=20,
-                 color=col, fontweight="bold")
     fig.savefig(OUT / "cma_de_visual.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
