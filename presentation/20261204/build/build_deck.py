@@ -464,7 +464,7 @@ def s_toc(current=0):
                    "次に、配分を実行前に決める手法と実行中に学ぶ手法に分けて見ます。"
                    "最後に LSHADE-SPACMA を詳しく見ます。",
                 4: "組み合わせた部品が本当に効いているかを調べた研究です。"
-                   "CEC 2022 の優勝手法 EA4eig の仕組みを見てから、その分析の結果と、競技会の優勝手法の移り変わりを見ます。",
+                   "EA4eig の仕組みを見てから、部品を外して比べた分析の結果と、競技会の結果の移り変わりを見ます。",
                 5: "最後に、背景で立てた問いへの答えと、残された課題です。"}[current]
     s.notes_slide.notes_text_frame.text = note
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
@@ -624,19 +624,18 @@ def s_aos_eq():
     source(s, ["thierens", "fialho"])
 
 def s_rules():
-    s = content("Allocation rules of top competition entries",
-                "競技会の上位手法も同じループで、配分の規則だけが違います。"
+    s = content("Allocation rules of recent combined methods",
+                "近年の組み合わせた手法も同じループで、配分の規則だけが違います。"
                 "LSHADE-SPACMA は改善量の比で点ごとの確率を動かします。"
                 "EBOwithCMAR は、蝶の行動をもとにした EBO に、CMA-ES を使う段階を加えた手法です。良さと広がりで部分集団ごとに採点します。"
                 "IMODE は Improved Multi-Operator DE の略で、改善量に比例して配ります。EA4eig は成功回数でルーレットを回します。"
                 "右の列 Minimum が、各演算子の確率の下限です。"
-                "どの規則も確率に下限を置くか、下がりすぎたら戻すので、どの部品にも評価が残ります。"
-                "EA4eig は 2022 年に 1 位でしたが、不具合を直して計算し直すと 2 位になります。")
+                "どの規則も確率に下限を置くか、下がりすぎたら戻すので、どの部品にも評価が残ります。")
     D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
-    rows = [("LSHADE-SPACMA", "CEC 2017, 4th", [("L-SHADE", D_), ("CMA-ES", E_)], "Per point, improvement", "0.2"),
-            ("EBOwithCMAR", "CEC 2017, 1st", [("DE-like", D_), ("CMA-ES", E_)], "Per group, quality and spread", "0.1"),
-            ("IMODE", "CEC 2020, 1st", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement", "0.1"),
-            ("EA4eig", "CEC 2022, 1st*", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
+    rows = [("LSHADE-SPACMA", "2017", [("L-SHADE", D_), ("CMA-ES", E_)], "Per point, improvement", "0.2"),
+            ("EBOwithCMAR", "2017", [("DE-like", D_), ("CMA-ES", E_)], "Per group, quality and spread", "0.1"),
+            ("IMODE", "2020", [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)], "Per point, improvement", "0.1"),
+            ("EA4eig", "2022", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "Per generation, successes", "1/20")]
     cw = [I(2.85), I(4.3), I(3.45), CW - I(10.6)]     # measured: longest name, four chips, longest rule
     top = BODY_T - I(0.1); hh, h = I(0.55), I(0.86)
@@ -676,8 +675,8 @@ def s_rules():
     yb = top + hh + len(rows) * h
     rl = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, MX, yb, MX + CW, yb)
     rl.line.color.rgb = INK; rl.line.width = Pt(1.5)
-    keys = sorted(["mohamed", "kumar", "sallam", "bujok", "biedrzycki"], key=cite)
-    source(s, keys, f"* 2nd after a bug fix {mark(['biedrzycki'])}.", headline=False)
+    keys = sorted(["mohamed", "kumar", "sallam", "bujok"], key=cite)
+    source(s, keys, headline=False)
 
 
 def s_shares():
@@ -693,7 +692,7 @@ def s_shares():
 # ── Do parts help? ─────────────────────────────────────────────────────────
 def s_biedrzycki():
     s = content("Two of EA4eig’s components versus all four",
-                "CEC 2022 の優勝手法 EA4eig を詳しく調べた研究です。"
+                "EA4eig の部品を一つずつ外して比べた研究です。"
                 "4 つの部品すべてを使うより、IDEbd と jSO の 2 つだけの方がずっと良い成績でした。"
                 "範囲外の点を評価する不具合を直すと EA4eig は 2 位に下がります。"
                 "他の部品に隠れていた IDEbd の不具合を直すと、IDEbd 単独が最も強くなりました。"
@@ -1144,8 +1143,8 @@ def s_map():
                 "組み合わせる手法を、各演算子に配る新しい点の割合をどう決めるかで分けます。"
                 "上の段 Fixed は実行の前に決めておく手法、下の段 Learned は実行中の結果から学ぶ手法です。"
                 "下の段はさらに、何を成功とみなすかで分かれます。"
-                "横の位置は発表の年で、塗りつぶした丸は競技会 CEC で優勝した手法、白抜きの丸はそれ以外の手法です。"
-                "どちらの考え方も 2009 年ごろからあり、優勝した手法は両方の段にあります。"
+                "横の位置は発表の年です。"
+                "どちらの考え方も 2009 年ごろからあり、近年の手法も両方の段にあります。"
                 "次の 3 枚で、上の段、下の段の成功の測り方、確率への変え方の順に見ます。")
     groups = [("Fixed", INK, TINT, [
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
@@ -1171,8 +1170,7 @@ def s_map():
             text(s, MX + I(1.3), ry, I(3.8), rh, idea, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
             for nm, yr, key, win, side in items:
                 cx, d = X(yr), I(0.18)
-                shape(s, MSO_SHAPE.OVAL, cx - d // 2, ry + (rh - d) // 2, d, d, fill=gcol if win else WHITE,
-                      line=gcol, lw=2.0)
+                shape(s, MSO_SHAPE.OVAL, cx - d // 2, ry + (rh - d) // 2, d, d, fill=gcol, line=gcol, lw=2.0)
                 runs = [[B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]]
                 if side == "r":
                     text(s, cx + I(0.14), ry, I(2.7), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
@@ -1188,11 +1186,6 @@ def s_map():
         tk.line.color.rgb = LINE; tk.line.width = Pt(1.2)
     for yr in (2010, 2014, 2018, 2022):
         text(s, X(yr) - I(0.5), y + I(0.1), I(1.0), I(0.3), str(yr), size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
-    d = I(0.18)
-    shape(s, MSO_SHAPE.OVAL, MX + I(1.3), y + I(0.16), d, d, fill=INK, line=INK, lw=2.0)
-    text(s, MX + I(1.58), y + I(0.08), I(1.6), I(0.34), "CEC winner", size=T_SEC, color=MUTED)
-    shape(s, MSO_SHAPE.OVAL, MX + I(3.2), y + I(0.16), d, d, fill=WHITE, line=INK, lw=2.0)
-    text(s, MX + I(3.48), y + I(0.08), I(1.1), I(0.34), "Others", size=T_SEC, color=MUTED)
     source(s, sorted(set(used), key=used.index), headline=False)
 
 
@@ -1264,7 +1257,7 @@ def s_early():
            "初期の手法の一つ目の系統は、配分を実行前に決めておく手法です。"
            "CoDE は 3 つの演算子で 1 点ずつ作り、最良を残します。"
            "PAP は手法ごとに集団と予算を先に決め、良い点をやり取りします。"
-           "HSES は変数ごとの探索と CMA-ES を決まった順に行い、CEC 2018 で優勝しました。"
+           "HSES は変数ごとの探索と CMA-ES を決まった順に行います。"
            "どれも実行中には何も学びません。",
            [("CoDE", "2011", "icon_code.png", "Best of three operators", "wang2011"),
             ("PAP", "2010", "icon_pap.png", "Own population and budget", "peng2010"),
@@ -1298,7 +1291,7 @@ def ea4_page(s, stage):
 def s_ea4eig():
     sec("Component effects")
     s = content("EA4eig",
-                "CEC 2022 の優勝手法 EA4eig です。"
+                "EA4eig は、2022 年に発表された、4 つの手法を組み合わせた手法です。"
                 "CoBiDE、IDEbd、CMA-ES、jSO の 4 つの部品が、一つの集団を交代で進めます。"
                 "CoBiDE、IDEbd、jSO はどれも DE の改良版です。"
                 "毎世代、成功回数 s_h に比例した確率でルーレットを回し、当たった部品が 1 世代を進めます。"
@@ -1549,7 +1542,7 @@ def spacma_page(s, stage):
 
 def s_spacma_flow():
     s = content("LSHADE-SPACMA",
-                "競技会の上位手法から、L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
+                "L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
                 "SPA は、F と CR の片方だけを先に適応させる半パラメータ適応のことです。"
                 "形は組み合わせの章の最初に見た共通のループと同じです。"
                 "演算子が L-SHADE と CMA-ES の二つで、選択確率は L-SHADE に回す割合 FCP です。"

@@ -1782,14 +1782,16 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
     ax.add_patch(FancyArrowPatch((xa, y0 + P_ + 0.3), (xa, y0 + P_ + 0.08), **kw))
     ax.plot([xb, xb], [y0 + P_ + 0.08, by + bh / 2], color=DARK, lw=2.6)
     ax.add_patch(FancyArrowPatch((xb, by + bh / 2), (bx0 + bw + 0.04, by + bh / 2), **kw))
-    ax.text(xb - 0.15, (by + y0 + P_) / 2 + 0.05, credit.replace("\n", " "), ha="right", va="center", fontsize=19, color=GRAY)
+    if credit:
+        ax.text(xb - 0.15, (by + y0 + P_) / 2 + 0.05, credit.replace("\n", " "), ha="right", va="center", fontsize=19,
+                color=GRAY)
     fig.savefig(OUT / f"{name}.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
 
 def combine_flows():
     split_flow("loop_flow", ["rand", "best", "gauss"], ["DE 1", "DE 2", "ES"], [VERM_SOFT, VERM, BLUE],
-               [0.3, 0.4, 0.3], "Probabilities " + r"$p_k$", "New\nprobabilities", r"$q_k$", seed=5)
+               [0.3, 0.4, 0.3], "Probabilities " + r"$p_k$", "", r"$q_k$", seed=5)   # the arrow back says it
     split_flow("spacma_flow", ["best", "gauss"], ["L-SHADE", "CMA-ES"], [VERM, BLUE], [0.5, 0.5],
                r"$\mathrm{FCP}$", "Update\nFCP", r"$\Delta_1, \Delta_2$", seed=8)
 
