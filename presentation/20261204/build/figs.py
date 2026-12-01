@@ -4036,8 +4036,20 @@ def spacma_page(stage):
         landscape(a, f, 4.0, n_levels=10, log=False)
         # L-SHADE's points are members of the population; CMA-ES's are new points drawn from N(m, C), so they
         # lie in its ellipse (two standard deviations), drawn over the points so no point hides its outline
-        points(a, pop[to_de], VERM, s=70, z=8); points(a, samples, BLUE, s=70, z=8)
-        _ellipse(a, m, C, BLUE, lw=2.6, ls=(0, (5, 3)), z=9)
+        # the samples drawn inside the outline (two standard deviations), so none sits on the line; the outline is
+        # a solid line with a white halo above the points, which reads as one ellipse at any size
+        Lc = np.linalg.cholesky(C); rng_ = np.random.default_rng(11); inside = []
+        while len(inside) < len(samples):              # as many samples as the generation has, none on the outline
+            z = rng_.standard_normal(2)
+            if np.linalg.norm(z) < 1.6:
+                inside.append(m + Lc @ z)
+        inside = np.array(inside)
+        points(a, pop[to_de], VERM, s=70, z=8); points(a, inside, BLUE, s=70, z=8)
+        import matplotlib.patheffects as pe_
+        w_, V_ = np.linalg.eigh(C)
+        a.add_patch(Ellipse(m, 4 * np.sqrt(w_[1]), 4 * np.sqrt(w_[0]), angle=np.degrees(np.arctan2(V_[1, 1], V_[0, 1])),
+                            fill=False, ec=BLUE, lw=2.4, zorder=9,
+                            path_effects=[pe_.Stroke(linewidth=5, foreground="white"), pe_.Normal()]))
         ax0.text(xl + P / 2, yl + P + TITLE_GAP, r"Points of one generation, $\mathrm{FCP} = 0.6$", ha="center",
                  va="bottom", fontsize=19, color=DARK)
         r_ = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
@@ -4047,7 +4059,7 @@ def spacma_page(stage):
             yk = yl - CAP_GAP - 0.17 - row * 0.34; items = []; x = 0.0
             for kind, c, t in entries:
                 mk = (ax0.plot(x + 0.1, yk, "o", ms=12, color=c, mec="white", mew=1.5)[0] if kind == "o" else
-                      ax0.plot([x - 0.05, x + 0.27], [yk, yk], color=c, lw=2.4, ls=(0, (4, 3)))[0])
+                      ax0.plot([x - 0.05, x + 0.27], [yk, yk], color=c, lw=2.4)[0])
                 tt = ax0.text(x + 0.36, yk, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
                 x = tt.get_window_extent(r_).transformed(inv).x1 + 0.4
                 items.append((mk, tt))
@@ -5018,101 +5030,163 @@ def approaches():
 
 
 def reward_rule():
-    """The two focuses of the learned methods on one slide: on top the new points of one generation and the three
-    measures of reward (one row of blocks), below the three rules that turn the success rates into a choice (one
-    row of blocks in the same columns). The values are those of reward_kinds and rule_kinds."""
+    """The two focuses of the learned methods as three columns read left to right: the new points of one
+    generation (one strip per operator), the three measures of reward computed from them, and the three rules that
+    turn the success rates into a choice. The values are those of reward_kinds and rule_kinds."""
     from matplotlib.colors import to_rgba
     from matplotlib.patches import FancyBboxPatch
     trials = {"DE 1": [0.05, 0.22, 0.1, 0.25, 0.08] + [0] * 5,
               "DE 2": [0.2, 0.65, 0.35] + [0] * 7,
               "ES": [2.0] + [0] * 3}
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
-    FW, FH = 12.0, 4.72
-    bw, gap = 3.84, 0.24
+    FW, FH = 12.0, 4.68
+    head, bh, bg = 0.45, 1.33, 0.11                   # column titles, block height, gap between blocks
+    X = [(0.0, 2.0), (2.55, 5.0), (6.25, 11.95)]     # the three columns
+    ys = [FH - head - (k + 1) * bh - k * bg for k in range(3)]   # block bottoms, top to bottom
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+    for (x0, x1), t in zip(X, ["New points", "Reward", "Operator choice"]):
+        ax.text((x0 + x1) / 2, FH - head + 0.12, t, ha="center", va="bottom", fontsize=19, color=DARK,
+                fontweight="bold", linespacing=1.0)
 
-    def bars(a, vals, hi, fmt="{:.2f}", top=None, extra=None, labels=True):
+    def block(c, k, title=None, fc=PANEL):
+        x0, x1 = X[c]
+        ax.add_patch(FancyBboxPatch((x0, ys[k]), x1 - x0, bh, boxstyle="round,pad=0,rounding_size=0.1", fc=fc,
+                                    ec="none", zorder=0))
+        if title:
+            ax.text((x0 + x1) / 2, ys[k] + bh - 0.2, title, ha="center", va="center", fontsize=18, color=DARK,
+                    fontweight="bold")
+
+    def bars(rect, vals, hi, fmt="{:.2f}", top=None, extra=None):
+        a = fig.add_axes([rect[0] / FW, rect[1] / FH, rect[2] / FW, rect[3] / FH])
         a.bar(range(3), vals, color=cols, width=0.6)
         if extra is not None:
             a.bar(range(3), extra, bottom=vals, color=[to_rgba(c, 0.15) for c in cols], edgecolor=cols, hatch="//",
                   width=0.6, lw=0)
         tops = vals + (extra if extra is not None else 0)
-        top = top or max(tops) * 1.35
-        if extra is not None:
-            a.text(hi, tops[hi] + top * 0.03, "Chosen", ha="center", va="bottom", fontsize=18, color=DARK,
-                   fontweight="bold")
-        elif labels:
+        top = top or max(tops) * 1.45
+        if extra is None:
             for i, v in enumerate(vals):
                 a.text(i, tops[i] + top * 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
         a.set_ylim(0, top); a.set_yticks([]); a.set_xticks([]); a.set_facecolor("none"); a.set_xlim(-0.6, 2.6)
         for i, nm in enumerate(names):
-            a.annotate(nm, (i, 0), xycoords=("data", "axes fraction"), xytext=(0, -5), textcoords="offset points",
+            a.annotate(nm, (i, 0), xycoords=("data", "axes fraction"), xytext=(0, -4), textcoords="offset points",
                        ha="center", va="top", fontsize=18, color=DARK if i == hi else GRAY,
                        fontweight="bold" if i == hi else "normal")
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
         a.tick_params(length=0)
-
-    def block(k, y0, h, title):
-        bx = k * (bw + gap)
-        ax.add_patch(FancyBboxPatch((bx, y0), bw, h, boxstyle="round,pad=0,rounding_size=0.12", fc=PANEL, ec="none",
-                                    zorder=0))
-        ax.text(bx + bw / 2, y0 + h - 0.2, title, ha="center", va="center", fontsize=19, color=DARK,
-                fontweight="bold")
-        return bx
-    # top strip: the new points of one generation, each operator on its own band with its name inside
+    # column 1: one strip per operator, its name on top, its new points below (filled = improved, size = gain)
     tints = {"DE 1": "#FBF0E7", "DE 2": "#F7DECB", "ES": "#E2EEF7"}
-    rad = lambda g: 0.04 + 0.17 * np.sqrt(g / 2.0) if g > 0 else 0.07
-    sp_, pad_, gseg, nmw = 0.07, 0.12, 0.2, 0.8
-    widths = [nmw + sum(2 * rad(g) for g in trials[nm]) + sp_ * (len(trials[nm]) - 1) + 2 * pad_ for nm, _ in OPS3]
-    yr, hr = FH - 0.25, 0.46
-    tw = sum(widths) + 2 * gseg
-    title_w = 1.9
-    x = FW / 2 - (tw + title_w) / 2
-    ax.text(x, yr, "New points of\none generation", ha="left", va="center", fontsize=18, color=DARK, linespacing=1.0)
-    x += title_w
-    for (nm, col), w in zip(OPS3, widths):
-        ax.add_patch(FancyBboxPatch((x, yr - hr / 2), w, hr, boxstyle="round,pad=0,rounding_size=0.08",
-                                    fc=tints[nm], ec="none", zorder=1))
-        ax.text(x + pad_, yr, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold", zorder=3)
-        cx = x + pad_ + nmw
-        for g in trials[nm]:
-            r = rad(g); cx += r
+    rad = lambda g: 0.03 + 0.14 * np.sqrt(g / 2.0) if g > 0 else 0.05
+    for k, (nm, col) in enumerate(OPS3):
+        block(0, k, nm, fc=tints[nm])
+        rs = [rad(g) for g in trials[nm]]; sp_ = 0.035
+        w = sum(2 * r for r in rs) + sp_ * (len(rs) - 1)
+        cx = sum(X[0]) / 2 - w / 2; yc = ys[k] + 0.5
+        for g, r in zip(trials[nm], rs):
+            cx += r
             if g > 0:
-                ax.add_patch(Circle((cx, yr), r, color=col, ec="white", lw=1.0, zorder=3))
+                ax.add_patch(Circle((cx, yc), r, color=col, ec="white", lw=1.0, zorder=3))
             else:
-                ax.add_patch(Circle((cx, yr), r, fc="white", ec="#B8C0C8", lw=1.3, zorder=3))
+                ax.add_patch(Circle((cx, yc), r, fc="white", ec="#B8C0C8", lw=1.3, zorder=3))
             cx += r + sp_
-        x += w + gseg
-    # row 1: three measures of reward
-    y1, h1 = 2.46, 1.64
+    # column 2: three measures of reward from the same points
     defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
             ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
             ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
     for k, (name, fn, fmt) in enumerate(defs):
-        bx = block(k, y1, h1, name)
-        q = [fn(trials[nm]) for nm, _ in OPS3]
-        a = fig.add_axes([(bx + 0.6) / FW, (y1 + 0.36) / FH, (bw - 1.2) / FW, (h1 - 0.76) / FH])
-        bars(a, np.array(q), int(np.argmax(q)), fmt=fmt)
-    # row 2: three rules fed with the success rates of the first block
+        block(1, k, name)
+        q = np.array([fn(trials[nm]) for nm, _ in OPS3])
+        bars((X[1][0] + 0.15, ys[k] + 0.31, X[1][1] - X[1][0] - 0.3, bh - 0.7), q, int(np.argmax(q)), fmt=fmt)
+    # column 3: three rules fed with the success rates; bars on the left, the formula on the right
     q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
     n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
-    y2, h2 = 0.0, 2.16
     specs = [("Probability matching", pm, 0, None, r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}"),
              ("Adaptive pursuit", ap, 0, None, r"p_{\mathrm{best}} \rightarrow p_{\max}"),
              ("UCB bandit", q, int(np.argmax(q + bonus)), bonus, r"k^* = \arg\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
+    bwid = 1.95
     for k, (name, vals, hi, extra, eq) in enumerate(specs):
-        bx = block(k, y2, h2, name)
-        a = fig.add_axes([(bx + 0.6) / FW, (y2 + 0.95) / FH, (bw - 1.2) / FW, (h2 - 1.33) / FH])
-        bars(a, vals, hi, top=1.1, extra=extra)
-        ax.text(bx + bw / 2, y2 + 0.36, f"${eq}$", ha="center", va="center", fontsize=18, color=DARK)
-    # the rules take the success rates as their reward
-    ax.add_patch(FancyArrowPatch((bw / 2, y1 - 0.02), (bw / 2, y2 + h2 + 0.02), arrowstyle="-|>", mutation_scale=16,
-                                 color=GRAY, lw=1.8))
-    ax.text(bw / 2 + 0.12, (y1 + y2 + h2) / 2, r"Rewards $q_k$", ha="left", va="center", fontsize=18, color=GRAY)
+        block(2, k, name)
+        bars((X[2][0] + 0.1, ys[k] + 0.31, bwid, bh - 0.7), vals, hi, top=1.1, extra=extra)
+        ax.text((X[2][0] + 0.1 + bwid + X[2][1]) / 2, ys[k] + 0.58, f"${eq}$", ha="center", va="center", fontsize=18,
+                color=DARK)
+    # arrows: the points feed every measure; the success rates feed every rule
+    def bracket(x, label=None, src=None):
+        ya, yb = ys[2] + bh / 2, ys[0] + bh / 2
+        ax.plot([x, x], [ya, yb], color=GRAY, lw=1.6, solid_capstyle="round")
+        for k in range(3):
+            ax.add_patch(FancyArrowPatch((x, ys[k] + bh / 2), (x + 0.22, ys[k] + bh / 2), arrowstyle="-|>",
+                                         mutation_scale=13, color=GRAY, lw=1.6, shrinkA=0, shrinkB=0))
+    xb1 = X[1][0] - 0.27
+    ax.add_patch(FancyArrowPatch((X[0][1] + 0.06, ys[1] + bh / 2), (xb1, ys[1] + bh / 2), arrowstyle="-",
+                                 color=GRAY, lw=1.6, shrinkA=0, shrinkB=0))
+    bracket(xb1)
+    xb2 = X[2][0] - 0.27
+    ax.add_patch(FancyArrowPatch((X[1][1] + 0.06, ys[0] + bh / 2), (xb2, ys[0] + bh / 2), arrowstyle="-",
+                                 color=GRAY, lw=1.6, shrinkA=0, shrinkB=0))
+    bracket(xb2)
+    ax.text((X[1][1] + xb2) / 2 - 0.09, ys[0] + bh / 2 - 0.12, "Success\nrates\n" + r"$q_k$", ha="center", va="top",
+            fontsize=18, color=GRAY, linespacing=1.0)
     _check_margin(fig, "reward_rule", right=FW, left=0)
     fig.savefig(OUT / "reward_rule.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def coop_icons():
+    """Five small pictures for the cooperation side of the bridge slide (coop_icon_0..4.png): shared population,
+    eigen crossover, exchange of best points, stage handover and saved states."""
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch as FAP
+    W, H = 1.4, 0.9
+
+    def canvas():
+        fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H)
+        ax.axis("off"); ax.set_aspect("equal"); return fig, ax
+
+    def box(ax, x, y, w, h, fc="white"):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.05", fc=fc, ec=PANEL_EDGE,
+                                    lw=1.2))
+    dot = lambda ax, x, y, c, s=40: ax.scatter([x], [y], s=s, color=c, edgecolors="white", linewidths=0.8, zorder=5)
+    # 0 shared population: one ellipse learned from blue and vermillion points
+    fig, ax = canvas()
+    ax.add_patch(Ellipse((0.7, 0.45), 1.15, 0.42, angle=25, fill=False, ec=BLUE, lw=2.0, zorder=4))
+    for (x, y), c in zip([(0.35, 0.3), (0.55, 0.42), (0.9, 0.57), (0.62, 0.52), (0.8, 0.43), (1.05, 0.62)],
+                         [VERM, BLUE, VERM, VERM, BLUE, BLUE]):
+        dot(ax, x, y, c)
+    fig.savefig(OUT / "coop_icon_0.png", transparent=True); plt.close(fig)
+    # 1 eigen crossover: the crossover rectangle turned along the valley
+    fig, ax = canvas()
+    R = np.array([[np.cos(0.55), -np.sin(0.55)], [np.sin(0.55), np.cos(0.55)]])
+    xi, v = np.array([0.35, 0.22]), np.array([0.35, 0.22]) + R @ np.array([0.62, 0.3])
+    c1, c2 = xi + R @ np.array([0.62, 0]), xi + R @ np.array([0, 0.3])
+    ax.plot(*np.array([xi, c1, v, c2, xi]).T, color=VERM, lw=1.6, ls=(0, (3, 2)))
+    dot(ax, *xi, DARK, 46); ax.scatter(*v, s=46, facecolors="white", edgecolors=VERM, linewidths=2, zorder=5)
+    for c_ in (c1, c2):
+        ax.scatter(*c_, s=46, marker="s", color=VERM, edgecolors="white", linewidths=0.8, zorder=5)
+    fig.savefig(OUT / "coop_icon_1.png", transparent=True); plt.close(fig)
+    # 2 exchange of best points between two populations
+    fig, ax = canvas()
+    box(ax, 0.05, 0.12, 0.5, 0.66); box(ax, 0.85, 0.12, 0.5, 0.66)
+    dot(ax, 0.3, 0.45, DARK, 50); dot(ax, 1.1, 0.45, DARK, 50)
+    ax.add_patch(FAP((0.58, 0.6), (0.82, 0.6), arrowstyle="-|>", mutation_scale=10, color=DARK, lw=1.4))
+    ax.add_patch(FAP((0.82, 0.3), (0.58, 0.3), arrowstyle="-|>", mutation_scale=10, color=DARK, lw=1.4))
+    fig.savefig(OUT / "coop_icon_2.png", transparent=True); plt.close(fig)
+    # 3 stage handover: three stages in a row
+    fig, ax = canvas()
+    for k in range(3):
+        box(ax, 0.05 + k * 0.47, 0.15, 0.32, 0.6, fc=TINTS[BLUE] if k == 1 else "white")
+        if k < 2:
+            ax.add_patch(FAP((0.39 + k * 0.47, 0.45), (0.5 + k * 0.47, 0.45), arrowstyle="-|>", mutation_scale=9,
+                             color=DARK, lw=1.3))
+    fig.savefig(OUT / "coop_icon_3.png", transparent=True); plt.close(fig)
+    # 4 saved states: one slot per algorithm, the one in use outlined
+    fig, ax = canvas()
+    for k in range(3):
+        x = 0.05 + k * 0.46
+        ax.add_patch(FancyBboxPatch((x, 0.2), 0.38, 0.5, boxstyle="round,pad=0,rounding_size=0.05", fc="white",
+                                    ec=VERM if k == 1 else PANEL_EDGE, lw=1.8 if k == 1 else 1.2))
+        for j, h in enumerate([0.18, 0.3, 0.22]):
+            ax.add_patch(plt.Rectangle((x + 0.06 + j * 0.1, 0.27), 0.07, h, color=VERM if k == 1 else VERM_SOFT, lw=0))
+    fig.savefig(OUT / "coop_icon_4.png", transparent=True); plt.close(fig)

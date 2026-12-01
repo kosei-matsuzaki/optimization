@@ -522,3 +522,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 報酬と規則を 1 枚に（`reward_rule`、Allocation: reward and operator choice）。上に 1 世代の新しい点の帯、その下に 3 つの報酬、その下に 3 つの規則（式は全文）。成功率のブロックから規則の行へ Rewards q_k の矢印。規則の上の成功率の小さな棒と UCB の Bonus の文字は外した（斜線は残し、ノートで説明）。図は内容幅で描き、文字は 18 pt。
 - LSHADE-SPACMA: 最初のページ → 共有の集団のページ（見出しは LSHADE-SPACMA (Mohamed et al., 2017)、小見出し m and C from all points、実測と条件はそのまま）→ FCP の更新 → 配分の推移。EA4eig: 配分のページ → 固有ベクトル交叉のページ（見出しは EA4eig (Bujok & Kolenovský, 2022)、小見出し Eigen crossover in the DE components と [Guo & Yang, CoBiDE]）。
 - 前後のノート（Contents、手法の地図、報酬と規則、LSHADE-SPACMA と EA4eig の最初のページ、付録の 2 枚）を新しい流れに。本編 45 枚、付録 9 枚。
+
+### 2026-12-01 追記: 29 枚目を 3 列に、26 枚目の協調を小さな図に、31 枚目の分布を楕円に（ユーザーの指示）
+
+- 29 枚目（`reward_rule`）: 左から New points（演算子ごとの帯を縦に 3 つ）→ Reward（Success rate・Survivors・Improvement を縦に）→ Operator choice（Probability matching・Adaptive pursuit・UCB bandit を縦に、棒の右に式）。新しい点から 3 つの報酬へは括弧の矢印、Success rate から 3 つの規則へは「Success rates q_k」の括弧の矢印。列の題は 1 行（New points）にして図の下の注を脚注から離した。
+- 26 枚目: 協調の側を、手法ごとの小さな図（`coop_icons`: 共有の集団、固有ベクトル交叉、点のやり取り、段階の引き継ぎ、保存した状態）と名前、2 語までの句に（LSHADE-SPACMA Shared population、EA4eig Eigen crossover、PAP Exchange、HSES Handover、RL-DAS Saved states）。図の下の注の左端を `_fig_note_x` で指定できるようにした。
+- 31 枚目（`spacma_page("intro")`）: CMA-ES の分布を点線から、白い縁取りのある実線の楕円（2 標準偏差）を点の上に描く形に。CMA-ES の標本 6 点は 1.6 標準偏差の内側から引き直し、輪郭の上に点が乗らないように。凡例も実線に。80 dpi と 110 dpi で楕円に見えることを確かめた。

@@ -805,19 +805,23 @@ def s_alloc_coop():
          [{"runs": [B("Fixed"), R("   set before the run", MUTED)], "gap": 0},
           {"runs": [B("Learned"), R("   from success during the run", MUTED)], "gap": 6}], size=T_SEC + 2,
          align=PP_ALIGN.CENTER, spacing=1.0)
-    # cooperation: what passes between methods, and where it is shown
-    x1 = MX + w + gap + pad
-    rows = [("LSHADE-SPACMA", "m and C from all points"), ("EA4eig", "Eigen crossover in the DE components"),
-            ("PAP", "Best points exchanged"), ("HSES", "Population of one stage starts the next"),
-            ("RL-DAS", "Each algorithm’s state kept")]
-    y = top + I(1.25); rh = I(0.58)
-    for k, (nm, what) in enumerate(rows):
-        if k == 2:
-            y += I(0.16)
-        text(s, x1, y, w - 2 * pad, rh, [[B(nm, HYB)], {"runs": [R(what, INK)], "gap": 0}], size=T_SEC,
-             spacing=0.95)
-        y += rh + I(0.06)
+    # cooperation: a small picture per method, its name and two words; the detail is in the notes
+    x1 = MX + w + gap
+    items = [[("LSHADE-SPACMA", "Shared population", 0), ("EA4eig", "Eigen crossover", 1)],
+             [("PAP", "Exchange", 2), ("HSES", "Handover", 3), ("RL-DAS", "Saved states", 4)]]
+    y = top + I(1.2)
+    for r, row in enumerate(items):
+        iw, ih = (I(1.4), I(0.9)) if r == 0 else (I(1.15), I(0.74))
+        cw = (w - 2 * pad) // len(row)
+        for k, (nm, what, ic) in enumerate(row):
+            cx = x1 + pad + k * cw + cw // 2
+            picture_fit(s, f"coop_icon_{ic}.png", cx - iw // 2, y, iw, ih)
+            text(s, cx - cw // 2 - I(0.2), y + ih + I(0.06), cw + I(0.4), I(0.65),
+                 [[B(nm, HYB)], {"runs": [R(what, MUTED)], "gap": 0}], size=T_SEC, align=PP_ALIGN.CENTER,
+                 spacing=0.95).text_frame.word_wrap = False
+        y += ih + I(0.06) + I(0.62) + I(0.2)
     source(s, "Note: LSHADE-SPACMA and EA4eig in their own pages, PAP, HSES and RL-DAS on the map of methods")
+    s._fig_note_x = MX
 
 
 def s_ways():
@@ -1646,13 +1650,13 @@ def s_fixed():
 def s_reward_rule():
     s = content("Allocation: reward and operator choice",
                 "実行中に学ぶ手法には、二つの焦点があります。各演算子の報酬をどう測るかと、報酬から演算子の選び方をどう決めるかです。"
-                "上の行が報酬、下の行が規則です。"
-                "一番上は 1 世代に作った新しい点の例で、帯ごとに作った演算子です。塗りつぶした丸が改善した点、大きさが改善量です。"
+                "左から、新しい点、報酬、演算子の選び方の三つの列で、左から右へ読みます。"
+                "左の列は 1 世代に作った新しい点の例で、演算子ごとの帯です。塗りつぶした丸が改善した点、大きさが改善量です。真ん中の列の 3 つの報酬は、どれもこの同じ点から測ります。"
                 "成功率で測ると DE 1 が一番です。自己適応型の DE である SaDE がこの測り方で、EA4eig は成功の回数を数えます。"
                 "次の集団に生き残った点の数で測っても DE 1 です。AMALGAM-SO がこの測り方です。"
                 "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
                 "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。"
-                "下の行は、成功率を報酬にして、3 つの規則に通した結果です。名前が太字の演算子が、その規則で一番多く使われます。"
+                "右の列は、真ん中の一番上の成功率 0.50、0.30、0.25 を報酬 q_k にして、3 つの規則に通した結果です。矢印のとおり、3 つの規則とも同じ成功率を使います。名前が太字の演算子が、その規則で一番多く使われます。"
                 "Probability matching は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
                 "K は演算子の数、p_min は確率の下限で、ここでは 0.1 です。報酬 0.50、0.30、0.25 から、0.43、0.30、0.27 になります。"
                 "Adaptive pursuit は、いま最良の演算子の確率を上限 p_max に近づけ、他は下限に近づけます。棒は同じ報酬が続いたときに行き着く値です。"
@@ -2042,7 +2046,7 @@ for sl in prs.slides:
     _, _, body_ = note.partition(": ")
     items = ["*  " + t for t in body_.split(" | ")]          # one short phrase per line
     lh = I(T_SMALL * 1.3 / 72)
-    x_ = max(main.left, MX) if main is not None else MX; y_ = low + I(0.18)
+    x_ = getattr(sl, "_fig_note_x", None) or (max(main.left, MX) if main is not None else MX); y_ = low + I(0.18)
     import re
     for t in items:
         parts = re.split(r"\^(\S+)", t)                   # "10^-8": the exponent as a superscript run
