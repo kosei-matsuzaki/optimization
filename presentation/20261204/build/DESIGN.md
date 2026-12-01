@@ -486,3 +486,12 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - ノート: CMA-ES と DE の最初のページ、Contents（CMA-ES、DE）、Best CR を前の言い回しに戻した（CR の定義は交叉のページにあるので Best CR に足した一文を外した）。
 - 本編 47 枚（References まで）、付録 6 枚（区切りを含む）、計 53 枚。
 - ページ番号（2026-12-01、ユーザーの指示）: 右下を「n/47」の形に（分母は表紙から References までの本編の枚数、`build_deck.py` の `MAIN_TOTAL`）。付録の区切りと付録のスライドには番号を付けない。References は 34 件で番号と重なったので、行の間を 5 pt から 2 pt に詰めた（15 pt のまま）。
+
+### 2026-12-01 追記: 背景の終わりを 2 枚に（ユーザーの指示）
+
+- 7 枚目 Goal and problem（`goal_problem`、幾何は `figs.GP`）: Goal と Problem の二つのブロックだけにし、図を 2.05 → 2.8 in に。見出しと説明はスライドの文字。
+- 8 枚目 Approaches in evolutionary computation（`approaches`、幾何は `figs.AP`）: 3 枚のカード。New components（1 世代の手順 ② の図、CMA-ES 2001・DE 1997）、Improved components（One design choice changed。① の親の選択 SPS 2015、パラメータ制御 SHADE 2013、集団の大きさ L-SHADE 2014、再スタート IPOP-CMA-ES 2005。小さな実走の図は設計の選択肢の図と共通の `_run_data` / `_run_icon`）、Combination of methods（太い縁の白いカード、Today’s topic、Rice の文献番号、旧 Approach の配分の棒）。番号の印は 6 枚目の 1 世代の手順と同じ。文献番号はカードの左から読む順に振る。
+- Design choices of evolutionary algorithms は付録の先頭へ（Background の章、ページ番号なし）。参考文献の脚注を番号順に。
+- Summary の 1 列目を Approaches / Three directions of research に、小図の 3 行目を Combination of methods に。
+- Contents の Background の説明を Black-box optimization and approaches に。ノート（6〜9 枚目と最初の Contents）を、1 世代 → 目的と問題 → 研究の三つの方向 → 今日の話題の組み合わせ → BBOB の流れに。
+- 本編 47 枚（1/47〜47/47）、付録は区切りと 6 枚、計 54 枚。

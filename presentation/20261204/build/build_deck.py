@@ -467,14 +467,15 @@ def s_toc(current=0):
     s = slide()
     t = text(s, MX, HEAD_T, CW, I(0.9), "Contents", size=T_HEAD, bold=True, spacing=1.0)
     t.name = "chrome"
-    rows = [("Background", "Black-box optimization and design choices", INK),
+    rows = [("Background", "Black-box optimization and approaches", INK),
             ("CMA-ES", "Covariance learning of a normal distribution", BLUE),
             ("DE", "New points from differences, and its improvements", VERM),
             ("Combination", "Allocation and cooperation among methods", INK),
             ("Effects of combining", "Components removed and competition results", INK),
             ("Summary", "Main points", INK)]
     if current == 0:
-        note = ("今日の内容です。背景では、ブラックボックス最適化と、進化計算の設計の選択肢を見ます。"
+        note = ("今日の内容です。背景では、ブラックボックス最適化と進化計算の仕組みを見たあと、この分野の目的と難しさ、"
+                "それに対する研究の三つの方向を見ます。今日の話題はそのうちの組み合わせです。最後に標準のテスト関数 BBOB を紹介します。"
                 "そのあと、部品になる CMA-ES と DE をそれぞれ説明します。"
                 "次に二つを一つの実行の中で組み合わせる方法を、評価の配分と情報のやり取りの二つの面から見ます。"
                 "そのあと、組み合わせた部品が本当に効いているかを確かめた研究と、競技会の結果を紹介します。"
@@ -1196,9 +1197,9 @@ def s_summary():
     sec("Summary")
     s = content("Summary",
                 "今日の要点を三つにまとめます。"
-                "一つ目は設計の選択肢です。"
-                "進化計算には、親の選択、新しい点の生成、生存者の選択、パラメータ制御、集団の大きさ、再スタートといった選択肢があります。"
-                "研究は、部品を新しく作る、改良する、組み合わせる、のどれかで、組み合わせはその一つの方向です。"
+                "一つ目は研究の方向です。"
+                "幅広い関数で最適解を見つけるために、研究は部品を新しく作る、改良する、組み合わせる、の三つの方向で進んでいます。"
+                "改良は、親の選択、パラメータ制御、集団の大きさ、再スタートといった設計の選択肢の一つを変えます。組み合わせはその三つ目の方向で、今日の話題です。"
                 "二つ目は組み合わせ方です。"
                 "評価をどの手法に配るかという配分と、手法の間で何を渡すかという協調の二つの問いがありました。"
                 "配分は実行前に決める手法と実行中に学ぶ手法があり、LSHADE-SPACMA は細長い谷で序盤に CMA-ES へ多く配りました。"
@@ -1207,8 +1208,8 @@ def s_summary():
                 "私たちの BBOB の測定で、LSHADE-SPACMA は 17 番の Schaffer F7 を 20 回中 15 回解き、部品はどちらも一度も解けませんでした。"
                 "一方、CMA-ES が解く 12 番は解けなくなりました。"
                 "CEC 2022 の問題では、EA4eig の 2 つの部品の組み合わせが 4 つすべてより強くなりました。部品を足せば良くなるとは限りません。")
-    cols = [("Design choices", "Where an algorithm can change", "sum_col1.png",
-             [R("Combination, one direction next to new and improved components")]),
+    cols = [("Approaches", "Three directions of research", "sum_col1.png",
+             [R("Combination of methods, next to new and improved components")]),
             ("Combining", "Allocation and cooperation", "sum_col2.png",
              [R("Evaluations to the better method, information shared between methods")]),
             ("Effects", "BBOB and CEC 2022", "sum_col3.png",
@@ -1332,55 +1333,88 @@ def s_hard():
     picture_centered(s, "slope_fails.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 
-def s_purpose():
-    s = content("Combining searches",
-                "ここまでの話をまとめて、この分野の目的を述べます。"
+def s_goal():
+    s = content("Goal and problem",
+                "ここまでの話をまとめて、この分野の目的と難しさを述べます。"
                 "進化計算の研究の目的は、幅広い関数で最適解を見つけられる探し方を作ることです。"
                 "すべての関数で一番良い探し方は存在しないので、どんな関数でもとは言いません。"
-                "左の図のように、散らばった集団が世代を重ねて最適解に集まる探し方が理想です。"
+                "左の図のように、散らばった集団が世代を重ねて最適解に集まる探し方が理想です。そのために、前のスライドの 1 世代の手順の規則を工夫します。"
                 "ところが、どの探し方にも効く関数と効かない関数があります。"
                 "局所解がたくさんある地形では、点を広く散らす探し方が必要です。"
                 "斜め方向に細長い地形では、その向きに沿って進む探し方が必要です。"
                 "しかも新しい問題がどちらの地形かは、事前に分かりません。"
-                "研究の方向は大きく三つあります。"
-                "一つ目は新しい部品を作ることで、例えば CMA-ES や DE です。"
-                "二つ目は部品を改良することで、SHADE、L-SHADE から 2024 年の L-SRTDE まで、DE の改良が続いています。"
-                "三つ目が今日の話題の、いくつかの手法を一つの実行の中で組み合わせることです。"
-                "どの手法にどれだけ評価を配るかという問いは、Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
-                "このあと、手法を比べる標準のテスト関数 BBOB を見てから、部品になる CMA-ES と DE を説明します。")
+                "では、この分野はこれにどう取り組んでいるかを、次のスライドで見ます。")
+    from figs import GP
     top = BODY_T - I(0.05)
-    pic = picture(s, "p7_body.png", MX, top + I(0.95), w=CW)
-    sc = pic.width / I(12.0)                       # figure inches -> slide
-    from figs import GROUPS, BLOCKS
+    pic = picture(s, "goal_problem.png", MX, top + I(0.95), w=CW)
+    sc = pic.width / I(GP["FW"])
     pad = I(0.2)
-    for x0, x1 in BLOCKS:                          # one tinted block per group, headers and figures inside
+    heads = [("Goal", "Optimum on many functions"), ("Problem", "A different search for each landscape")]
+    for (x0, x1), (hd, sub) in zip(GP["blocks"], heads):
         bx = pic.left + int(I(x0) * sc)
         b_ = box(s, bx, top - pad, int(I(x1 - x0) * sc), pic.top + pic.height + pad - (top - pad), fill=TINT)
         tree = s.shapes._spTree; tree.remove(b_._element); tree.insert(2, b_._element)   # behind the figure
-    heads = [("Goal", None, "Optimum on many functions"),
-             ("Problem", None, "A different search for each landscape"),
-             ("Approach", "rice", "Three directions of research")]
-    for (x0, x1), (hd, key, sub) in zip(GROUPS, heads):   # each header centred over its group of figures
-        cx = pic.left + int(I((x0 + x1) / 2) * sc)
-        hw = I(text_width(hd, T_BODY, True))              # the word is centred; a citation hangs after it
-        runs = [B(hd)] + ([R(" " + mark([key]), MUTED, size=18, base=30000)] if key else [])
-        text(s, cx - hw // 2, top, hw + I(0.6), I(0.45), [runs]).text_frame.word_wrap = False
-        half = min(I(2.5), cx - MX, SW - MX - cx)           # the text box stays inside the margins
-        text(s, cx - half, top + I(0.45), 2 * half, I(0.4), sub, size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
-    # the approach: three directions, the combination (today's topic) lit on a white box
-    bx0 = pic.left + int(I(BLOCKS[2][0] + 0.15) * sc); bw = int(I(BLOCKS[2][1] - BLOCKS[2][0] - 0.3) * sc)
-    rows = [("New components", "CMA-ES, DE"), ("Improved components", "SHADE to L-SRTDE 2024"),
-            ("Combination of methods", "Today’s topic")]
-    rh, rg = I(0.78), I(0.16)
-    y = pic.top + (pic.height - 3 * rh - 2 * rg) // 2
-    for k, (nm, ex) in enumerate(rows):
-        lit = k == 2
-        if lit:
-            box(s, bx0, y, bw, rh, fill=WHITE)
-        text(s, bx0, y, bw, rh, [[B(nm, INK if lit else MUTED)], {"runs": [R(ex, MUTED, size=16)], "gap": 4}],
-             size=T_SEC, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
-        y += rh + rg
-    source(s, ["rice"], headline=False)
+        cx = bx + int(I(x1 - x0) * sc) // 2
+        text(s, cx - I(2.5), top, I(5.0), I(0.45), [[B(hd)]], align=PP_ALIGN.CENTER)
+        text(s, cx - I(2.5), top + I(0.45), I(5.0), I(0.4), sub, size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
+
+
+def s_approach():
+    s = content("Approaches in evolutionary computation",
+                "この問題に、進化計算の研究は大きく三つの方向で取り組んでいます。"
+                "カードの丸い番号は、進化計算の 1 世代のスライドの手順の番号です。"
+                "一つ目は新しい部品を作る方向です。2 の新しい点の作り方そのものを新しくします。代表が、このあと説明する 2001 年の CMA-ES と 1997 年の DE です。"
+                "二つ目は部品を改良する方向で、設計の選択肢の一つを変えます。"
+                "1 の親の選択を変えた例が 2015 年の SPS で、長い間良くならない点の親を、成功した点の記録から取ります。"
+                "実行全体にわたる選択肢もあります。"
+                "パラメータ制御は設定を実行の中で学ぶことで、例は 2013 年の SHADE です。線は実際の実行での CR の推移です。"
+                "集団の大きさは、2014 年の L-SHADE のように評価が進むにつれて点を減らします。"
+                "再スタートは、止まったら始め直すことで、2005 年の IPOP-CMA-ES は始め直すたびに点の数を 2 倍にします。線は回転した Rastrigin 関数での実際の実行で、点線が再スタートです。"
+                "DE の改良は、2024 年の L-SRTDE まで続いています。"
+                "三つ目が今日の話題の、いくつかの手法を一つの実行の中で組み合わせる方向です。"
+                "うまくいっている探し方に、多くの評価を配ります。"
+                "右の棒は、細長い谷で、二つの探し方への評価の配分が実行の途中で変わる様子の例です。最初は半々でも、うまくいく斜めの探し方に次第に多く配ります。"
+                "どの手法にどれだけ評価を配るかという問いは、Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
+                "このあと、手法を比べる標準のテスト関数 BBOB を見てから、部品になる CMA-ES と DE を説明します。")
+    from figs import AP
+    for k in ["hansen2001", "storn", "guo2015sps", "tanabe2013", "tanabe2014", "auger2005", "rice"]:
+        cite(k)                                   # numbered in reading order: cards left to right
+    pic = picture(s, "approaches.png", MX, BODY_T - I(0.05), w=CW)
+    sc = pic.width / I(AP["FW"])
+    Y = lambda y: pic.top + int(I(AP["FH"] - y) * sc)
+    X = lambda x: pic.left + int(I(x) * sc)
+    sup = lambda k: R(" " + mark([k]), MUTED, size=14, base=30000)
+    heads = [("New components", None, [R("New ways to make points", MUTED)]),
+             ("Improved components", None, [R("One design choice changed", MUTED)]),
+             ("Combination of methods", "rice", [B("Today’s topic")])]
+    for (x0, x1), (hd, key, sub) in zip(AP["cards"], heads):
+        w = X(x1) - X(x0)
+        text(s, X(x0), Y(AP["FH"] - 0.16), w, I(0.42), [[B(hd)] + ([sup(key)] if key else [])], size=20,
+             align=PP_ALIGN.CENTER)
+        text(s, X(x0), Y(AP["FH"] - 0.56), w, I(0.36), [sub], size=T_SEC, align=PP_ALIGN.CENTER)
+    # new components: the two methods explained next, under step 2
+    top = AP["FH"] - AP["body"]
+    x0, x1 = AP["cards"][0]
+    ys = top - 0.15 - AP["S"] - 0.1 - 0.72
+    text(s, X(x0), Y(ys), X(x1) - X(x0), I(0.7),
+         [{"runs": [B("CMA-ES", BLUE), R(" 2001", MUTED), sup("hansen2001")], "gap": 0},
+          {"runs": [B("DE", VERM), R(" 1997", MUTED), sup("storn")], "gap": 0}], size=T_SEC,
+         align=PP_ALIGN.CENTER, spacing=1.0)
+    # improved components: one row per design choice, beside its picture
+    x0, x1 = AP["cards"][1]
+    tx = x0 + 0.75 + 1.3 + 0.22
+    rows = [("Parent selection", "SPS", VERM, " 2015", "guo2015sps"),
+            ("Parameter control", "SHADE", VERM, " 2013", "tanabe2013"),
+            ("Population size", "L-SHADE", VERM, " 2014", "tanabe2014"),
+            ("Restart", "IPOP-CMA-ES", BLUE, " 2005", "auger2005")]
+    for r, (nm, meth, col, yr, key) in enumerate(rows):
+        yc = top - 0.3 - r * AP["rows"]
+        tb = text(s, X(tx), Y(yc) - I(0.31), I(3.0), I(0.62),
+                  [{"runs": [B(nm)], "gap": 0}, {"runs": [B(meth, col), R(yr, MUTED), sup(key)], "gap": 0}],
+                  size=T_SEC, spacing=1.0, anchor=MSO_ANCHOR.MIDDLE)
+        tb.text_frame.word_wrap = False
+    source(s, sorted(["hansen2001", "storn", "guo2015sps", "tanabe2013", "tanabe2014", "auger2005", "rice"],
+                     key=cite), headline=False)
 
 
 def s_bbob():
@@ -1392,7 +1426,7 @@ def s_bbob():
                 "四つ目と五つ目は局所解の多い多峰の関数です。"
                 "四つ目は全体として一つの大きな谷の形があり、五つ目はその形が弱く、どこに最適解があるかの手がかりが少ない関数です。"
                 "例えば 17 番は Schaffer の F7、20 番は Schwefel、21 番は 101 個の山を重ねた Gallagher の関数です。"
-                "研究の目的で言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しく、組み合わせの章で、組み合わせた手法がこの中のどれを解いたかを見ます。")
+                "目的のスライドで言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しく、組み合わせの章で、組み合わせた手法がこの中のどれを解いたかを見ます。")
     picture_centered(s, "bbob_groups.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
     source(s, ["hansen2009bbob"], "Note: Each function drawn in 2 variables, darker for lower values | "
                                   "Star at the optimum, functions from the ioh package used in our runs")
@@ -1407,7 +1441,7 @@ def s_ea():
                 "1 は親の選択です。新しい点の元にする点を選びます。この例では 10 点のうち良い 5 点です。"
                 "2 は新しい点の生成です。この例では、選んだ点のまわりに 2 点ずつ試します。"
                 "3 は生存者の選択です。この例では、元の 10 点と新しい 10 点を合わせた 20 点から良い 10 点を残します。"
-                "どの段階のやり方も手法ごとに違います。次のスライドで、どこにどんな選択肢があるかを見ます。")
+                "どの段階のやり方も手法ごとに違います。次に、この分野が何を目指し、何が難しいかを見ます。")
     picture_centered(s, "ea_cycle.png", SW // 2, BODY_T, h=I(4.95))      # leaves air under the headline and above the page number
 
 
@@ -1422,7 +1456,7 @@ def s_design():
                 "パラメータ制御は、設定を実行の中で学ぶことです。例は SHADE で、右の線は実際に走らせたときの CR の推移です。"
                 "集団の大きさは、例えば L-SHADE のように、評価が進むにつれて点を減らします。"
                 "再スタートは、止まったら新しく始め直すことです。IPOP-CMA-ES は始め直すたびに点の数を 2 倍にします。右の線は回転した Rastrigin 関数での実際の実行で、点線が再スタートです。"
-                "研究は、こうした部品を新しく作るか、改良するか、組み合わせるかのどれかです。次のスライドでこれを整理します。")
+                "研究は、こうした部品を新しく作るか、改良するか、組み合わせるかのどれかです。")
     pic = picture(s, "design_choices.png", MX, BODY_T - I(0.05), w=CW)
     from figs import DC, _dc_layout
     xs, py, ix, rows = _dc_layout()
@@ -1444,7 +1478,8 @@ def s_design():
     for k, (nm, col, yr, key) in enumerate(right):
         text(s, X(ix + DC["icon"][0] + 0.3), Y(rows[k] - 0.64), I(3.0), I(0.35), [[B(nm, col), R(yr, MUTED), sup(key)]],
              size=T_SEC).text_frame.word_wrap = False
-    source(s, ["guo2015sps", "hansen2001", "storn", "tanabe2013", "tanabe2014", "auger2005"], headline=False)
+    source(s, sorted(["guo2015sps", "hansen2001", "storn", "tanabe2013", "tanabe2014", "auger2005"], key=cite),
+           headline=False)
 
 
 def _early(headline, note, items):
@@ -1932,7 +1967,7 @@ def s_spacma_run():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_problem(); s_examples(); s_hard(); s_ea(); s_design(); s_purpose(); s_bbob()
+s_problem(); s_examples(); s_hard(); s_ea(); s_goal(); s_approach(); s_bbob()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_tuning(); s_shade_draw(); s_lpsr_gif()
 s_dependence(); s_ways()
@@ -1946,6 +1981,7 @@ for tb, n in PAGE_BOXES:
     tb.text_frame.paragraphs[0].runs[0].text = f"{n}/{MAIN_TOTAL}"
 # Appendix: the slides that left the main flow, in their original order, each under its chapter in the header
 s_appendix()
+SECTION = "Background"; s_design()
 SECTION = "DE"; s_de_run(); s_shade(); s_lshade_effect()
 SECTION = "Combination"; s_fixed(); s_ea4_reset()
 

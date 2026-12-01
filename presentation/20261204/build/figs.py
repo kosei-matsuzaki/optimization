@@ -3271,10 +3271,10 @@ def summary_cols():
     W, H = 3.3, 1.75
     # 1: the three directions, as on the background slide
     fig = plt.figure(figsize=(W, H)); ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, W); ax0.set_ylim(0, H); ax0.axis("off")
-    for k, t in enumerate(["New components", "Improved components", "Combination"]):
+    for k, t in enumerate(["New components", "Improved components", "Combination of methods"]):
         y = H - 0.05 - (k + 1) * 0.5 - k * 0.07
         on = k == 2
-        ax0.add_patch(FancyBboxPatch((0.15, y), W - 0.3, 0.5, boxstyle="round,pad=0,rounding_size=0.08",
+        ax0.add_patch(FancyBboxPatch((0.08, y), W - 0.16, 0.5, boxstyle="round,pad=0,rounding_size=0.08",
                                      fc="white" if on else "none", ec=DARK if on else PANEL_EDGE, lw=2.0 if on else 1.2))
         ax0.text(W / 2, y + 0.25, t, ha="center", va="center", fontsize=18, color=DARK if on else GRAY,
                  fontweight="bold" if on else "normal")
@@ -4357,6 +4357,38 @@ def _ipop_run(seed=1):
     return np.array(E), np.array(F), starts
 
 
+def _run_data():
+    """The small real runs of the run-level design choices: SHADE's memory of CR (rotated ellipsoid, 10 variables),
+    and IPOP-CMA-ES with restarts (rotated Rastrigin, 5 variables)."""
+    import algos
+    D = 10
+    return dict(shade=algos.shade(algos.rotated_ellipsoid(D), D, 30000, 0), ipop=_ipop_run())
+
+
+def _run_icon(a, k, runs, xlabel=True):
+    """k = 0 parameter control (the CR memory of SHADE), 1 population size (L-SHADE's line), 2 restart (IPOP)."""
+    if k == 0:
+        h = runs["shade"]
+        a.plot(h[:, 0], h[:, 3], color=VERM, lw=2.4)
+        a.set_ylim(0, 1.05); a.set_yticks([0, 1]); a.set_yticklabels([M(0), M(1)])
+        a.set_ylabel(M("CR"), fontsize=19, rotation=0, labelpad=16, va="center", ha="right")
+    elif k == 1:
+        a.plot([0, 1], [180, 4], color=VERM, lw=2.4)
+        a.set_ylim(0, 195); a.set_yticks([4, 180]); a.set_yticklabels([M(4), M(180)])
+        a.set_ylabel(M("N"), fontsize=19, rotation=0, labelpad=16, va="center", ha="right")
+    else:
+        ev, ff, starts = runs["ipop"]
+        a.plot(ev, np.log10(np.maximum(ff, 1e-9)), color=BLUE, lw=2.4)
+        for s_, lam in starts[1:]:
+            a.axvline(s_, color=GRAY, lw=1.2, ls=(0, (3, 3)))
+        a.set_yticks([0, -8]); a.set_yticklabels([M(1), M(r"10^{-8}")]); a.set_ylim(-9, 2.2)
+        a.set_ylabel("Error", fontsize=18, color="#4A4A4A", labelpad=2)
+    a.set_xticks([]); a.tick_params(labelsize=18, length=0, pad=2)
+    if xlabel:
+        a.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=2)
+    clean(a)
+
+
 def design_choices():
     """The design choices of an evolutionary algorithm: the three steps of one generation (the panels of slide 6)
     and, over the run, parameter control, population size and restart, each with a small real run."""
@@ -4394,32 +4426,14 @@ def design_choices():
                                          (r"$\lambda$", "#4A4A4A", False), (" in ", "#4A4A4A", False), ("CMA-ES", BLUE, True)])
     # over the run: a small real run for each choice
     iw, ih = DC["icon"]
-    D = 10
-    shade_h = algos.shade(algos.rotated_ellipsoid(D), D, 30000, 0)
-    ev, ff, starts = _ipop_run()
+    runs = _run_data()
     items = [("Parameter control", "Learned in the run"),
              ("Population size", "Fewer points later"),
              ("Restart", "More points each time")]
     for k, (nm, what) in enumerate(items):
         top = rows[k]
         a = fig.add_axes([ix / FW, (top - ih) / FH, iw / FW, ih / FH])
-        if k == 0:
-            a.plot(shade_h[:, 0], shade_h[:, 3], color=VERM, lw=2.4)
-            a.set_ylim(0, 1.05); a.set_yticks([0, 1]); a.set_yticklabels([M(0), M(1)])
-            a.set_ylabel(M("CR"), fontsize=19, rotation=0, labelpad=16, va="center", ha="right")
-        elif k == 1:
-            a.plot([0, 1], [180, 4], color=VERM, lw=2.4)
-            a.set_ylim(0, 195); a.set_yticks([4, 180]); a.set_yticklabels([M(4), M(180)])
-            a.set_ylabel(M("N"), fontsize=19, rotation=0, labelpad=16, va="center", ha="right")
-        else:
-            a.plot(ev, np.log10(np.maximum(ff, 1e-9)), color=BLUE, lw=2.4)
-            for s_, lam in starts[1:]:
-                a.axvline(s_, color=GRAY, lw=1.2, ls=(0, (3, 3)))
-            a.set_yticks([0, -8]); a.set_yticklabels([M(1), M(r"10^{-8}")]); a.set_ylim(-9, 2.2)
-            a.set_ylabel("Error", fontsize=18, color="#4A4A4A", labelpad=2)
-        a.set_xticks([]); a.tick_params(labelsize=18, length=0, pad=2)
-        a.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=2)
-        clean(a)
+        _run_icon(a, k, runs)
         tx = ix + iw + 0.3
         ax0.text(tx, top + 0.02, nm, ha="left", va="top", fontsize=19, color=DARK, fontweight="bold")
         ax0.text(tx, top - 0.32, what, ha="left", va="top", fontsize=18, color="#4A4A4A")
@@ -4856,4 +4870,120 @@ def handover():
     caption(2, ["Each algorithm’s own state", "kept across switches"])
     _check_margin(fig, "handover", right=FW, left=0)
     fig.savefig(OUT / "handover.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+# ── 2026-12-01 background end on two slides: goal and problem, then the approaches of the field ──────────
+GP = dict(FW=12.0, P=2.8, y0=1.05, blocks=((0.0, 4.3), (4.5, 12.0)))   # build_deck.s_goal places the headers
+
+
+def goal_problem():
+    """Slide 7: the goal (a population that reaches the optimum) and the problem (two landscapes that need
+    different searches), as on the old Goal / Problem / Approach slide but larger."""
+    rng = np.random.default_rng(3)
+    val, R = rotated_valley(theta=35, cond=40)
+    INKC, MID = "#2F3A45", "#7F8E9C"
+    P, y0 = GP["P"], GP["y0"]
+    FW, FH = GP["FW"], y0 + P + 0.03
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    cap = dict(ha="center", va="top", fontsize=19, color=DARK, linespacing=1.0)
+    (g0, g1), (p0, p1) = GP["blocks"]
+    xg = (g0 + g1) / 2 - P / 2
+    g = fig.add_axes([xg / FW, y0 / FH, P / FW, P / FH])
+    f = _Trend()
+    landscape(g, f, 4.0, n_levels=9, log=False)
+    start = rng.uniform(-3.3, 3.3, (12, 2))
+    end = f.c + 0.35 * rng.standard_normal((12, 2))
+    for a_, b_ in zip(start, end):
+        g.plot(*np.c_[a_, b_], color="white", lw=0.9, alpha=0.55, zorder=5)
+    g.scatter(*start.T, s=34, facecolors="white", edgecolors=INKC, linewidths=1.3, zorder=6)
+    points(g, end, INKC, s=48, z=8)
+    ax0.text(xg + P / 2, y0 - CAP_GAP, "Rules for new points\nand the population", **cap)
+    G = 0.55
+    xs = [(p0 + p1) / 2 - P - G / 2, (p0 + p1) / 2 + G / 2]
+    a = fig.add_axes([xs[0] / FW, y0 / FH, P / FW, P / FH])
+    landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
+    points(a, rng.uniform(-2.9, 2.9, (14, 2)), INKC, s=50, z=8)
+    b = fig.add_axes([xs[1] / FW, y0 / FH, P / FW, P / FH])
+    landscape(b, val, 3.0)
+    m = -1.6 * R[:, 0]; C = R @ np.diag([1.0, 0.04]) @ R.T
+    _ellipse(b, m, 0.45 * C, MID, lw=2.8)
+    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.2 * C).T, MID, s=70, z=8)
+    _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.8, ms=20)
+    for k, (title, need, c) in enumerate([("Many local minima", "Wide spread", INKC),
+                                          ("Elongated valley", "Diagonal steps", MID)]):
+        ax0.text(xs[k] + P / 2, y0 - CAP_GAP, title, ha="center", va="top", fontsize=19, color=DARK)
+        ax0.text(xs[k] + P / 2, y0 - CAP_GAP - 0.36, need, ha="center", va="top", fontsize=19, color=c,
+                 fontweight="bold")
+    fig.savefig(OUT / "goal_problem.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+# three cards in figure inches (x0, x1); the titles, the examples and their citations are slide text
+AP = dict(FW=12.0, FH=4.75, cards=((0.0, 3.05), (3.2, 8.05), (8.2, 12.0)), body=1.12, rows=0.88, S=1.85)
+
+
+def approaches():
+    """Slide 8: the three directions of research as cards. New components (the step "generation of new points"
+    of the loop, badge 2), improved components (one design choice changed: parent selection, badge 1, and the
+    run-level choices with their small real runs), and the combination of methods (today's topic: evaluations
+    move to the better search during a run, the bars of the old approach block)."""
+    from matplotlib.patches import FancyBboxPatch
+    E = _ea_gen()
+    FW, FH = AP["FW"], AP["FH"]
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    for k, (x0, x1) in enumerate(AP["cards"]):
+        lit = k == 2
+        ax0.add_patch(FancyBboxPatch((x0 + 0.01, 0.02), x1 - x0 - 0.02, FH - 0.04,
+                                     boxstyle="round,pad=0,rounding_size=0.15", fc="white" if lit else PANEL,
+                                     ec=DARK if lit else PANEL_EDGE, lw=2.2 if lit else 1.0, zorder=0))
+    top = FH - AP["body"]                        # the content starts under the title and its sub-line
+    # 1 new components: step 2 of the loop
+    x0, x1 = AP["cards"][0]; S = AP["S"]
+    xs = (x0 + x1) / 2 - S / 2; ys = top - 0.15 - S
+    a = fig.add_axes([xs / FW, ys / FH, S / FW, S / FH])
+    _ea_step(a, 1, E, scale=1.1)
+    _badge(ax0, xs, ys + S, 2, EA_PT)
+    ax0.text((x0 + x1) / 2, ys - CAP_GAP, "Generation of\nnew points", ha="center", va="top", fontsize=19,
+             color=DARK, linespacing=1.0)
+    AP["new_y"] = ys - CAP_GAP - 0.72             # top of the examples
+    # 2 improved components: parent selection (step 1) and the choices over the run
+    x0, x1 = AP["cards"][1]; rh = AP["rows"]
+    iw, ih = 1.3, 0.5
+    ix = x0 + 0.75
+    runs = _run_data()
+    for r in range(4):
+        yc = top - 0.3 - r * rh
+        if r == 0:
+            s_ = 0.72
+            a = fig.add_axes([(ix + (iw - s_) / 2) / FW, (yc - s_ / 2) / FH, s_ / FW, s_ / FH])
+            _ea_step(a, 0, E, scale=0.6)
+            _badge(ax0, ix + (iw - s_) / 2, yc + s_ / 2, 1, EA_PT, r=0.14)
+        else:
+            a = fig.add_axes([ix / FW, (yc - ih / 2) / FH, iw / FW, ih / FH])
+            _run_icon(a, r - 1, runs, xlabel=False)
+            a.set_yticklabels([]) if r == 3 else None
+    AP["imp_x"] = ix + iw + 0.3
+    # 3 combination: the evaluations move to the search that works, on the elongated valley
+    x0, x1 = AP["cards"][2]; INKC, MID = "#2F3A45", "#7F8E9C"
+    bw = 0.95; Pb = 1.9; yb = 0.85
+    gap = (x1 - x0 - 0.5 - 3 * bw) / 2
+    ax0.text((x0 + x1) / 2, yb + Pb + TITLE_GAP, "Evaluations to\nthe better search", ha="center", va="bottom",
+             fontsize=18, color=GRAY, linespacing=1.0)
+    for k, (sh, lab) in enumerate(zip([0.5, 0.25, 0.1], ["Start", "Middle", "End"])):
+        x = x0 + 0.25 + k * (bw + gap)
+        ax0.add_patch(plt.Rectangle((x, yb + Pb * (1 - sh)), bw, Pb * sh, color=INKC, lw=0))
+        ax0.add_patch(plt.Rectangle((x, yb), bw, Pb * (1 - sh), color=MID, lw=0))
+        ax0.text(x + bw / 2, yb - CAP_GAP, lab, ha="center", va="top", fontsize=18, color=DARK)
+    x = x0 + 0.25
+    ax0.text(x + bw / 2, yb + Pb * 0.75, "Wide\nspread", ha="center", va="center", fontsize=16, color="white",
+             fontweight="bold", linespacing=1.0)
+    ax0.text(x + bw / 2, yb + Pb * 0.25, "Diagonal\nsteps", ha="center", va="center", fontsize=16, color="white",
+             fontweight="bold", linespacing=1.0)
+    ax0.text((x0 + x1) / 2, yb - CAP_GAP - 0.34, "On the elongated valley", ha="center", va="top", fontsize=18,
+             color=GRAY)
+    _check_margin(fig, "approaches", right=FW, left=0)
+    fig.savefig(OUT / "approaches.png", transparent=True, bbox_inches=None)
     plt.close(fig)
