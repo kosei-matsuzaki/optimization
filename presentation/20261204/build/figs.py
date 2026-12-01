@@ -1205,10 +1205,9 @@ def flow_icons():
     _save_icon(fig, "flow_cma_update")
 
 
-def ea_cycle():
-    """Slide 6: a plain evolutionary algorithm on a 2 x 3 grid of equal panels.
-    Row 1 is one generation: the best half of 10 points each make two new points nearby, and the best
-    10 of all are kept. Row 2 repeats it: the population at g = 0, 4 and 12."""
+def _ea_gen():
+    """One run of a plain evolutionary algorithm on _Trend (shared by slide 6 and the design-choices slide):
+    10 points, the best 5 each make two new points nearby, the best 10 of all 20 are kept."""
     f = _Trend()
     rng = np.random.default_rng(11)
     n, lim, sig = 10, 4.0, 0.75
@@ -1223,14 +1222,46 @@ def ea_cycle():
         keep = np.argsort(allf)[:n]
         return par, rest, kids, allP, keep, allP[keep], allf[keep]
     par, rest, kids, allP, keep, P1, f1 = step(P, fit, sig)
-    P0 = P.copy(); P, fit = P1, f1
+    P, fit = P1, f1
     for g in range(2, 13):
         *_, P, fit = step(P, fit, sig * 0.85 ** g)
         if g in (4, 12):
             snaps[g] = P.copy()
-    from matplotlib.patches import FancyArrowPatch as FAP, FancyBboxPatch
-    PT = "#2F3A45"                      # a generic algorithm: neutral points, as on the next slide (vermillion means DE)
     snaps = {0: snaps[0], 1: P1, 4: snaps[4], 12: snaps[12]}
+    return dict(f=f, lim=lim, par=par, rest=rest, kids=kids, allP=allP, keep=keep, P1=P1, snaps=snaps)
+
+
+EA_PT = "#2F3A45"           # a generic algorithm: neutral points (vermillion means DE)
+
+
+def _ea_step(a, k, E, scale=1.0):
+    """Step k of the plain EA's generation: 0 parent selection, 1 new points, 2 survivor selection."""
+    landscape(a, E["f"], E["lim"], n_levels=9, log=False, star=False)
+    PT = EA_PT
+    if k == 0:
+        points(a, E["par"], PT, s=40 * scale, z=8)
+        a.scatter(*E["rest"].T, s=24 * scale, color="white", alpha=0.5, lw=0, zorder=6)   # dropped, as in step 3
+    elif k == 1:
+        points(a, E["par"], PT, s=40 * scale, z=8)
+        for p_, c_ in zip(np.repeat(E["par"], 2, 0), E["kids"]):
+            a.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=1.3 * scale, zorder=6)
+        a.scatter(*E["kids"].T, s=36 * scale, facecolors="white", edgecolors=PT, linewidths=1.8 * scale, zorder=8)
+    else:
+        lost = np.delete(E["allP"], E["keep"], 0)
+        a.scatter(*lost.T, s=24 * scale, color="white", alpha=0.5, lw=0, zorder=6)
+        points(a, E["P1"], PT, s=40 * scale, z=8)
+
+
+EA_STEPS = ["Parent selection", "Generation of new points", "Survivor selection"]   # the standard terms
+
+
+def ea_cycle():
+    """Slide 6: a plain evolutionary algorithm. Top: the population over generations; below, one generation
+    magnified out of the first arrow, its three steps named with the standard terms."""
+    E = _ea_gen()
+    f, lim, snaps = E["f"], E["lim"], E["snaps"]
+    from matplotlib.patches import FancyArrowPatch as FAP, FancyBboxPatch
+    PT = EA_PT
     # top: the population over generations (the main element)
     # bottom: one generation, magnified out of the first arrow
     # each panel's caption below it; the box's title centred over its three panels
@@ -1264,25 +1295,13 @@ def ea_cycle():
              fontweight="bold")
     Gs = 1.1; left = bx + bw / 2 - (3 * S + 2 * Gs) / 2
     py = by + 0.25 + 0.32
-    titles = ["Best 5", "New points nearby", "Best 10 of all 20"]     # numbered by badges, as on the rings
+    titles = EA_STEPS                    # numbered by badges, as on the rings; the specifics are in the notes
     for k in range(3):
         x = left + k * (S + Gs)
         a = fig.add_axes([x / FW, py / FH, S / FW, S / FH])
-        landscape(a, f, lim, n_levels=9, log=False, star=False)
+        _ea_step(a, k, E)
         ax0.text(x + S / 2, py - CAP_GAP, titles[k], ha="center", va="top", fontsize=18, color=DARK)
         _badge(ax0, x, py + S, k + 1, PT)
-        if k == 0:
-            points(a, par, PT, s=40, z=8)
-            a.scatter(*rest.T, s=24, color="white", alpha=0.5, lw=0, zorder=6)   # dropped, as in step 3
-        elif k == 1:
-            points(a, par, PT, s=40, z=8)
-            for p_, c_ in zip(np.repeat(par, 2, 0), kids):
-                a.plot([p_[0], c_[0]], [p_[1], c_[1]], color="white", lw=1.3, zorder=6)
-            a.scatter(*kids.T, s=36, facecolors="white", edgecolors=PT, linewidths=1.8, zorder=8)
-        else:
-            lost = np.delete(allP, keep, 0)
-            a.scatter(*lost.T, s=24, color="white", alpha=0.5, lw=0, zorder=6)
-            points(a, P1, PT, s=40, z=8)
         if k < 2:
             ax0.add_patch(FAP((x + S + 0.15, py + S / 2), (x + S + Gs - 0.15, py + S / 2),
                               arrowstyle="-|>", mutation_scale=18, color=DARK, lw=2.2))
@@ -1834,7 +1853,7 @@ def lpsr_strip():
     chart.set_xticks([0, budget]); chart.set_xticklabels([M(0), "Budget"], fontsize=18)
     chart.get_xticklabels()[1].set_horizontalalignment("right")
     chart.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=-14)
-    chart.set_ylabel("Points", fontsize=18, color="#4A4A4A", labelpad=6)
+    chart.set_ylabel("Population size", fontsize=18, color="#4A4A4A", labelpad=6)
     clean(chart)
     for k, (X, n_) in enumerate(picks):
         px = x0 + k * (P_ + G)
@@ -1955,8 +1974,8 @@ BLOCKS = ((0.0, 3.2), (3.39, 8.24), (8.43, 12.0))   # the tinted block behind ea
 
 
 def p7_body():
-    """Slide 7 body: the goal (a search that finds the optimum on any function), the problem (each search fits
-    only some landscapes), and the approach (a combination: evaluations per search over a run)."""
+    """Slide 7 body: the goal (a search that finds the optimum on many functions) and the problem (each search fits
+    only some landscapes). The approach, three directions of research, is native text on the slide."""
     from matplotlib.patches import FancyArrowPatch as FAP
     rng = np.random.default_rng(3)
     val, R = rotated_valley(theta=35, cond=40)
@@ -1996,22 +2015,7 @@ def p7_body():
         ax0.text(xs[k] + P / 2, y0 - CAP_GAP, title, ha="center", va="top", fontsize=19, color=DARK)
         ax0.text(xs[k] + P / 2, y0 - CAP_GAP - 0.34, need, ha="center", va="top", fontsize=18, color=c,
                  fontweight="bold")
-    # approach: both searches in one run; the share of evaluations moves to the one that works (here the
-    # diagonal steps, on the elongated valley). Each search is named inside its part of the bar.
-    xb = GROUPS[2][0]
-    shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes to "diagonal steps"
-    bw = 1.0; gap = (GROUPS[2][1] - xb - 3 * bw) / 2
-    for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
-        x = xb + k * (bw + gap)
-        ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
-        ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
-        ax0.text(x + bw / 2, y0 - CAP_GAP, lab, ha="center", va="top", fontsize=18, color=DARK)
-    ax0.text(xb + bw / 2, y0 + P * 0.75, "Wide\nspread", ha="center", va="center", fontsize=16, color="white",
-             fontweight="bold", linespacing=1.0)
-    ax0.text(xb + bw / 2, y0 + P * 0.25, "Diagonal\nsteps", ha="center", va="center", fontsize=16, color="white",
-             fontweight="bold", linespacing=1.0)
-    ax0.text(xb + 1.5 * bw + gap, y0 - CAP_GAP - 0.34, "On the elongated valley", ha="center", va="top",
-             fontsize=18, color=GRAY)
+    # approach: the three directions of the field are written on the slide (build_deck.s_purpose)
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
@@ -2177,7 +2181,7 @@ def cma_strip(stage):
     f, m, sig, X, order, w, best, Yb, m2, C2 = _cma_generation()
     S2 = sig ** 2 * C2
     # four steps: selecting the best mu points is part of updating the mean, so it has no step of its own
-    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3}[stage]
+    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3, "cs": (2, 3)}[stage]
     names = [r"1 Sampling $\lambda$", r"2 Mean $m$ from best $\mu$", r"3 Covariance $C$", r"4 Step size $\sigma$"]
     STEP = [0, 2, 3, 4]                          # the drawing (and card) of each ring position
     eqs = [r"x_k = m + \sigma\, y_k,\ \ y_k \sim \mathcal{N}(0,\ C)", None,
@@ -2415,7 +2419,7 @@ def _wheel_panels(fig, ax0, pos, focus, cy, names, color, draw, marked=()):
     rend = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
     for k, (x, y, sz) in enumerate(pos):
         a = fig.add_axes([(x - sz / 2) / WFW, (y - sz / 2) / WFH, sz / WFW, sz / WFH])
-        big = k == focus
+        big = (k in focus) if isinstance(focus, tuple) else k == focus
         draw(a, k, big)
         if k in marked:                          # a step that is new or changed on this page
             a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, fill=False, ec=color, lw=3,
@@ -2449,7 +2453,7 @@ def _minis(fig, x0, y0, n, size, gap, titles, title_fs=18):
     return axes
 
 
-def _cma_draw(a, k, big, G):
+def _cma_draw(a, k, big, G, long_labels=True):
     """Step k of one CMA-ES generation on the valley (shared by every CMA-ES page)."""
     from matplotlib.patches import Circle as Circ
     f, m, sig, X, order, w, best, Yb, m2, C2 = G
@@ -2501,9 +2505,10 @@ def _cma_draw(a, k, big, G):
                              ls="-" if j == 3 else (0, (5, 4)), zorder=6))
         for p0, p1 in zip(ms_[:-1], ms_[1:]):
             _arrow(a, p0, p1, DARK, lw=2.8 if big else 1.4, ms=18 if big else 8)
-        if big:
+        if big and long_labels:
             a.text(ms_[0][0], ms_[0][1] - 1.1, "Steps in the\nsame direction", color=DARK, ha="center",
                    va="top", fontsize=18, path_effects=halo, zorder=11, linespacing=1.1)
+        if big:
             a.text(0.95, 0.95, r"Larger $\sigma$", transform=a.transAxes, color=BLUE, ha="right", va="top", **lab)
 
 
@@ -3260,28 +3265,22 @@ def summary_thumbs():
 
 
 def summary_cols():
-    """Pictures for the three summary blocks, each 3.3 x 1.75 in: (1) CMA-ES on the valley and DE on local minima,
-    (2) the learned share of LSHADE-SPACMA over a run on the elongated valley, (3) two components against four."""
+    """Pictures for the three summary blocks, each 3.3 x 1.75 in: (1) the three directions of research, the
+    combination lit; (2) allocation (LSHADE-SPACMA's share over a run) and cooperation (C from all points);
+    (3) a hard BBOB function the combination solved and two components against four."""
+    from matplotlib.patches import FancyBboxPatch
     W, H = 3.3, 1.75
-    rng = np.random.default_rng(3)
-    # 1: each method on the landscape it suits, its name under it
-    val, R = rotated_valley(theta=35, cond=40)
+    # 1: the three directions, as on the background slide
     fig = plt.figure(figsize=(W, H)); ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, W); ax0.set_ylim(0, H); ax0.axis("off")
-    P = 1.35
-    for k, (name, col) in enumerate((("CMA-ES", BLUE), ("DE", VERM))):
-        x = 0.15 + k * (P + 0.3)
-        a = fig.add_axes([x / W, (H - P) / H, P / W, P / H])
-        if k == 0:
-            landscape(a, val, 3.0, star=True, res=200)
-            m = -0.9 * R[:, 0]; C = R @ np.diag([1.4, 0.05]) @ R.T
-            _ellipse(a, m, 0.5 * C, BLUE, lw=2.2); a.plot(*m, "+", ms=10, mew=2, color=DARK, zorder=9)
-        else:
-            landscape(a, Rastrigin(), 3.2, n_levels=7, log=False, res=200)
-            pts = np.array([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) + 0.08 * rng.standard_normal((7, 2))
-            points(a, pts, VERM, s=24, z=8)
-        ax0.text(x + P / 2, H - P - CAP_GAP, name, ha="center", va="top", fontsize=18, color=col, fontweight="bold")
+    for k, t in enumerate(["New components", "Improved components", "Combination"]):
+        y = H - 0.05 - (k + 1) * 0.5 - k * 0.07
+        on = k == 2
+        ax0.add_patch(FancyBboxPatch((0.15, y), W - 0.3, 0.5, boxstyle="round,pad=0,rounding_size=0.08",
+                                     fc="white" if on else "none", ec=DARK if on else PANEL_EDGE, lw=2.0 if on else 1.2))
+        ax0.text(W / 2, y + 0.25, t, ha="center", va="center", fontsize=18, color=DARK if on else GRAY,
+                 fontweight="bold" if on else "normal")
     fig.savefig(OUT / "sum_col1.png", transparent=True, bbox_inches=None); plt.close(fig)
-    # 2: the learned share over a run (our LSHADE-SPACMA, elongated valley, as on its slide)
+    # 2: allocation and cooperation, each a small picture of its slide with its name under it
     from spacma import run
     D, budget = 10, 30_000
     Q, _ = np.linalg.qr(np.random.default_rng(0).standard_normal((D, D)))
@@ -3289,25 +3288,32 @@ def summary_cols():
     f = lambda x: float(np.sum(sc * (Q @ x) ** 2))
     grid = np.linspace(0, budget, 120)
     S = np.mean([np.interp(grid, h[:, 0], h[:, 1]) for h in (run(f, D, budget, sd) for sd in range(1, 6))], 0)
-    fig = plt.figure(figsize=(W, H)); a = fig.add_axes([0.04, 0.2, 0.92, 0.78])
+    fig = plt.figure(figsize=(W, H)); ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, W); ax0.set_ylim(0, H); ax0.axis("off")
+    P = 1.3; ys = H - P - 0.02
+    a = fig.add_axes([0.12 / W, ys / H, P / W, P / H])
     a.fill_between(grid, 0, S, color=VERM, lw=0); a.fill_between(grid, S, 1, color=BLUE, lw=0)
     a.set_xlim(0, budget); a.set_ylim(0, 1); a.axis("off")
-    a.text(budget * 0.97, 0.12, "L-SHADE", ha="right", va="center", fontsize=18, color="white", fontweight="bold")
-    a.text(budget * 0.03, 0.88, "CMA-ES", ha="left", va="center", fontsize=18, color="white", fontweight="bold")
-    fig.text(0.04, 0.02, "Start", ha="left", va="bottom", fontsize=18, color=GRAY)
-    fig.text(0.96, 0.02, "End", ha="right", va="bottom", fontsize=18, color=GRAY)
+    ax0.text(0.12 + P / 2, ys - CAP_GAP, "Allocation", ha="center", va="top", fontsize=18, color=DARK)
+    val, R = rotated_valley(theta=35, cond=30)
+    b = fig.add_axes([(W - 0.12 - P) / W, ys / H, P / W, P / H])
+    landscape(b, val, 2.6, star=True, res=200)
+    rng = np.random.default_rng(3)
+    pts = (rng.standard_normal((9, 2)) * [1.0, 0.12]) @ R.T - 0.5 * R[:, 0]
+    points(b, pts[:5], VERM, s=22, z=8); points(b, pts[5:], BLUE, s=22, z=8)
+    _ellipse(b, -1.0 * R[:, 0], R @ np.diag([0.7, 0.012]) @ R.T, BLUE, lw=2.0)
+    ax0.text(W - 0.12 - P / 2, ys - CAP_GAP, "Cooperation", ha="center", va="top", fontsize=18, color=DARK)
     fig.savefig(OUT / "sum_col2.png", transparent=True, bbox_inches=None); plt.close(fig)
-    # 3: two components against all four (Biedrzycki 2026, CEC 2022 score)
-    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
-    top = 221_912
-    for k, (n_, v, c) in enumerate([("IDEbd + jSO", 221_912, VERM), ("All four", 159_090, GRAY)]):
-        x = 0.3 + k * 1.5
-        hh = (H - 0.75) * v / top
-        ax.add_patch(plt.Rectangle((x, 0.42), 1.2, hh, color=c, lw=0))
-        ax.text(x + 0.6, 0.42 + hh + 0.04, M(f"{v:,}"), ha="center", va="bottom", fontsize=18, color=DARK)
-        ax.text(x + 0.6, 0.42 - CAP_GAP, n_, ha="center", va="top", fontsize=18, color=DARK,
-                fontweight="bold" if k == 0 else "normal")
-    ax.plot([0.2, 3.1], [0.42, 0.42], color=GRAY, lw=1.2)
+    # 3: f17, solved by LSHADE-SPACMA in 15 of 20 runs and by neither component; two components against four
+    fig = plt.figure(figsize=(W, H)); ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, W); ax0.set_ylim(0, H); ax0.axis("off")
+    a = fig.add_axes([0.12 / W, ys / H, P / W, P / H])
+    _bbob_thumb(a, 17, res=140)
+    ax0.text(0.12 + P / 2, ys - CAP_GAP, M("f_{17}") + " solved", ha="center", va="top", fontsize=18, color=DARK)
+    x0 = W - 0.12 - P; top = 221_912
+    for k, (v, c) in enumerate([(221_912, VERM), (159_090, GRAY)]):
+        hh = (P - 0.05) * v / top
+        ax0.add_patch(plt.Rectangle((x0 + 0.12 + k * 0.6, ys), 0.46, hh, color=c, lw=0))
+    ax0.plot([x0, x0 + P], [ys, ys], color=GRAY, lw=1.2)
+    ax0.text(x0 + P / 2, ys - CAP_GAP, "Two vs four", ha="center", va="top", fontsize=18, color=DARK)
     fig.savefig(OUT / "sum_col3.png", transparent=True, bbox_inches=None); plt.close(fig)
 
 
@@ -3359,6 +3365,9 @@ def _cycle(fig, ax0, focus, geom, names, color, draw, label, marked=()):
     n = len(names)
     if focus is None:
         phis, szs = list(angles), [sizes] * n
+    elif isinstance(focus, tuple):               # several steps enlarged: angles are absolute, sizes = (big, other)
+        phis = list(angles)
+        szs = [sizes[0] if k in focus else sizes[1] for k in range(n)]
     else:
         phis = [angles[(k - focus) % n] for k in range(n)]
         szs = [sizes[0] if k == focus else sizes[1] for k in range(n)]
@@ -3413,8 +3422,8 @@ def _card(ax0, color, heading, num=None, bottom=0.04):
     ax0.add_patch(FancyBboxPatch((CX0, y0), CX1 - CX0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.12",
                                  fc=PANEL, ec="none", zorder=0))
     x = CX0 + PAD
-    if num is not None:
-        _badge(ax0, x + 0.17, y1 - 0.36, num, color)
+    for nm_ in ((num,) if isinstance(num, int) else (num or ())):
+        _badge(ax0, x + 0.17, y1 - 0.36, nm_, color)
         x += 0.46
     ax0.text(x, y1 - 0.36, heading, ha="left", va="center", fontsize=19, color=color, fontweight="bold")
 
@@ -3516,6 +3525,7 @@ def _minis_in(fig, area, n, titles, gap=0.4):
 GEOM_FIVE = (3.85, 2.62, 1.95, 1.6, [90, 18, -61, -119, 162], 0.9, None)                 # SHADE's five steps
 GEOM_CMA_INTRO = (3.85, 2.8, 1.7, 2.0, [138, 42, -42, -138], 1.3, None)     # panels as large as the height allows
 GEOM_CMA_STEP = (3.5, 2.45, 1.9, 1.85, [0, -104, 180, 104], (2.6, 1.0), None)
+GEOM_CMA_TWO = (3.6, 2.5, 2.1, 1.84, [-135, 135, 45, -45], (1.9, 1.0), None)   # steps 3 and 4 enlarged
 GEOM_DE_INTRO = (3.6, 2.38, 1.95, 1.62, [90, -30, -150], 1.5, None)      # the earlier, better-balanced ring
 GEOM_DE_STEP = (3.3, 2.5, 2.15, 1.85, [0, -125, 125], (2.8, 1.35), None)
 
@@ -3526,14 +3536,18 @@ def cma_wheel(stage):
     G = _cma_generation()
     f, m, sig = G[0], G[1], G[2]
     # four steps: selecting the best mu points is part of updating the mean, so it has no step of its own
-    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3}[stage]
+    focus = {"intro": None, "sample": 0, "mean": 1, "cov": 2, "sigma": 3, "cs": (2, 3)}[stage]
     names = [r"1 Sampling $\lambda$", r"2 Mean $m$ from best $\mu$", r"3 Covariance $C$", r"4 Step size $\sigma$"]
     STEP = [0, 2, 3, 4]                          # the drawing (and card) of each ring position
     fig = plt.figure(figsize=(WFW, WFH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, WFW); ax0.set_ylim(0, WFH); ax0.axis("off")
-    _cycle(fig, ax0, focus, GEOM_CMA_INTRO if focus is None else GEOM_CMA_STEP, names, BLUE,
-           lambda a, k, big: _cma_draw(a, STEP[k], big, G), "Repeated every generation")
-    if focus is None:
+    geom = GEOM_CMA_INTRO if focus is None else GEOM_CMA_TWO if isinstance(focus, tuple) else GEOM_CMA_STEP
+    _cycle(fig, ax0, focus, geom, names, BLUE,
+           lambda a, k, big: _cma_draw(a, STEP[k], big, G, long_labels=not isinstance(focus, tuple)),
+           "Repeated every generation")
+    if isinstance(focus, tuple):
+        _cma_cs_card(fig, ax0)
+    elif focus is None:
         _card(ax0, BLUE, "One normal distribution")
         _formula_box(ax0, r"x_k \sim \mathcal{N}(m,\ \sigma^2 C)")
         P = 3.4 - 0.25 - (0.04 + PAD)
@@ -3581,6 +3595,36 @@ def cma_wheel(stage):
     _check_margin(fig, f"cma_wheel_{stage}", right=CX1 - 0.12)
     _save_opaque(fig, OUT / f"cma_wheel_{stage}.png")
     plt.close(fig)
+
+
+def _cma_cs_card(fig, ax0):
+    """The card of the page on covariance and step size together: both rules in one white box, the path of the
+    mean named under them, and a real run at one scale, where the distribution first grows and stretches along
+    the valley and then shrinks."""
+    from matplotlib.patches import FancyBboxPatch
+    _card(ax0, BLUE, r"Covariance $C$ and step size $\sigma$", num=(3, 4))
+    top, bot = FBOX[1], 2.35
+    ax0.add_patch(FancyBboxPatch((CX0 + PAD, bot), CX1 - CX0 - 2 * PAD, top - bot,
+                                 boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
+    _formula_box(ax0, r"C \leftarrow (1 - c_\mu)\, C + c_\mu {\sum}_{i}\, w_i\, y_{i:\lambda}\, y_{i:\lambda}^{\top}",
+                 y0=3.58, h=0.56, box=False)
+    _formula_box(ax0, r"\sigma \leftarrow \sigma\, \exp\!\left(\dfrac{\|p_\sigma\|}{\ell} - 1\right)",
+                 y0=2.8, h=0.72, box=False)
+    _legend_rows(ax0, [(r"p_\sigma", "Path of the mean")], 0, 2.63)
+    sub_y = bot - GROUP_GAP - 0.12
+    ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, sub_y, "Example of a real run, one scale", ha="center", va="center",
+             fontsize=18, color=GRAY)
+    gens = [0, 2, 4, 6]
+    fr, hist = _cma_real_run(8)
+    area = (CARD_IN[0], 0.04 + PAD, CARD_IN[1], sub_y - 0.12 - TITLE_GAP)
+    axes = _minis_in(fig, area, 4, [M(f"g = {k}") for k in gens], gap=0.35)
+    h = 4.6                                      # the two-standard-deviation ellipse of g = 2 fits
+    sq = type("Sq", (), {"grid": staticmethod(lambda X, Y: np.sqrt(fr.grid(X, Y)))})()
+    for a, k in zip(axes, gens):
+        mk, sk, Ck = hist[k]
+        landscape(a, sq, h, center=tuple(mk), n_levels=10, log=False, star=False)
+        _ellipse(a, mk, sk ** 2 * Ck, BLUE, lw=2.2)
+        a.plot(*mk, "+", ms=10, mew=2, color=DARK, zorder=9)
 
 
 def _cma_extra(fig, ax0, focus, area, G):
@@ -3803,7 +3847,7 @@ def shade_wheel():
         ax0.add_patch(FancyBboxPatch((CX0 + PAD, y0_), CX1 - CX0 - 2 * PAD, y1_ - y0_,
                                      boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
     # (1, 5) the memory, shown on CR alone: draw around slot r, write the mean of the successful draws to slot t
-    head(WFH - 0.4, (1, 5), r"Memory of successful $F$ and $CR$")
+    head(WFH - 0.4, (1, 5), r"Parameter control by a memory")   # the design choice of the background
     bx0, bx1, by0, by1 = CX0 + PAD, CX1 - PAD, 2.62, 4.3
     wbox(by0, by1)
     MCR = [0.50, 0.84, 0.71, 0.62, 0.78]; r, t_ = 1, 2; new_t = 0.85
@@ -4052,7 +4096,7 @@ def spacma_page(stage):
         # right: the share as a split bar in the white box, then what each method makes
         area = _card_step(ax0, HYB, "One population, two methods", "~",          # the split bar takes the formula's place
                           [(r"\mathrm{FCP}", "L-SHADE’s share of points"),
-                           (r"m,\ C", "From the best of all points")],
+                           (r"N", "Points, shrinking as in L-SHADE")],
                           "Example of new points of each method")
         bx0, bx1 = CX0 + PAD + 0.25, CX1 - PAD - 0.25; yb_, hb_ = FORM[0] + 0.1, 0.42
         cut = bx0 + 0.6 * (bx1 - bx0)
@@ -4135,7 +4179,7 @@ def ea4_page(stage):
     from matplotlib.patches import Wedge
     fig, ax0 = _canvas()
     counts = (3, 9, 4, 6)
-    if stage == "intro":
+    if stage in ("intro", "both"):
         a = fig.add_axes([1.2 / WFW, 0.04 / WFH, 4.4 / WFW, 4.4 / WFH])
         tot = sum(counts); a0 = 90 + 180 * counts[1] / tot
         for j in [1, 3, 2, 0]:
@@ -4153,6 +4197,36 @@ def ea4_page(stage):
         a.add_patch(plt.Polygon([[0, 1.03], [-0.1, 1.24], [0.1, 1.24]], color=DARK))
         a.set_xlim(-1.75, 1.75); a.set_ylim(-1.45, 1.55); a.set_aspect("equal"); a.axis("off")
         ax0.text(3.4, WFH - 0.04, r"Chance $p_h$ of the next generation", ha="center", va="top", fontsize=19, color=DARK)
+    if stage == "both":
+        # one card: the chance from the success counts, the reset under it, and an example of a reset
+        from matplotlib.patches import FancyBboxPatch
+        _card(ax0, HYB, "Success counts with a reset")
+        top, bot = FBOX[1], 2.4
+        ax0.add_patch(FancyBboxPatch((CX0 + PAD, bot), CX1 - CX0 - 2 * PAD, top - bot,
+                                     boxstyle="round,pad=0,rounding_size=0.08", fc="white", ec="none", zorder=1))
+        _formula_box(ax0, r"p_h = s_h \,/\, \Sigma_j\, s_j", y0=3.62, h=0.52, box=False)
+        _legend_rows(ax0, [(r"s_h", r"Successes of component $h$, at first 2")], 0, 3.4)
+        _formula_box(ax0, r"\min_h\, p_h < 1/20 \ \Rightarrow\ s_h \leftarrow 2\ \ \mathrm{for\ all}\ h",
+                     y0=2.56, h=0.6, box=False)
+        sub_y = bot - GROUP_GAP - 0.12
+        ax0.text((CARD_IN[0] + CARD_IN[1]) / 2, sub_y, "Example of a reset", ha="center", va="center", fontsize=18,
+                 color=GRAY)
+        x0, y0, x1, y1 = CARD_IN[0], 0.04 + PAD, CARD_IN[1], sub_y - 0.12 - TITLE_GAP
+        w = (x1 - x0 - 0.6) / 2
+        for k, (title, c) in enumerate([("Before", np.array([3, 30, 1, 14], float)), ("After", np.full(4, 2.0))]):
+            b = fig.add_axes([(x0 + 0.1 + k * (w + 0.4)) / WFW, (y0 + 0.34) / WFH, w / WFW, (y1 - y0 - 0.38) / WFH])
+            b.bar(range(4), c / c.sum(), color=[e[1] for e in EA4], width=0.62)
+            b.axhline(1 / 20, color=DARK, lw=1.4, ls=(0, (3, 3)))
+            b.set_ylim(0, 0.7); b.set_xlim(-1.45, 3.6); b.set_xticks([]); b.set_yticks([])
+            for sp in ("top", "right", "left"):
+                b.spines[sp].set_visible(False)
+            b.text(0.5, -0.06, title, transform=b.transAxes, ha="center", va="top", fontsize=18, color=DARK)
+            if k == 0:
+                b.text(2, 1 / 20 + 0.03, "Too\nrare", ha="center", va="bottom", fontsize=18, color=BLUE, linespacing=1.0)
+                b.text(-1.4, 1 / 20 + 0.02, M("1/20"), ha="left", va="bottom", fontsize=18, color=DARK)
+        ax0.add_patch(FancyArrowPatch((x0 + 0.1 + w + 0.05, y0 + 0.62), (x0 + 0.1 + w + 0.36, y0 + 0.62),
+                                      arrowstyle="-|>", mutation_scale=20, color=DARK, lw=2.2))
+    elif stage == "intro":
         area = _card_step(ax0, HYB, "One component per generation",
                           r"p_h = s_h \,/\, \Sigma_j\, s_j",
                           [(r"s_h", "Successes, initial value 2"), (r"p_h", r"Chance of component $h$")],
@@ -4269,4 +4343,556 @@ def combo_results():
                         fontsize=20, color=DARK, zorder=3)
             y -= rh
     fig.savefig(OUT / "combo_results.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+# ── 2026-12-01 restructure: design choices, BBOB, cooperation ───────────────
+def _pieces(ax0, x, y, pieces, ha="center", va="top", fs=18):
+    """One line made of differently coloured pieces [(text, colour, bold)], laid out by their measured widths."""
+    r = ax0.figure.canvas.get_renderer(); inv = ax0.transData.inverted()
+    ts = []
+    for t, c, b in pieces:
+        t = t.replace(" ", "\u00a0") if not t.startswith("$") else t    # keep the spaces at the joins
+        ts.append(ax0.text(0, y, t, ha="left", va=va, fontsize=fs, color=c, fontweight="bold" if b else "normal"))
+    ws = [(lambda bb: bb.x1 - bb.x0)(t.get_window_extent(r).transformed(inv)) for t in ts]
+    x0 = x - sum(ws) / 2 if ha == "center" else x
+    for t, w in zip(ts, ws):
+        t.set_x(x0); x0 += w
+    return sum(ws)
+
+
+# geometry of the design-choices figure in its own inches (FW 12); build_deck places the cited examples by it
+DC = dict(FW=12.0, FH=4.7, S=1.45, left_x=(0.0, 6.8), right_x=(7.0, 12.0), icon=(1.3, 0.95), row=1.36)
+
+
+def _dc_layout():
+    FW, FH, S = DC["FW"], DC["FH"], DC["S"]
+    lx0, lx1 = DC["left_x"]; pitch = 2.0
+    xs = [(lx0 + lx1) / 2 - pitch + k * pitch - S / 2 for k in range(3)]   # panel left edges
+    py = FH - 1.05 - S                                                      # panel bottom
+    rx0, rx1 = DC["right_x"]; iw, ih = DC["icon"]
+    ix = rx0 + 0.8
+    rows = [FH - 0.72 - k * DC["row"] for k in range(3)]                   # top of each icon
+    return xs, py, ix, rows
+
+
+def _ipop_run(seed=1):
+    """IPOP-CMA-ES with pycma on a rotated Rastrigin function, 5 variables: best value per iteration and the
+    evaluations at each restart (population doubled at each restart)."""
+    D = 5
+    Q, _ = np.linalg.qr(np.random.default_rng(3).standard_normal((D, D)))
+    f = lambda x: float(10 * D + np.sum((Q @ x) ** 2 - 10 * np.cos(2 * np.pi * (Q @ x))))
+    rng = np.random.default_rng(seed)
+    lam0 = 4 + int(3 * np.log(D)); E, F, starts, best, nfe = [], [], [], np.inf, 0
+    for r in range(8):
+        lam = lam0 * 2 ** r; starts.append((nfe, lam))
+        es = cma.CMAEvolutionStrategy(list(rng.uniform(-4, 4, D)), 2.0,
+                                      dict(popsize=lam, verbose=-9, seed=seed * 100 + r, tolfun=1e-11, tolx=1e-12))
+        while not es.stop():
+            X = es.ask(); v = [f(np.asarray(x)) for x in X]; es.tell(X, v); nfe += lam
+            best = min(best, min(v)); E.append(nfe); F.append(best)
+        if best < 1e-8:
+            break
+    return np.array(E), np.array(F), starts
+
+
+def design_choices():
+    """The design choices of an evolutionary algorithm: the three steps of one generation (the panels of slide 6)
+    and, over the run, parameter control, population size and restart, each with a small real run."""
+    import algos
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch as FAP
+    E = _ea_gen()
+    FW, FH, S = DC["FW"], DC["FH"], DC["S"]
+    xs, py, ix, rows = _dc_layout()
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    for (x0, x1), title in ((DC["left_x"], "Every generation"), (DC["right_x"], "Over the run")):
+        ax0.add_patch(FancyBboxPatch((x0, 0.02), x1 - x0, FH - 0.04, boxstyle="round,pad=0,rounding_size=0.15",
+                                     fc=PANEL, ec=PANEL_EDGE, lw=1.0, zorder=0))
+        ax0.text((x0 + x1) / 2, FH - 0.2, title, ha="center", va="top", fontsize=20, color=DARK, fontweight="bold")
+    names = ["Parent\nselection", "Generation of\nnew points", "Survivor\nselection"]
+    for k in range(3):
+        a = fig.add_axes([xs[k] / FW, py / FH, S / FW, S / FH])
+        _ea_step(a, k, E, scale=0.9)
+        _badge(ax0, xs[k], py + S, k + 1, EA_PT)
+        ax0.text(xs[k] + S / 2, py - CAP_GAP, names[k], ha="center", va="top", fontsize=19, color=DARK,
+                 fontweight="bold", linespacing=1.0)
+        if k < 2:
+            ax0.add_patch(FAP((xs[k] + S + 0.12, py + S / 2), (xs[k + 1] - 0.12, py + S / 2), arrowstyle="-|>",
+                              mutation_scale=18, color=DARK, lw=2.2))
+    # back to the first step: one line over the panels, under the title
+    yl = py + S + 0.32
+    cx0, cx2 = xs[0] + S / 2 + 0.3, xs[2] + S / 2
+    ax0.plot([cx2, cx2, cx0], [py + S + 0.08, yl, yl], color=DARK, lw=2.2, solid_capstyle="round")
+    ax0.add_patch(FAP((cx0, yl), (cx0, py + S + 0.26), arrowstyle="-|>", mutation_scale=18, color=DARK, lw=2.2))
+    ax0.plot([cx0, cx0 + 0.001], [yl, yl], color=DARK, lw=2.2)
+    # survivor selection: two examples without a citation, in the figure
+    ys = py - CAP_GAP - 0.68
+    _pieces(ax0, xs[2] + S / 2, ys, [("One-to-one in ", "#4A4A4A", False), ("DE", VERM, True)])
+    _pieces(ax0, xs[2] + S / 2, ys - 0.3, [("Best ", "#4A4A4A", False), (r"$\mu$", "#4A4A4A", False), (" of ", "#4A4A4A", False),
+                                         (r"$\lambda$", "#4A4A4A", False), (" in ", "#4A4A4A", False), ("CMA-ES", BLUE, True)])
+    # over the run: a small real run for each choice
+    iw, ih = DC["icon"]
+    D = 10
+    shade_h = algos.shade(algos.rotated_ellipsoid(D), D, 30000, 0)
+    ev, ff, starts = _ipop_run()
+    items = [("Parameter control", "Learned in the run"),
+             ("Population size", "Fewer points later"),
+             ("Restart", "More points each time")]
+    for k, (nm, what) in enumerate(items):
+        top = rows[k]
+        a = fig.add_axes([ix / FW, (top - ih) / FH, iw / FW, ih / FH])
+        if k == 0:
+            a.plot(shade_h[:, 0], shade_h[:, 3], color=VERM, lw=2.4)
+            a.set_ylim(0, 1.05); a.set_yticks([0, 1]); a.set_yticklabels([M(0), M(1)])
+            a.set_ylabel(M("CR"), fontsize=19, rotation=0, labelpad=16, va="center", ha="right")
+        elif k == 1:
+            a.plot([0, 1], [180, 4], color=VERM, lw=2.4)
+            a.set_ylim(0, 195); a.set_yticks([4, 180]); a.set_yticklabels([M(4), M(180)])
+            a.set_ylabel(M("N"), fontsize=19, rotation=0, labelpad=16, va="center", ha="right")
+        else:
+            a.plot(ev, np.log10(np.maximum(ff, 1e-9)), color=BLUE, lw=2.4)
+            for s_, lam in starts[1:]:
+                a.axvline(s_, color=GRAY, lw=1.2, ls=(0, (3, 3)))
+            a.set_yticks([0, -8]); a.set_yticklabels([M(1), M(r"10^{-8}")]); a.set_ylim(-9, 2.2)
+            a.set_ylabel("Error", fontsize=18, color="#4A4A4A", labelpad=2)
+        a.set_xticks([]); a.tick_params(labelsize=18, length=0, pad=2)
+        a.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=2)
+        clean(a)
+        tx = ix + iw + 0.3
+        ax0.text(tx, top + 0.02, nm, ha="left", va="top", fontsize=19, color=DARK, fontweight="bold")
+        ax0.text(tx, top - 0.32, what, ha="left", va="top", fontsize=18, color="#4A4A4A")
+    DC["text_x"] = ix + iw + 0.3
+    _check_margin(fig, "design_choices", right=FW, left=0)
+    fig.savefig(OUT / "design_choices.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+BBOB_GROUPS = [(("Separable", ""), [1, 2, 3, 4, 5]),
+               (("Low or moderate", "conditioning"), [6, 7, 8, 9]),
+               (("High conditioning", "unimodal"), [10, 11, 12, 13, 14]),
+               (("Multimodal", "global structure"), [15, 16, 17, 18, 19]),
+               (("Multimodal", "weak structure"), [20, 21, 22, 23, 24])]
+
+
+def _bbob_thumb(a, fid, res=170):
+    """The BBOB function fid in 2 variables (instance 1, the project's ioh implementation), in the deck's
+    landscape style on [-5, 5]^2, with a small star at the optimum."""
+    import ioh
+    p = ioh.get_problem(fid, instance=1, dimension=2, problem_class=ioh.ProblemClass.BBOB)
+
+    class _F:                                    # shaded by rank, so every function uses the whole colour ramp
+        def grid(self, X, Y):
+            v = np.array(p(np.c_[X.ravel(), Y.ravel()].tolist())) - p.optimum.y
+            return (np.argsort(np.argsort(v)) / v.size).reshape(X.shape)
+    landscape(a, _F(), 5.0, n_levels=8, log=False, star=False, res=res)
+    o = np.asarray(p.optimum.x)
+    if np.all(np.abs(o) < 4.8):
+        a.plot(*o, marker="*", ms=11, color=DARK, mec="white", mew=0.8, zorder=4)
+
+
+def bbob_groups():
+    """The 24 BBOB functions in their five groups, each drawn in 2 variables."""
+    from matplotlib.patches import FancyBboxPatch
+    FW, FH = 12.0, 4.55
+    T, G, cg = 0.82, 0.22, 0.14                       # thumbnail, gap between thumbnails, gap between groups
+    cw = (FW - 4 * cg) / 5
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    for g, ((l1, l2), fids) in enumerate(BBOB_GROUPS):
+        x0 = g * (cw + cg)
+        ax0.add_patch(FancyBboxPatch((x0, 0.02), cw, FH - 0.04, boxstyle="round,pad=0,rounding_size=0.12",
+                                     fc=PANEL, ec=PANEL_EDGE, lw=1.0, zorder=0))
+        ax0.text(x0 + cw / 2, FH - 0.16, l1, ha="center", va="top", fontsize=18, color=DARK, fontweight="bold")
+        if l2:
+            ax0.text(x0 + cw / 2, FH - 0.45, l2, ha="center", va="top", fontsize=18, color=DARK, fontweight="bold")
+        top = FH - 0.9
+        for k, fid in enumerate(fids):
+            r, c = divmod(k, 2)
+            n_in_row = min(2, len(fids) - 2 * r)
+            xx = x0 + cw / 2 - (n_in_row * T + (n_in_row - 1) * G) / 2 + c * (T + G)
+            yy = top - T - r * (T + 0.4)
+            a = fig.add_axes([xx / FW, yy / FH, T / FW, T / FH])
+            _bbob_thumb(a, fid)
+            ax0.text(xx + T / 2, yy - 0.06, M(f"f_{{{fid}}}"), ha="center", va="top", fontsize=18, color=DARK)
+    _check_margin(fig, "bbob_groups", right=FW, left=0)
+    fig.savefig(OUT / "bbob_groups.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def _combo_counts():
+    """Runs of 20 with a final error at or below 1e-8, per function and method, from the run behind the
+    combination results (our implementations, BBOB, 10 variables, 25,000 evaluations). Cached as json."""
+    cache = OUT.parent.parent / "figs" / "data" / "hard_functions.json"
+    if cache.exists():
+        return json.loads(cache.read_text())
+    import glob
+    import pandas as pd
+    run = OUT.parents[3] / "runs" / "20261013_145739_allmethods3_d10_quick" / "dim10" / "stats"
+    ms = ["LSHADE-SPACMA", "L-SHADE", "CMA-ES", "EA4eig", "CoBiDE", "EA4eig-Simpl", "jSO"]
+    out = {"run": "runs/20261013_145739_allmethods3_d10_quick", "threshold": 1e-8, "counts": {}}
+    for f in sorted(glob.glob(str(run / "*.csv.gz"))):
+        s = pd.read_csv(f); fid = int(f.split("/")[-1][1:3])
+        s = s[s.method.isin(ms)]
+        out["counts"][fid] = {m: int((s[s.method == m].best_f <= 1e-8).sum()) for m in ms}
+        out["n_runs"] = int(s.groupby("method").size().min())
+    cache.write_text(json.dumps(out, indent=1))
+    return json.loads(cache.read_text())
+
+
+HARD_COLS = [(17, "Schaffer F7"), (20, "Schwefel"), (21, "Gallagher 101"), (12, "Bent cigar"), (4, "Büche-Rastrigin")]
+
+
+def hard_functions():
+    """Functions where a combination reached the optimum in more runs than its components, and two where it
+    reached it in fewer: a 2-variable picture of each, and per method the runs of 20 with an error <= 1e-8.
+    A frame marks the combination's cell where it beats every one of its components."""
+    d = _combo_counts()["counts"]
+    blocks = [[("LSHADE-SPACMA", HYB), ("L-SHADE", VERM), ("CMA-ES", BLUE)],
+              [("EA4eig", HYB), ("CoBiDE", VERM), ("EA4eig-Simpl", VERM), ("CMA-ES", BLUE), ("jSO", VERM)]]
+    name = {"EA4eig-Simpl": "IDEbd"}
+    T, rh, bg = 0.95, 0.335, 0.2
+    L = 2.75; cw = (12.0 - L) / len(HARD_COLS)
+    nrow = sum(len(b) for b in blocks)
+    FW = 12.0; FH = T + 0.72 + nrow * rh + bg + 0.08
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    for c, (fid, nm) in enumerate(HARD_COLS):
+        xc = L + c * cw + cw / 2
+        a = fig.add_axes([(xc - T / 2) / FW, (FH - T) / FH, T / FW, T / FH])
+        _bbob_thumb(a, fid)
+        ax0.text(xc, FH - T - CAP_GAP, M(f"f_{{{fid}}}"), ha="center", va="top", fontsize=18, color=DARK)
+        ax0.text(xc, FH - T - CAP_GAP - 0.3, nm, ha="center", va="top", fontsize=18, color=DARK)
+    ax0.text(0.1, FH - 0.08, "Runs of 20 that\nreached an error\n" + r"of $10^{-8}$", ha="left", va="top",
+             fontsize=18, color=GRAY, linespacing=1.05)
+    y = FH - T - 0.72
+    for b, blk in enumerate(blocks):
+        if b:
+            y -= bg
+            ax0.plot([0.05, FW - 0.05], [y + bg / 2] * 2, color=LIGHT, lw=1.2)
+        comb = blk[0][0]
+        for k, (m, col) in enumerate(blk):
+            yc = y - rh / 2
+            if k == 0:
+                ax0.add_patch(plt.Rectangle((0.05, y - rh), FW - 0.1, rh, fc=PANEL, ec="none", zorder=0))
+            ax0.text(0.15, yc, name.get(m, m), ha="left", va="center", fontsize=19, color=col, fontweight="bold")
+            for c, (fid, _) in enumerate(HARD_COLS):
+                v = d[str(fid)][m]; xc = L + c * cw + cw / 2
+                if v > 0:
+                    ax0.add_patch(plt.Rectangle((xc - 0.42, yc - 0.13), 0.84, 0.26, fc=TINTS.get(col, "#ECEFF2"),
+                                                ec="none", zorder=1))
+                ax0.text(xc, yc, M(v), ha="center", va="center", fontsize=19, color=DARK if v else GRAY, zorder=2,
+                         fontweight="bold" if k == 0 else "normal")
+                if k == 0 and v > max(d[str(fid)][mm] for mm, _ in blk[1:]):
+                    ax0.add_patch(plt.Rectangle((xc - 0.42, yc - 0.13), 0.84, 0.26, fill=False, ec=DARK, lw=2.0,
+                                                zorder=3))
+            y -= rh
+    _check_margin(fig, "hard_functions", right=FW, left=0)
+    fig.savefig(OUT / "hard_functions.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def _eig_data():
+    """Basic DE (DE/rand/1/bin) and the same DE with eigen crossover, F = 0.5, 50 points, 10 variables,
+    20,000 evaluations, median final error of 7 runs, on the two landscapes of the best-CR slide. Cached."""
+    cache = OUT.parent.parent / "figs" / "data" / "eig_crossover.json"
+    if cache.exists():
+        return json.loads(cache.read_text())
+    import algos
+    D, B, seeds = 10, 20000, range(7)
+    cases = {"Many local minima": algos.rastrigin, "Elongated in a diagonal direction": algos.rotated_ellipsoid(D)}
+    out = {"setup": "DE/rand/1/bin, F 0.5, 50 points, 10 variables, 20000 evaluations, median of 7 runs; eigen "
+                    "crossover in the eigenvectors of the covariance of the best half, every generation"}
+    for name, f in cases.items():
+        out[name] = {f"{cr}": {k: float(np.median([algos.de(f, D, B, s, CR=cr, eig=e) for s in seeds]))
+                                for k, e in (("basic", False), ("eigen", True))} for cr in (0.1, 0.9)}
+    cache.write_text(json.dumps(out, indent=1))
+    return out
+
+
+def eig_crossover():
+    """Left: binomial crossover in the coordinate axes and in the eigenvectors of the population, on the
+    elongated valley (an example). Right: basic DE and DE with eigen crossover on the two landscapes."""
+    d = _eig_data()
+    FW, FH = 12.0, 4.6
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    # the example: one population along the valley, one point and its mutant, the two possible trial points
+    val, R = rotated_valley(theta=35, cond=30)
+    rng = np.random.default_rng(4)
+    pop = (rng.standard_normal((22, 2)) * [1.1, 0.2]) @ R.T - 0.9 * R[:, 0]
+    xi = -2.0 * R[:, 0] - 0.45 * R[:, 1]; v = xi + 1.05 * R[:, 0] + 0.62 * R[:, 1]
+    B = np.linalg.eigh(np.cov(pop.T))[1]
+    P, G, y0 = 2.45, 0.45, 0.82
+    x0 = 0.25
+    ax0.text(x0 + P + G / 2, FH - 0.04, "Example of crossover on the valley", ha="center", va="top", fontsize=19,
+             color=DARK)
+    for k, (title, basis) in enumerate((("Basic crossover", np.eye(2)), ("Eigen crossover", B))):
+        a = fig.add_axes([(x0 + k * (P + G)) / FW, y0 / FH, P / FW, P / FH])
+        landscape(a, val, 2.6, star=True)
+        a.scatter(*pop.T, s=26, color="#5A6470", alpha=0.55, lw=0, zorder=5)
+        cx, cv = basis.T @ xi, basis.T @ v                  # coordinates in the basis
+        corners = [basis @ np.array([cv[0], cx[1]]), basis @ np.array([cx[0], cv[1]])]
+        rect = [xi, corners[0], v, corners[1], xi]
+        a.plot(*np.array(rect).T, color=VERM, lw=1.6, ls=(0, (4, 3)), zorder=6)
+        a.plot(*xi, "o", ms=10, color=DARK, mec="white", mew=1.5, zorder=8)
+        a.plot(*v, "o", ms=10, mfc="white", mec=VERM, mew=2.4, zorder=8)
+        for c_ in corners:
+            a.plot(*c_, "s", ms=10, color=VERM, mec="white", mew=1.2, zorder=8)
+        ax0.text(x0 + k * (P + G) + P / 2, y0 - CAP_GAP, title, ha="center", va="top", fontsize=19, color=DARK)
+    # key under the two panels
+    r_ = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
+    yk = y0 - CAP_GAP - 0.45; x = 0.0; items = []
+    for kind, t in (("x", r"$x_i$"), ("v", r"$v$"), ("u", r"Trial points $u$")):
+        if kind == "x":
+            mk = ax0.plot(x + 0.1, yk, "o", ms=10, color=DARK, mec="white", mew=1.5)[0]
+        elif kind == "v":
+            mk = ax0.plot(x + 0.1, yk, "o", ms=10, mfc="white", mec=VERM, mew=2.4)[0]
+        else:
+            mk = ax0.plot(x + 0.1, yk, "s", ms=10, color=VERM, mec="white", mew=1.2)[0]
+        tt = ax0.text(x + 0.3, yk, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        x = tt.get_window_extent(r_).transformed(inv).x1 + 0.35; items.append((mk, tt))
+    dx = x0 + P + G / 2 - (x - 0.35) / 2
+    for mk, tt in items:
+        mk.set_xdata([mk.get_xdata()[0] + dx]); tt.set_x(tt.get_position()[0] + dx)
+    # the measured result
+    bx0 = 6.35; bw, bg = 2.45, 0.85
+    ax0.text(bx0 + bw + bg / 2, FH - 0.04, "Error after 20,000 evaluations, lower is better", ha="center", va="top",
+             fontsize=19, color=DARK)
+    lo = 1e-14
+    for j, name in enumerate(["Many local minima", "Elongated in a diagonal direction"]):
+        b = fig.add_axes([(bx0 + j * (bw + bg)) / FW, 1.35 / FH, bw / FW, 2.55 / FH])
+        for i, cr in enumerate(("0.1", "0.9")):
+            for k, (key, col) in enumerate((("basic", "#A3ABB3"), ("eigen", VERM))):
+                val_ = d[name][cr][key]
+                b.bar(i + (k - 0.5) * 0.44, val_ - lo, bottom=lo, width=0.36, color=col)
+                b.text(i + (k - 0.5) * 0.44, val_ * 3, _sci(val_), ha="center", va="bottom", fontsize=16,
+                       color=DARK)
+        b.set_yscale("log"); b.set_ylim(lo, 1e6); b.minorticks_off()
+        b.set_yticks([1e-12, 1e-6, 1, 1e3]) if j == 0 else b.set_yticks([])
+        if j == 0:
+            b.set_yticklabels([M(r"10^{-12}"), M(r"10^{-6}"), M("1"), M(r"10^{3}")])
+        b.set_xticks([0, 1]); b.set_xticklabels([M("0.1"), M("0.9")]); b.set_xlim(-0.65, 1.65)
+        for sp in ("top", "right") + (() if j == 0 else ("left",)):
+            b.spines[sp].set_visible(False)
+        b.tick_params(labelsize=18, length=0)
+        b.set_xlabel(M("CR"), fontsize=20, labelpad=2)
+        b.annotate(name if j == 0 else "Elongated valley", (0.5, 0), xycoords="axes fraction", xytext=(0, -50),
+                   textcoords="offset points", ha="center", va="top", fontsize=19, color=DARK)
+    # key for the bars, centred under their title
+    yk = FH - 0.48; x = 0.0; items = []
+    for col, t in (("#A3ABB3", "Basic DE"), (VERM, "With eigen crossover")):
+        mk = ax0.add_patch(plt.Rectangle((x, yk - 0.1), 0.22, 0.22, color=col, lw=0))
+        tt = ax0.text(x + 0.3, yk, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        x = tt.get_window_extent(r_).transformed(inv).x1 + 0.35; items.append((mk, tt))
+    dx = bx0 + bw + bg / 2 - (x - 0.35) / 2
+    for mk, tt in items:
+        mk.set_x(mk.get_x() + dx); tt.set_x(tt.get_position()[0] + dx)
+    _check_margin(fig, "eig_crossover", right=FW, left=0)
+    fig.savefig(OUT / "eig_crossover.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+def _shared_data():
+    """Our fixed-share hybrid (spacma.run_shared) on a rotated ellipsoid, 10 variables, condition 1e4, 7 runs:
+    the median over runs of the shape mismatch of C and of the best error, on a grid of evaluations. Cached."""
+    cache = OUT.parent.parent / "figs" / "data" / "shared_population.json"
+    if cache.exists():
+        return json.loads(cache.read_text())
+    import spacma
+    D, B, seeds = 10, 15000, range(7)
+    Q, _ = np.linalg.qr(np.random.default_rng(0).standard_normal((D, D)))
+    H = Q.T @ np.diag(1e4 ** (np.arange(D) / (D - 1))) @ Q
+    f = lambda x: float(x @ H @ x)
+    grid = np.linspace(60, B, 120)
+    out = {"setup": "60 points, half to L-SHADE trials and half to CMA-ES samples (fixed), CMA-ES with CSA, "
+                    "rotated ellipsoid 10 variables condition 1e4, 15000 evaluations, median of 7 runs",
+           "grid": grid.tolist()}
+    for key, sh in (("own", False), ("shared", True)):
+        hs = [spacma.run_shared(f, D, B, s, shared=sh, H=H) for s in seeds]
+        out[key] = {"cond": np.median([np.interp(grid, h[:, 0], h[:, 2]) for h in hs], axis=0).tolist(),
+                    "err": np.median([np.exp(np.interp(grid, h[:, 0], np.log(np.maximum(h[:, 1], 1e-300))))
+                                      for h in hs], axis=0).tolist()}
+    cache.write_text(json.dumps(out))
+    return out
+
+
+def shared_population():
+    """Left: one generation on the valley (an example), the covariance estimated from CMA-ES's own samples and
+    from the best half of the whole population. Right: our runs, how fast C takes the valley's shape, and the
+    error, for the two sources."""
+    d = _shared_data()
+    FW, FH = 12.0, 4.6
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    # example generation: CMA-ES samples around its mean, L-SHADE's points along the valley; the seed is one
+    # where the own estimate is still round, as early in a run
+    val, R = rotated_valley(theta=35, cond=30)
+    m = -1.4 * R[:, 0]; sig = 0.5
+
+    def est(P, fP, k):
+        top = np.argsort(fP)[:k]
+        w = np.log(k + 0.5) - np.log(np.arange(1, k + 1)); w /= w.sum()
+        Y = (P[top] - m) / sig
+        return top, (Y.T * w) @ Y
+    for seed in range(40):
+        rng = np.random.default_rng(seed)
+        own = m + sig * rng.standard_normal((8, 2))
+        de = (rng.standard_normal((12, 2)) * [1.1, 0.12]) @ R.T - 0.5 * R[:, 0]
+        fo = np.array([val(p) for p in own]); fd = np.array([val(p) for p in de])
+        top_o, C_own = est(own, fo, 4)
+        allP, allf = np.vstack([own, de]), np.r_[fo, fd]
+        top_a, C_sh = est(allP, allf, 10)
+        if np.linalg.cond(C_own) < 2.5 and np.linalg.cond(C_sh) > 8:
+            break
+    P, G, x0, y0 = 2.45, 0.4, 0.3, 0.8
+    ax0.text(x0 + P + G / 2, FH - 0.04, "Example of one generation", ha="center", va="top", fontsize=19, color=DARK)
+    for k, (title, CC, chosen) in enumerate((("C from own points", C_own, ("own", top_o)),
+                                             ("C from all points", C_sh, ("all", top_a)))):
+        a = fig.add_axes([(x0 + k * (P + G)) / FW, y0 / FH, P / FW, P / FH])
+        landscape(a, val, 2.6)
+        sel = set(chosen[1].tolist())
+        if chosen[0] == "own":                    # its own samples only; L-SHADE's points are not used
+            a.scatter(*de.T, s=26, color="#8E99A4", alpha=0.75, lw=0, zorder=6)
+            for i, p in enumerate(own):
+                if i in sel:
+                    points(a, p, BLUE, s=70, z=8)
+                else:
+                    a.scatter(*p, s=26, color="#8E99A4", alpha=0.75, lw=0, zorder=6)
+        else:
+            for i, p in enumerate(allP):
+                col = BLUE if i < len(own) else VERM
+                if i in sel:
+                    points(a, p, col, s=70, z=8)
+                else:
+                    a.scatter(*p, s=26, color="#8E99A4", alpha=0.75, lw=0, zorder=6)
+        _ellipse(a, m, CC / np.sqrt(np.linalg.det(CC)) * 0.045, BLUE, lw=2.8, z=9)
+        a.plot(*m, "+", ms=16, mew=2.6, color=DARK, zorder=10)
+        ax0.text(x0 + k * (P + G) + P / 2, y0 - CAP_GAP, title.replace("C ", "$C$ "), ha="center", va="top",
+                 fontsize=19, color=DARK)
+    r_ = fig.canvas.get_renderer(); inv = ax0.transData.inverted()
+    yk = y0 - CAP_GAP - 0.45; items = []; x = 0.0
+    for kind, c, t in (("o", VERM, "From L-SHADE"), ("o", BLUE, "From CMA-ES"), ("g", "#8E99A4", "Not used")):
+        mk = (ax0.plot(x + 0.1, yk, "o", ms=11, color=c, mec="white", mew=1.5)[0] if kind == "o" else
+              ax0.plot(x + 0.1, yk, "o", ms=7, color=c, alpha=0.75, mew=0)[0])
+        tt = ax0.text(x + 0.3, yk, t, ha="left", va="center", fontsize=18, color="#4A4A4A")
+        x = tt.get_window_extent(r_).transformed(inv).x1 + 0.3; items.append((mk, tt))
+    dx = x0 + P + G / 2 - (x - 0.3) / 2
+    for mk, tt in items:
+        mk.set_xdata([v + dx for v in mk.get_xdata()]); tt.set_x(tt.get_position()[0] + dx)
+    # measured: shape mismatch and error over evaluations
+    g = np.array(d["grid"])
+    specs = [("cond", r"Shape mismatch of $C$", (1, 2e4), [1, 10, 100, 1000, 1e4],
+              [M(1), M(10), M(100), M(r"10^{3}"), M(r"10^{4}")]),
+             ("err", "Error", (1e-16, 1e5), [1e-15, 1e-10, 1e-5, 1],
+              [M(r"10^{-15}"), M(r"10^{-10}"), M(r"10^{-5}"), M(1)])]
+    bx0, bw, bg = 6.45, 2.25, 1.05
+    for j, (key, title, ylim, ticks, labs) in enumerate(specs):
+        b = fig.add_axes([(bx0 + j * (bw + bg)) / FW, 1.1 / FH, bw / FW, 2.95 / FH])
+        for src, col, ls in (("own", BLUE_SOFT, (0, (4, 3))), ("shared", BLUE, "-")):
+            b.plot(g, d[src][key], color=col, lw=2.8, ls=ls)
+        b.set_yscale("log"); b.set_ylim(*ylim); b.minorticks_off()
+        b.set_yticks(ticks); b.set_yticklabels(labs)
+        b.set_xlim(0, g[-1]); b.set_xticks([15000]); b.set_xticklabels([M("15,000")])   # no 0 under the 1
+        b.get_xticklabels()[0].set_horizontalalignment("right")
+        clean(b); b.tick_params(labelsize=18, length=0)
+        b.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=2)
+        ax0.text(bx0 + j * (bw + bg) + bw / 2, FH - 0.04, title, ha="center", va="top", fontsize=19, color=DARK)
+        # direct labels at the lines
+        i = 40 if key == "cond" else 55
+        b.annotate("Own", (g[i], d["own"][key][i]), xytext=(8, 8), textcoords="offset points", fontsize=18,
+                   color="#4A82AE", ha="left", va="bottom")
+        b.annotate("All", (g[i], d["shared"][key][i]), xytext=(-8, -8), textcoords="offset points", fontsize=18,
+                   color=BLUE, ha="right", va="top", fontweight="bold")
+    _check_margin(fig, "shared_population", right=FW, left=0)
+    fig.savefig(OUT / "shared_population.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
+HANDOVER_GEOM = dict(FW=12.0, FH=3.32, P=3.6, G=0.6)     # three panels; build_deck names them above by this
+
+
+def handover():
+    """Three ways information passes between methods (illustrative): PAP copies its best points between the
+    populations of its methods at set intervals; HSES starts each stage from the population of the stage before;
+    RL-DAS keeps one population and saves and restores each algorithm's own state when it switches."""
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch as FAP
+    g = HANDOVER_GEOM; FW, FH, P, G = g["FW"], g["FH"], g["P"], g["G"]
+    x0s = [(FW - 3 * P - 2 * G) / 2 + k * (P + G) for k in range(3)]
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    rng = np.random.default_rng(5)
+    PT, MID = "#2F3A45", "#8E99A4"
+    cap_y = 0.86                                  # top of the captions; the drawings sit above
+    top = FH - 0.05
+
+    def pbox(x, y, w, h, fc=PANEL):
+        ax0.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.1", fc=fc,
+                                     ec=PANEL_EDGE, lw=1.2, zorder=1))
+
+    def dots(x, y, w, h, n, col, s=40, seed=0):
+        r = np.random.default_rng(seed)
+        P_ = np.c_[x + 0.18 + (w - 0.36) * r.random(n), y + 0.18 + (h - 0.36) * r.random(n)]
+        ax0.scatter(*P_.T, s=s, color=col, edgecolors="white", linewidths=1.0, zorder=3)
+        return P_
+
+    def caption(k, lines):
+        ax0.text(x0s[k] + P / 2, cap_y - 0.1, "\n".join(lines), ha="center", va="top", fontsize=18, color=DARK,
+                 linespacing=1.0)
+    # PAP: two populations, the best points copied both ways
+    x = x0s[0]; bw, bh = 1.35, 1.55; yb = cap_y + 0.8
+    for j in range(2):
+        bx = x + 0.2 + j * (bw + 0.5)
+        pbox(bx, yb, bw, bh)
+        D = dots(bx, yb, bw, bh, 7, MID, seed=j + 1)
+        ax0.scatter(*D[0], s=90, color=PT, edgecolors="white", linewidths=1.3, zorder=4)   # its best point
+        ax0.text(bx + bw / 2, yb - CAP_GAP, f"Method {j + 1}", ha="center", va="top", fontsize=18, color=DARK)
+    xm = x + 0.2 + bw + 0.25
+    for dy, rad in ((0.35, -0.35), (-0.35, -0.35)):
+        a_, b_ = ((xm - 0.35, yb + bh / 2 + dy), (xm + 0.35, yb + bh / 2 + dy)) if dy > 0 else \
+                 ((xm + 0.35, yb + bh / 2 + dy), (xm - 0.35, yb + bh / 2 + dy))
+        ax0.add_patch(FAP(a_, b_, arrowstyle="-|>", mutation_scale=16, color=DARK, lw=2.0,
+                          connectionstyle=f"arc3,rad={rad}", zorder=5))
+    caption(0, ["Exchange of the best points", "at set intervals"])
+    # HSES: three stages, each starting from the population left by the one before
+    x = x0s[1]; sw, sh = 0.86, 1.55; gap = (P - 3 * sw - 0.1) / 2
+    names = [("Per", "variable"), ("CMA-ES", ""), ("Per", "variable")]
+    for j in range(3):
+        sx = x + 0.05 + j * (sw + gap)
+        pbox(sx, yb, sw, sh, fc=TINTS[BLUE] if j == 1 else PANEL)
+        dots(sx, yb, sw, sh, 5, BLUE if j == 1 else MID, s=34, seed=10 + j)
+        ax0.text(sx + sw / 2, yb - CAP_GAP, "\n".join(t for t in names[j] if t), ha="center", va="top",
+                 fontsize=18, color=BLUE if j == 1 else DARK, linespacing=1.0)
+        if j < 2:
+            ax0.add_patch(FAP((sx + sw + 0.08, yb + sh / 2), (sx + sw + gap - 0.08, yb + sh / 2), arrowstyle="-|>",
+                              mutation_scale=16, color=DARK, lw=2.0, zorder=5))
+    caption(1, ["Population of one stage", "as the start of the next"])
+    # RL-DAS: one population; the algorithm in use switches, its state saved and the next one's restored
+    x = x0s[2]; cw_, ch_ = 1.0, 0.42
+    algs = ["DE 1", "DE 2", "DE 3"]
+    ytop = yb + bh - ch_
+    for j, nm in enumerate(algs):
+        cx = x + 0.15 + j * (cw_ + 0.15)
+        on = j == 1
+        ax0.add_patch(FancyBboxPatch((cx, ytop), cw_, ch_, boxstyle="round,pad=0,rounding_size=0.08",
+                                     fc=VERM if on else TINTS[VERM], ec="none", zorder=2))
+        ax0.text(cx + cw_ / 2, ytop + ch_ / 2, nm, ha="center", va="center", fontsize=17, fontweight="bold",
+                 color="white" if on else VERM, zorder=3)
+        # the state of each algorithm in the memory below, as a small slot
+        ax0.add_patch(FancyBboxPatch((cx + 0.15, yb), cw_ - 0.3, 0.42, boxstyle="round,pad=0,rounding_size=0.06",
+                                     fc="white", ec=VERM if on else PANEL_EDGE, lw=1.6, zorder=3))
+        for b_ in range(3):
+            hh = 0.08 + 0.22 * np.random.default_rng(j * 3 + b_).random()
+            ax0.add_patch(plt.Rectangle((cx + 0.27 + b_ * 0.17, yb + 0.07), 0.11, hh, color=VERM if on else
+                                        VERM_SOFT, lw=0, zorder=4))
+    pbox(x + 0.1, yb - 0.08, 3 * cw_ + 0.4, 0.58, fc=PANEL)
+    ax0.text(x + 0.1 + (3 * cw_ + 0.4) / 2, yb - 0.08 - CAP_GAP, "Saved states", ha="center", va="top", fontsize=18,
+             color=DARK)
+    ax0.add_patch(FAP((x + 0.15 + 1.5 * cw_ + 0.15, ytop - 0.05), (x + 0.15 + 1.5 * cw_ + 0.15, yb + 0.56),
+                      arrowstyle="<|-|>", mutation_scale=14, color=DARK, lw=1.8, zorder=5))
+    ax0.text(x + 0.15 + 1.5 * cw_ + 0.28, (ytop + yb + 0.5) / 2, "Save, restore", ha="left", va="center",
+             fontsize=18, color=DARK)
+    caption(2, ["Each algorithm’s own state", "kept across switches"])
+    _check_margin(fig, "handover", right=FW, left=0)
+    fig.savefig(OUT / "handover.png", transparent=True, bbox_inches=None)
     plt.close(fig)

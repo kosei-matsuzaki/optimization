@@ -449,3 +449,30 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 図は `figs.combo_results()`。データは `runs/20261013_145739_allmethods3_d10_quick`（自前の実装、BBOB-24、10 変数、25,000 評価、20 回、Windows ローカル＝正準環境ではない）から `figs/data/combo_results.json` に集計。上下 2 ブロック（LSHADE-SPACMA と部品 2 つ、EA4eig と部品 4 つ）、列は Solved（中央値の誤差 ≤ 1e-8 の関数数）・Best・Worst（ブロック内で平均誤差が最小・最大の関数数、全員同順位の関数は数えない）・Average rank（平均誤差の順位の平均）。組み合わせの行は淡い帯。
 - 数: LSHADE-SPACMA 13 / 11 / 1 / 1.62、L-SHADE 10 / 4 / 4 / 2.02、CMA-ES 11 / 5 / 13 / 2.35。EA4eig 7 / 9 / 0 / 2.29、CoBiDE 2 / 0 / 11 / 4.25、IDEbd（`EA4eig-Simpl`）3 / 4 / 4 / 3.15、CMA-ES 11 / 10 / 7 / 2.94、jSO 10 / 11 / 1 / 2.38。
 - Biedrzycki のスライドから右の「Other findings」の 3 枚のカード（不具合の修正の話）を削除し、棒グラフだけを中央に大きく置いた。図の下の注も版の不具合の行を削除。ノートも不具合の話を外し、私たちの BBOB での 2 部品と 4 部品の比較（4 部品が 9 関数、2 部品が 2 関数で良い）を 1 文で添えた。Summary のノートの IDEbd の不具合の文も外した。
+
+## 2026-12-01 教員のレビューを受けた再構成（本編 42 枚＋付録 12 枚、計 54 枚）
+
+指摘は三つ。(1) 進化計算の研究が「組み合わせるだけ」に聞こえる。設計には親の選択・新しい点の生成・生存者の選択・パラメータ制御などの選択肢があり、組み合わせは方向の一つ（ユーザーの補足: 部品の改良のほかに、新しい部品を作る方向もある）。(2) CMA-ES と DE に時間をかけすぎで、組み合わせが配分だけに聞こえる。協調（CMA-ES が DE の点から共分散を学ぶ、手法の間の情報の受け渡し）も大事。(3) BBOB に触れるなら難しい問題が解けることを見せる。ユーザーの指示で、本編から外したスライドは消さずに付録へ移した（長くなるのは承知で、あとで削る）。
+
+- 背景: 6 枚目の 3 手順を標準の語に（Parent selection / Generation of new points / Survivor selection、`EA_STEPS`。良い 5 点などの具体はノートへ）。`figs._ea_gen` と `_ea_step` に分けて図を使い回す。
+- 新 7 枚目 Design choices of evolutionary algorithms（`design_choices`、幾何は `figs.DC`）。左の箱に毎世代の 3 段階（6 枚目と同じ図）、右の箱に実行全体の選択肢を小さな実走つきで（パラメータ制御は `algos.shade` の回転楕円体 10 変数での M_CR の推移、集団の大きさは L-SHADE の線形の減り方、再スタートは pycma の IPOP を回転 Rastrigin 5 変数で、点線が再スタート）。例と年と文献番号はスライドの文字（SPS 2015、CMA-ES 2001・DE 1997、SHADE 2013、L-SHADE 2014、IPOP-CMA-ES 2005）。生存者の選択の例（DE の 1 対 1、CMA-ES の λ のうち良い μ）は図の中。
+- 8 枚目 Combining searches: Approach を三つの方向（New components / Improved components / Combination of methods）にし、組み合わせの行だけ白い箱で強調。p7_body から配分の棒を外した。Goal と Problem はそのまま。
+- 新 9 枚目 BBOB benchmark（`bbob_groups`）: 24 関数を 5 群の列に、各関数を 2 変数で（プロジェクトの ioh の BBOB、instance 1、`_bbob_thumb`。濃淡は値の順位で塗って全関数で同じ配色の幅を使う、星が最適解）。
+- CMA-ES: 新 12 枚目（`cma_wheel("cs")`、`GEOM_CMA_TWO`）で輪の 3 と 4 を右に並べて両方拡大、カードは二つの式と p_σ の説明、例は同じ実走の世代 0・2・4・6 を同じ縮尺で（σ が大きさ、C が形）。10〜13 枚目（各手順）は付録へ。
+- DE: 流れ・変異・Best CR・SHADE・L-SHADE の 5 枚。SHADE のカードの見出しを「Parameter control by a memory」、L-SHADE の図の縦軸名を Population size にし、背景の設計の選択肢の語と対応させた。交叉・選択・DE の実走・SHADE の記憶の実走・集団の大きさの比較は付録へ。Best CR のノートに CR の定義を足した（交叉のページが付録に移ったため）。
+- 組み合わせ: 新 Ways of combining（ネイティブ図形、Talbi 2002 の low-level / high-level × relay / teamwork だけを使う）。HSES は high-level relay、PAP・EA4eig・RL-DAS は high-level teamwork、LSHADE-SPACMA・IMODE などの演算子・CoBiDE と EA4eig の固有ベクトル交叉は low-level teamwork。low-level relay は「No example in this talk」。下に二つの問い（Allocation / Cooperation）。配分の 5 枚の見出しを「Allocation: …」に。Fixed methods の内容（何を固定するか）は地図の Fixed の行に灰色で添え、Fixed methods のスライドは付録へ。
+- 協調の新 3 枚: Cooperation: shared population（`shared_population`、`spacma.run_shared`）、Cooperation: eigen crossover（`eig_crossover`、`algos.de(eig=True)`）、Cooperation: handover between methods（`handover`、模式図）。
+- LSHADE-SPACMA の最初のページのカードの 2 行目を「m, C From the best of all points」から「N Points, shrinking as in L-SHADE」に（共有の集団は協調のスライドで見せるので二度出さない）。EA4eig は 1 枚（`ea4_page("both")`: ルーレットと、成功回数と戻しの二つの式、戻しの例）にし、規則の模擬のページは付録へ。
+- 新 Hard functions solved by combining（`hard_functions`、データは `figs/data/hard_functions.json`）。Results of the two combinations と同じ実行（`runs/20261013_145739_allmethods3_d10_quick`）の関数ごと・手法ごとに、20 回のうち最終誤差 1e-8 以下に届いた回数。列は f17・f20・f21（増えた関数）と f12・f4（落とした関数）。組み合わせが全部品を上回るセルに枠。
+- Results of the two combinations のノートの誤りを直した: 「L-SHADE が解ける 4 番を解けなくなった」は、スライドの Solved の基準（20 回の半分以上で 1e-8 未満）では誤り（L-SHADE の f4 の中央値は 8.1e-8 で Solved に入らない）。基準で落とした関数は CMA-ES が解く f12。f4 は回数で見ると L-SHADE 5/20、LSHADE-SPACMA 0/20 で、Hard functions のスライドで示す。
+- Summary の 3 ブロックを Design choices / Combining / Effects に（`summary_cols`: 三つの方向、配分と協調の小図、f17 と 2 部品対 4 部品）。
+- Contents の説明: Background「Black-box optimization and design choices」、DE「New points from differences, and its improvements」、Combination「Allocation and cooperation among methods」。
+- 付録: References の後に区切りのスライド（`s_appendix`）、移したスライドを元の順に。`APPENDIX` が立つと `sec()` は Contents を差し込まず、上部の目次は元の章を示す。付録の EA4eig の模擬のノートから次のスライドへの接続を外した。
+- 文献（照合済み）: guo2015sps、auger2005、hansen2009bbob、talbi2002、guo2015eig、wang2014cobide。参考文献は 34 件で 1 枚 2 列のまま。参考文献のスライドに載らない引用があれば build_deck が報告する。
+- check_figs.py の既定の一覧に新しい図と `cma_wheel("cs")`・`ea4_page("both")` を足した。
+
+### 新しい実験の結果（自前の実装、図の注に条件）
+
+- 固有ベクトル交叉（`figs/data/eig_crossover.json`）: Basic DE（DE/rand/1/bin、50 点、F 0.5）と、毎世代、集団の良い半分の共分散の固有ベクトルの座標で交叉する版。10 変数、2 万評価、7 回の中央値。回転楕円体（cond 1e4）: CR 0.1 で 2.5e2 → 1.2e-10、CR 0.9 で 1.8e-5 → 9.6e-11。Rastrigin（変数分離）: CR 0.1 で 7.1e-10 → 21、CR 0.9 で 23 → 36。参考に回転 Rastrigin では CR 0.1 で 31 → 22、CR 0.9 で 35 → 31（スライドには載せていない）。
+- 集団の共有（`figs/data/shared_population.json`）: 60 点、半分を L-SHADE の試行点、半分を CMA-ES の標本に固定した組み合わせ。CMA-ES は標準の規則（rank-one と rank-μ、ステップ幅は CSA）で両方同じ、違いは m と C を「自分の標本の良い半分」から学ぶか「集団全体の良い半分」から学ぶかだけ。回転楕円体 10 変数 cond 1e4、1.5 万評価、7 回の中央値。C の形と谷のずれ（C^1/2 H C^1/2 の条件数、1 で一致）は約 3,800 評価で全体 4.3、自分だけ 120。約 7,600 評価で誤差は全体 3.4e-10、自分だけ 1.1e-3。σ は両方とも単調に小さくなり、発散しない（以前の簡略版の 1/5 則で谷で σ が大きくなる問題は、この実験では CSA を使って避けた）。
+- 難しい関数（`figs/data/hard_functions.json`）: f17 は LSHADE-SPACMA 15/20、L-SHADE 0、CMA-ES 0。f18 は 5/20 対 0・0（スライドに列なし、ノートで）。f20 は 3/20 対 0・0。f21 は EA4eig 12/20、部品は CoBiDE 8・jSO 6・IDEbd 5・CMA-ES 3。落とした関数は f12（CMA-ES 20/20、LSHADE-SPACMA と EA4eig は 0）と f4（L-SHADE 5/20、LSHADE-SPACMA 0）。

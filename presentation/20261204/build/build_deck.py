@@ -373,8 +373,16 @@ REFS = {
     "chauhan2024": "D. Chauhan et al., arXiv 2409.15994, 2024.",
     "guo2024": "H. Guo et al., IEEE TSMC 54(7), 2024.",
     "tao2026": "S. Tao et al., arXiv 2603.27089, 2026.",
+    # added 2026-12-01 with the restructure (verified by the coordinator)
+    "guo2015sps": "S.-M. Guo et al., IEEE TEVC 19(5), 2015.",
+    "auger2005": "A. Auger and N. Hansen, IEEE CEC, 2005.",
+    "hansen2009bbob": "N. Hansen et al., INRIA RR-6829, 2009.",
+    "talbi2002": "E.-G. Talbi, J. Heuristics 8(5), 2002.",
+    "guo2015eig": "S.-M. Guo and C.-C. Yang, IEEE TEVC 19(1), 2015.",
+    "wang2014cobide": "Y. Wang et al., Appl. Soft Comput. 18, 2014.",
 }
 ORDER = []                                  # keys in order of first citation
+REF_SHOWN = []                              # keys listed on the References slide
 
 
 def cite(key):
@@ -424,10 +432,14 @@ def _old_source(s, runs):
 # ══════════════════════════════════════════════════════════════════════════
 # Slides
 # ══════════════════════════════════════════════════════════════════════════
+APPENDIX = False
+
+
 def sec(name):
-    """Start a section: a contents page with this section lit comes first."""
+    """Start a section: a contents page with this section lit comes first (not in the appendix, where the
+    header only shows which chapter a slide belongs to)."""
     global SECTION
-    if name in NAV and name != SECTION:
+    if name in NAV and name != SECTION and not APPENDIX:
         s_toc(NAV.index(name))
     SECTION = name
 
@@ -451,28 +463,31 @@ def s_toc(current=0):
     s = slide()
     t = text(s, MX, HEAD_T, CW, I(0.9), "Contents", size=T_HEAD, bold=True, spacing=1.0)
     t.name = "chrome"
-    rows = [("Background", "Limits of a single algorithm", INK),
+    rows = [("Background", "Black-box optimization and design choices", INK),
             ("CMA-ES", "Covariance learning of a normal distribution", BLUE),
-            ("DE", "New points from differences in the population", VERM),
-            ("Combination", "Allocation of new points among methods", INK),
+            ("DE", "New points from differences, and its improvements", VERM),
+            ("Combination", "Allocation and cooperation among methods", INK),
             ("Effects of combining", "Components removed and competition results", INK),
             ("Summary", "Main points", INK)]
     if current == 0:
-        note = ("今日の内容です。背景のあと、部品になる CMA-ES と DE をそれぞれ説明します。"
-                "次に二つを一つの実行の中で組み合わせる方法を見ます。"
+        note = ("今日の内容です。背景では、ブラックボックス最適化と、進化計算の設計の選択肢を見ます。"
+                "そのあと、部品になる CMA-ES と DE をそれぞれ説明します。"
+                "次に二つを一つの実行の中で組み合わせる方法を、評価の配分と情報のやり取りの二つの面から見ます。"
                 "そのあと、組み合わせた部品が本当に効いているかを確かめた研究と、競技会の結果を紹介します。"
                 "最後にまとめです。まず背景から始めます。")
     else:
         note = {1: "ここから部品になる一つ目の手法、CMA-ES です。"
                    "正規分布を一つ持ち、その形を谷に合わせて学びます。"
-                   "1 世代の手順を一つずつ見たあと、実際に走らせた様子を見ます。",
+                   "1 世代の流れを見たあと、要になる共分散とステップ幅をまとめて見て、実際に走らせた様子を見ます。"
+                   "各手順の細かい説明は付録に置きました。",
                 2: "二つ目の部品、DE です。"
                    "集団の中の点の差を使って新しい点を作ります。"
-                   "手順を見たあと、設定の選び方の難しさと、設定を自動で決める SHADE、集団を小さくしていく L-SHADE を紹介します。",
+                   "流れと変異を見たあと、設定の選び方の難しさを見ます。"
+                   "そのあと、設計の選択肢の例として、パラメータ制御の SHADE と、集団の大きさを変える L-SHADE を紹介します。",
                 3: "ここから本題の組み合わせ方です。"
-                   "まず二つの手法の得意な地形を比べ、組み合わせる手法に共通のループを示します。"
-                   "次に、配分を実行前に決める手法と実行中に学ぶ手法に分けて見ます。"
-                   "最後に、二つの手法 LSHADE-SPACMA と EA4eig の仕組みを詳しく見ます。",
+                   "まず二つの手法の得意な地形を比べ、組み合わせ方の分類を見ます。"
+                   "そのうえで、評価をどう配るかという配分と、手法の間で情報をどう渡すかという協調の二つに分けて見ます。"
+                   "最後に、二つの手法 LSHADE-SPACMA と EA4eig を詳しく見て、BBOB での結果を見ます。",
                 4: "組み合わせることの効果を、二つの面から見ます。"
                    "一つ目は、前の章で見た EA4eig の部品を一つずつ外して比べた研究です。"
                    "二つ目は、競技会の優勝手法の移り変わりです。",
@@ -521,7 +536,7 @@ def s_dependence():
                 "小さな谷がたくさんある地形では、930 回の評価で最適解の近くに入ったのが CMA-ES は 100 回中 28 回、DE は 96 回でした。"
                 "この比較では、どちらも 1 世代の点の数をその手法の普通の値にしています。局所解の多い地形では、CMA-ES は pycma の既定の 6 点、DE は 30 点です。"
                 "CMA-ES を DE と同じ 30 点にして同じ条件で 100 回走らせると、74 回でした。点を増やすと大きく良くなりますが、DE の 96 回には届きません。"
-                "図の下の最後の注は、連続最適化の標準のテスト関数群 BBOB の 24 関数での比較です。"
+                "図の下の最後の注は、背景で見た BBOB の 24 関数での比較です。"
                 "COCO の公開データで、10 変数のとき誤差が 10 のマイナス 8 乗に届くまでの評価回数を比べました。"
                 "比べたのは、集団を大きくして再スタートする IPOP-CMA-ES と、再スタートを付けた L-SHADE です。"
                 "IPOP-CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも届いていません。"
@@ -580,6 +595,7 @@ def s_cma_gif():
 def s_lpsr_gif():
     s = content("L-SHADE shrinks the population as the budget runs out",
                 "L-SHADE は SHADE に、集団を小さくしていく仕組みを足したものです。"
+                "設計の選択肢では、集団の大きさを改良した部品にあたります。"
                 "評価回数に比例して、点の数を最初の数から 4 個まで線形に減らします。原著の最初の数は変数の数 D の 18 倍です。"
                 "この 2 変数の実行では、集まっていく様子が見えるよう 80 点から始めました。"
                 "図は集団の減らし方だけを L-SHADE と同じにして、F と CR は固定しています。"
@@ -594,7 +610,8 @@ def s_lpsr_gif():
     full_name(s, "SHADE with Linear population size reduction")
 
 def s_loop():
-    s = content("The common loop of combining methods",
+    s = content("Allocation: common loop",
+                "ここから一つ目の問い、配分です。"
                 "一つの実行の中で演算子を組み合わせる手法は、すべてこのループで書けます。"
                 "状態は、各演算子にどれだけ点を配るかの選択確率 p_k です。"
                 "演算子は新しい点の作り方のことです。例として、変異の式が違う 2 つの DE、DE 1 と DE 2 と、ES の 3 つにしました。"
@@ -647,7 +664,7 @@ def s_aos_eq():
     source(s, ["thierens", "fialho"])
 
 def s_rules():
-    s = content("Learned methods: reward and rule of each method",
+    s = content("Allocation: reward and rule of each method",
                 "学ぶ手法を、前の 2 枚の二つの焦点、報酬と規則で並べました。上の 3 つが 2022 年までの手法、下の 3 つが 2024 年以降の手法です。"
                 "EBOwithCMAR は、蝶の行動をもとにした EBO に、CMA-ES を使う段階を加えた手法です。"
                 "EA4eig の部品の CoBiDE、IDEbd、jSO は、どれも DE を改良した手法です。EA4eig はこのあと詳しく見ます。"
@@ -735,7 +752,7 @@ def s_combo_results():
                 "LSHADE-SPACMA は 13 関数を解き、L-SHADE の 10、CMA-ES の 11 より多くなりました。"
                 "一番悪かったのは 1 関数だけで、平均順位も 3 つの中で一番良い結果です。"
                 "増えたのは主に細長い谷と小さな谷が多い関数で、L-SHADE の弱いところを CMA-ES が補っています。"
-                "ただし、L-SHADE が解ける 4 番の関数は解けなくなりました。"
+                "ただし、CMA-ES が解く 12 番の関数は解けなくなりました。"
                 "EA4eig は、一番悪い関数が一つもなく、平均順位も 5 つの中で一番良い結果です。"
                 "一方、解いた関数は 7 で、CMA-ES の 11 や jSO の 10 より少なくなりました。"
                 "一番良い関数の数も、CMA-ES や jSO を下回ります。"
@@ -743,11 +760,163 @@ def s_combo_results():
                 "評価の一部が弱い部品に回るので、強い部品だけを使うより詰め切れない関数があります。"
                 "CoBiDE は元の論文のとおりに作った単独の版で、EA4eig の中の CoBiDE とは細部が違います。"
                 "CMA-ES は再スタートのない素の版です。正準環境ではない手元の計算機で回した結果です。"
-                "次の章で、部品の組み合わせを変えて比べた研究を見ます。")
+                "次のスライドで、どの関数で増えて、どの関数で減ったかを見ます。")
     picture_centered(s, "combo_results.png", SW // 2, BODY_T + I(0.05), w=I(11.4))
     source(s, "Setup: Our implementations, BBOB, 10 variables, 25,000 evaluations, 20 runs | "
               "Solved: error below 10^-8 in at least half the runs | "
               "Best, worst and rank by the mean error among the methods of each block")
+
+
+def s_ways():
+    s = content("Ways of combining",
+                "組み合わせ方を、Talbi の分類の二つの軸で整理します。"
+                "横の軸は、手法を順に使う relay と、同時に協力させる teamwork です。"
+                "縦の軸は、それぞれ完結した手法をまとめて組み合わせる high-level と、ある手法の中の一つの働きを別の手法で置き換える low-level です。"
+                "HSES は段階を決まった順に進めるので、high-level の relay です。"
+                "PAP、EA4eig、RL-DAS は手法をまるごと同時に使うので、high-level の teamwork です。"
+                "LSHADE-SPACMA は、L-SHADE の中で一部の点を CMA-ES の標本で作ります。"
+                "IMODE、mLSHADE-RL、RDEx は、一つの DE の中で複数の変異の式を使います。"
+                "CoBiDE と EA4eig の DE の部品は、CMA-ES の考え方の固有ベクトルの座標で交叉します。この三つは low-level の teamwork です。"
+                "low-level の relay にあたる手法は、今日は扱いません。"
+                "どの組み合わせ方でも、問いは二つです。"
+                "一つ目は、評価をどの手法に配るかという配分です。二つ目は、手法の間でどんな情報を渡すかという協調です。"
+                "この順に見ていきます。")
+    top = BODY_T - I(0.05)
+    lw, hh = I(2.15), I(0.62)
+    cws = [I(3.95), CW - lw - I(0.15) - I(3.95)]              # relay holds one item, teamwork three
+    cxs = [MX + lw + I(0.15), MX + lw + I(0.15) + cws[0]]
+    rh = I(1.4)
+    cols = [("Relay", "One after another"), ("Teamwork", "At the same time")]
+    rows = [("High-level", "Whole methods", [
+                [("HSES", "Stages in a fixed order")],
+                [("PAP", "Separate populations"), ("EA4eig", "One method per generation"),
+                 ("RL-DAS", "Learned switching")]]),
+            ("Low-level", "Inside a method", [
+                [],
+                [("LSHADE-SPACMA", "CMA-ES inside L-SHADE"), ("IMODE, mLSHADE-RL, RDEx", "DE operators"),
+                 ("CoBiDE, EA4eig", "Eigen crossover inside DE")]])]
+    for c, (nm, what) in enumerate(cols):
+        text(s, cxs[c], top, cws[c], hh, [[B(nm)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 2}], size=T_BODY,
+             align=PP_ALIGN.CENTER, spacing=1.0)
+    for r_, (nm, what, cells) in enumerate(rows):
+        y = top + hh + I(0.12) + r_ * (rh + I(0.12))
+        text(s, MX, y, lw, rh, [[B(nm)], {"runs": [R(what, MUTED, size=T_SEC)], "gap": 2}], size=T_BODY,
+             anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        for c, items in enumerate(cells):
+            x, cw = cxs[c], cws[c]
+            box(s, x + I(0.06), y, cw - I(0.12), rh, fill=TINT)
+            if not items:
+                text(s, x, y, cw, rh, "No example in this talk", size=T_SEC, color=FAINT, align=PP_ALIGN.CENTER,
+                     anchor=MSO_ANCHOR.MIDDLE)
+                continue
+            text(s, x + I(0.3), y, cw - I(0.45), rh,
+                 [{"runs": [B(a), R("   " + b, MUTED)], "gap": 4} for a, b in items], size=T_SEC,
+                 anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+    # the two questions of the chapter, under the map
+    y = top + hh + I(0.12) + 2 * (rh + I(0.12)) + I(0.2)
+    qw = (CW - I(0.3)) // 2
+    for k, (nm, q) in enumerate([("Allocation", "Who gets the evaluations"),
+                                 ("Cooperation", "What passes between methods")]):
+        x = MX + k * (qw + I(0.3))
+        box(s, x, y, qw, I(0.62), fill=TINT_DARK, line=None)
+        text(s, x, y, qw, I(0.62), [[B(nm), R("   " + q, INK, size=T_SEC)]], size=T_BODY, align=PP_ALIGN.CENTER,
+             anchor=MSO_ANCHOR.MIDDLE)
+    source(s, ["talbi2002"])
+
+
+def s_coop_shared():
+    s = content("Cooperation: shared population",
+                "ここから二つ目の問い、協調です。一つ目は集団の共有です。"
+                "LSHADE-SPACMA では、CMA-ES は自分の標本だけでなく、L-SHADE が作った点も含めた集団全体の上位から、平均 m と共分散 C を学びます。"
+                "左の例で、左の図は CMA-ES が自分の標本の良い点だけから C を学ぶ場合で、点が少ないので形はまだ円に近いままです。"
+                "右の図は集団全体の良い半分から学ぶ場合で、谷に沿って並んだ L-SHADE の点のおかげで、1 世代で谷の向きに伸びます。"
+                "これを実際に確かめました。私たちの組み合わせで、点の半分を L-SHADE、半分を CMA-ES に固定して回し、違いは CMA-ES が m と C を何から学ぶかだけにしました。"
+                "CMA-ES のステップ幅は標準の CSA の規則で、両方とも同じです。"
+                "真ん中の図は、C の形と谷の形のずれです。1 なら C の形が谷にちょうど合っています。"
+                "全体から学ぶと、約 4,000 回の評価でずれが 4 ほどまで下がりました。自分の点だけでは同じころ 100 以上で、追いつくのは約 8,000 回です。"
+                "右の図の誤差も、全体から学ぶ方がずっと速く下がりました。7,500 回の評価で、10 のマイナス 10 乗と 10 のマイナス 3 乗です。"
+                "回転した楕円体だけの結果で、局所解の多い関数では確かめていません。")
+    picture_centered(s, "shared_population.png", SW // 2, BODY_T - I(0.05), w=I(11.4))
+    source(s, ["mohamed"], "Setup: Our hybrid with 60 points, half to L-SHADE and half to CMA-ES, fixed | "
+                           "CMA-ES with the standard step-size rule, only the source of m and C differs | "
+                           "Rotated ellipsoid, 10 variables, median of 7 runs")
+
+
+def s_coop_eig():
+    s = content("Cooperation: eigen crossover",
+                "二つ目は、CMA-ES の考え方を DE の中に入れる例、固有ベクトル交叉です。"
+                "DE の普通の交叉は座標軸ごとに変異点 v と元の点 x_i を混ぜるので、試行点 u は座標軸に沿った長方形の角になります。"
+                "そのため、最良の CR が地形の回転で変わりました。"
+                "固有ベクトル交叉は、集団の良い半分の共分散の固有ベクトルを新しい座標軸にして、その座標で交叉します。"
+                "左の例のように、長方形が谷の向きに回り、u が谷に沿って置かれます。"
+                "CoBiDE はこれを世代ごとに確率 0.4 で使い、EA4eig では DE 系の 3 つの部品すべてが点ごとに確率 0.4 で使います。CMA-ES の部品は使いません。"
+                "右は実際に走らせた結果で、Best CR のスライドと同じ二つの地形と条件で、毎世代必ず固有ベクトル交叉を使う版と比べました。"
+                "斜めに細長い谷では、CR が 0.1 でも 0.9 でも誤差が 10 のマイナス 10 乗ほどまで下がり、CR の選び方がほぼ問題でなくなります。"
+                "一方、変数が独立な Rastrigin 関数では、CR が 0.1 のときの強みが消え、誤差が 10 のマイナス 10 乗から 21 に悪化しました。"
+                "座標軸に沿った探し方が効く関数では、その利点を捨てることになります。"
+                "そのため実際の手法は、確率で普通の交叉と使い分けています。")
+    picture_centered(s, "eig_crossover.png", SW // 2, BODY_T - I(0.05), w=I(11.0))
+    source(s, ["guo2015eig", "wang2014cobide"],
+           "Setup: Basic DE with 50 points, F = 0.5, 10 variables, median of 7 runs | "
+           "Eigen crossover in every generation, eigenvectors of the best half of the population | "
+           "Rastrigin for many local minima, rotated ellipsoid for the elongated valley")
+
+
+def s_coop_handover():
+    s = content("Cooperation: handover between methods",
+                "三つ目は、手法から手法へ何を引き継ぐかです。三つの手法で、引き継ぐものが違います。"
+                "PAP は手法ごとに別の集団を持ち、一定の世代ごとに、他の集団の良い点を受け取って、自分の悪い点と入れ替えます。"
+                "HSES は、変数ごとに探す段階の集団を CMA-ES の段階の最初の集団にし、CMA-ES の段階の集団から再び変数ごとに探します。"
+                "RL-DAS は三つの DE で一つの集団を進め、2,500 回の評価ごとに使う DE を切り替えます。"
+                "切り替えるときに、各 DE の記憶や成功の履歴などの内部の状態を保存しておき、次にその DE に戻るときに戻します。"
+                "引き継ぐものは、点だけのもの、集団全体、内部の状態まで含むもの、と段階があります。"
+                "図は考え方を示す模式図です。")
+    pic = picture_centered(s, "handover.png", SW // 2, BODY_T + I(0.5), w=CW)
+    from figs import HANDOVER_GEOM as HG
+    sc = pic.width / I(HG["FW"])
+    names = [("PAP", "2010", "peng2010"), ("HSES", "2018", "zhang2018"), ("RL-DAS", "2024", "guo2024")]
+    x00 = (HG["FW"] - 3 * HG["P"] - 2 * HG["G"]) / 2
+    for k, (nm, yr, key) in enumerate(names):
+        cx = pic.left + int(I(x00 + k * (HG["P"] + HG["G"]) + HG["P"] / 2) * sc)
+        text(s, cx - I(1.6), pic.top - I(0.56), I(3.2), I(0.4),
+             [[B(nm, size=T_BODY), R("  " + yr, MUTED, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]],
+             align=PP_ALIGN.CENTER)
+    source(s, [k for _, _, k in names], "Note: Illustrative diagrams", headline=False)
+
+
+def s_ea4_both():
+    s = content("EA4eig",
+                "もう一つ、EA4eig を詳しく見ます。2022 年に発表された、4 つの手法を組み合わせた手法です。"
+                "CoBiDE、IDEbd、CMA-ES、jSO の 4 つの部品が、一つの集団を進めます。"
+                "名前の eig は、協調のところで見た固有ベクトル交叉のことで、DE 系の 3 つの部品が使います。"
+                "配分は、毎世代、成功回数 s_h に比例した確率でルーレットを回し、当たった一つの部品だけがその世代を進めます。"
+                "DE 系の 3 つでは、試行点が親に勝つたびに成功を 1 と数えます。CMA-ES では、生成した点が集団の最悪の点に勝つたびに 1 と数えます。"
+                "成功回数は最初は 2 で、当たった部品の成功が足されていきます。"
+                "4 つの部品の確率のうち一番低いものが 20 分の 1 を下回ったら、全員の成功回数を初期値の 2 に戻します。"
+                "右下はその例で、CMA-ES の確率が低くなりすぎたので、全員が同じ確率に戻ります。"
+                "一度うまくいかなかった部品にも、また試す機会が回ってきます。"
+                "図の回数は説明のための例です。この規則を仮定した成功率で回した様子は付録にあります。")
+    ea4_page(s, "both")
+    full_name(s, "Cooperative model of four evolutionary algorithms with eigen crossover")
+
+
+def s_hard_solved():
+    s = content("Hard functions solved by combining",
+                "前のスライドと同じ実行から、関数ごとに、20 回のうち誤差 10 のマイナス 8 乗に届いた回数を数えました。"
+                "左の 3 列は、二つの組み合わせのどちらかが、自分の部品のどれよりも多く届いた関数です。枠は、組み合わせがすべての部品を上回ったところです。"
+                "17 番の Schaffer F7 では、LSHADE-SPACMA が 20 回中 15 回届き、L-SHADE も CMA-ES も一度も届きませんでした。"
+                "20 番の Schwefel でも、LSHADE-SPACMA だけが 3 回届きました。表にはありませんが、18 番も 5 回で、部品は 0 回です。"
+                "どれも局所解が多い、BBOB の中で難しい群の関数です。"
+                "21 番の Gallagher の関数では、EA4eig が 12 回で、部品で一番多い CoBiDE の 8 回を上回りました。"
+                "右の 2 列は、組み合わせで届かなくなった関数です。"
+                "12 番の Bent cigar では CMA-ES が 20 回すべて届きますが、LSHADE-SPACMA も EA4eig も届きません。"
+                "4 番の Büche-Rastrigin では L-SHADE が 5 回届きますが、LSHADE-SPACMA は 0 回です。"
+                "組み合わせると難しい関数が解けることがありますが、部品が得意な関数を落とすこともあります。"
+                "CMA-ES は再スタートのない素の版で、正準環境ではない手元の計算機での結果です。")
+    picture_centered(s, "hard_functions.png", SW // 2, BODY_T - I(0.05), w=CW)
+    source(s, "Setup: Our implementations, BBOB, 10 variables, 25,000 evaluations, 20 runs | "
+              "Count of runs with a final error of 10^-8 or less | "
+              "Frame where the combination beats every component")
 
 
 def s_biedrzycki():
@@ -1023,37 +1192,35 @@ def s_agenda():
 def s_summary():
     sec("Summary")
     s = content("Summary",
-                "背景で立てた問いに、今日見たことで答えます。"
-                "3 つのブロックの上が背景で立てた問い、図と下の文がこの調査で分かったことです。"
-                "一つ目は、地形ごとに合う探し方が違うという問題です。"
-                "CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合いました。"
-                "BBOB でも CMA-ES が 18 関数、L-SHADE が 5 関数で速く、どちらか一つでは足りません。"
-                "二つ目は、うまくいく探し方に評価を多く配るという方針です。"
-                "これは、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
-                "中央の図は LSHADE-SPACMA の再実装の細長い谷での配分で、序盤に CMA-ES の取り分が増えます。"
-                "ただし、そのあとは小さな谷がたくさんある地形と同じく、L-SHADE が上限に張りつきます。配分が地形にいつも合わせて動くとまでは言えません。"
-                "三つ目は組み合わせの効果です。部品を足せば良くなるとは限りません。"
-                "私たちの測定では、LSHADE-SPACMA は 24 関数中 13 関数を解き、どちらの部品よりも多くなりました。"
-                "EA4eig は大きく失敗する関数がない一方、解いた関数の数は CMA-ES や jSO より少なくなりました。"
-                "EA4eig では、CEC 2022 の問題で、2 つの部品の組み合わせが 4 つすべてより強くなりました。"
-                "競技会でも、手法をまるごと組み合わせた手法は 2022 年より後は勝っていません。一方で DE の演算子への配分は 2025 年にも上位にあります。")
-    cols = [("Problem", "No single best search", "sum_col1.png",
-             [B("CMA-ES", BLUE), R(" for elongated valleys, "), B("DE", VERM), R(" for many local minima")]),
-            ("Approach", "Evaluations to the better search", "sum_col2.png",
-             [R("More CMA-ES early on the elongated valley")]),
-            ("Effects of combining", "Comparison with one removed", "sum_col3.png",
-             [R("More components, not always better")])]
+                "今日の要点を三つにまとめます。"
+                "一つ目は設計の選択肢です。"
+                "進化計算には、親の選択、新しい点の生成、生存者の選択、パラメータ制御、集団の大きさ、再スタートといった選択肢があります。"
+                "研究は、部品を新しく作る、改良する、組み合わせる、のどれかで、組み合わせはその一つの方向です。"
+                "二つ目は組み合わせ方です。"
+                "評価をどの手法に配るかという配分と、手法の間で何を渡すかという協調の二つの問いがありました。"
+                "配分は実行前に決める手法と実行中に学ぶ手法があり、LSHADE-SPACMA は細長い谷で序盤に CMA-ES へ多く配りました。"
+                "協調では、集団全体から共分散を学ぶと、私たちの測定で谷の形をずっと早く学べました。固有ベクトル交叉は回転した谷で DE を大きく良くしました。"
+                "三つ目は効果です。"
+                "私たちの BBOB の測定で、LSHADE-SPACMA は 17 番の Schaffer F7 を 20 回中 15 回解き、部品はどちらも一度も解けませんでした。"
+                "一方、CMA-ES が解く 12 番は解けなくなりました。"
+                "CEC 2022 の問題では、EA4eig の 2 つの部品の組み合わせが 4 つすべてより強くなりました。部品を足せば良くなるとは限りません。")
+    cols = [("Design choices", "Where an algorithm can change", "sum_col1.png",
+             [R("Combination, one direction next to new and improved components")]),
+            ("Combining", "Allocation and cooperation", "sum_col2.png",
+             [R("Evaluations to the better method, information shared between methods")]),
+            ("Effects", "BBOB and CEC 2022", "sum_col3.png",
+             [R("Hard functions solved, but more components not always better")])]
     gap = I(0.3); w = (CW - 2 * gap) // 3; top = BODY_T - I(0.05); h = I(4.75); pad = I(0.25)
     for k, (hd, ask, pic_, found) in enumerate(cols):
         x = MX + k * (w + gap)
         box(s, x, top, w, h, fill=TINT)
         text(s, x + pad, top + pad, w - 2 * pad, I(0.42), [[B(hd)]], size=T_BODY, align=PP_ALIGN.CENTER)
         tq = text(s, x + I(0.1), top + pad + I(0.48), w - I(0.2), I(0.36), ask, size=T_SEC, color=MUTED,
-                  align=PP_ALIGN.CENTER)                  # the question set in the background, one line
+                  align=PP_ALIGN.CENTER)
         tq.text_frame.word_wrap = False
         pic = picture_fit(s, pic_, x + pad, top + I(1.45), w - 2 * pad, I(1.95))
         text(s, x + pad, top + I(3.62), w - 2 * pad, I(1.0), [found], size=T_SEC + 2, align=PP_ALIGN.CENTER,
-             spacing=0.95)                                # the finding
+             spacing=0.95)
 
 def s_open():
     s = content("Open problems",
@@ -1077,8 +1244,23 @@ def s_open():
              icon_w=I(2.0))
     source(s, sorted(["biedrzycki", "fialho", "biedrzycki2024"], key=cite), headline=False)
 
+def s_appendix():
+    """Divider before the slides that left the main flow; they keep their chapter in the header."""
+    global APPENDIX
+    APPENDIX = True
+    s = slide()
+    text(s, MX, I(2.6), CW, I(0.9), "Appendix", size=T_TITLE, bold=True)
+    text(s, MX, I(3.5), CW, I(0.5), "Step-by-step pages of the methods and further runs", size=T_SEC, color=MUTED)
+    text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL, color=FOOT, align=PP_ALIGN.RIGHT)
+    for sh in s.shapes:
+        sh.name = "chrome"
+    s.notes_slide.notes_text_frame.text = ("ここからは付録です。本編で省いた手法の各手順の説明と、追加の実行結果を、元の章の順に置いています。"
+                                           "質問に応じて使います。")
+
+
 def s_refs():
     """All references on one slide, in two columns (first half left), one per line."""
+    REF_SHOWN.extend(ORDER)
     items = [f"[{k + 1}] {REFS[key]}" for k, key in enumerate(ORDER)]
     half = (len(items) + 1) // 2
     s = content("References", "参考文献です。スライドの番号に対応しています。")
@@ -1153,18 +1335,17 @@ def s_purpose():
                 "ここまでの話をまとめて、この分野の目的を述べます。"
                 "進化計算の研究の目的は、幅広い関数で最適解を見つけられる探し方を作ることです。"
                 "すべての関数で一番良い探し方は存在しないので、どんな関数でもとは言いません。"
-                "そのために、毎世代の新しい点の作り方と、集団に残す点の選び方の規則を工夫します。"
                 "左の図のように、散らばった集団が世代を重ねて最適解に集まる探し方が理想です。"
-                "これまでにたくさんの規則が提案されてきました。"
-                "ところが、どの規則にも効く関数と効かない関数があります。"
+                "ところが、どの探し方にも効く関数と効かない関数があります。"
                 "局所解がたくさんある地形では、点を広く散らす探し方が必要です。"
                 "斜め方向に細長い地形では、その向きに沿って進む探し方が必要です。"
                 "しかも新しい問題がどちらの地形かは、事前に分かりません。"
-                "そこで、いくつかの探し方を用意して一つの実行の中で組み合わせます。"
-                "うまくいっている探し方に、多くの評価を配ります。"
-                "右の棒は、細長い谷で、二つの探し方への評価の配分が実行の途中で変わる様子の例です。最初は半々でも、うまくいく斜めの探し方に次第に多く配ります。"
-                "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
-                "このあと、部品になる二つの探し方 CMA-ES と DE を説明し、それらの組み合わせ方を見ます。")
+                "研究の方向は大きく三つあります。"
+                "一つ目は新しい部品を作ることで、例えば CMA-ES や DE です。"
+                "二つ目は部品を改良することで、SHADE、L-SHADE から 2024 年の L-SRTDE まで、DE の改良が続いています。"
+                "三つ目が今日の話題の、いくつかの手法を一つの実行の中で組み合わせることです。"
+                "どの手法にどれだけ評価を配るかという問いは、Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
+                "このあと、手法を比べる標準のテスト関数 BBOB を見てから、部品になる CMA-ES と DE を説明します。")
     top = BODY_T - I(0.05)
     pic = picture(s, "p7_body.png", MX, top + I(0.95), w=CW)
     sc = pic.width / I(12.0)                       # figure inches -> slide
@@ -1176,7 +1357,7 @@ def s_purpose():
         tree = s.shapes._spTree; tree.remove(b_._element); tree.insert(2, b_._element)   # behind the figure
     heads = [("Goal", None, "Optimum on many functions"),
              ("Problem", None, "A different search for each landscape"),
-             ("Approach", "rice", "Evaluations to the better search")]
+             ("Approach", "rice", "Three directions of research")]
     for (x0, x1), (hd, key, sub) in zip(GROUPS, heads):   # each header centred over its group of figures
         cx = pic.left + int(I((x0 + x1) / 2) * sc)
         hw = I(text_width(hd, T_BODY, True))              # the word is centred; a citation hangs after it
@@ -1184,18 +1365,85 @@ def s_purpose():
         text(s, cx - hw // 2, top, hw + I(0.6), I(0.45), [runs]).text_frame.word_wrap = False
         half = min(I(2.5), cx - MX, SW - MX - cx)           # the text box stays inside the margins
         text(s, cx - half, top + I(0.45), 2 * half, I(0.4), sub, size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
+    # the approach: three directions, the combination (today's topic) lit on a white box
+    bx0 = pic.left + int(I(BLOCKS[2][0] + 0.15) * sc); bw = int(I(BLOCKS[2][1] - BLOCKS[2][0] - 0.3) * sc)
+    rows = [("New components", "CMA-ES, DE"), ("Improved components", "SHADE to L-SRTDE 2024"),
+            ("Combination of methods", "Today’s topic")]
+    rh, rg = I(0.78), I(0.16)
+    y = pic.top + (pic.height - 3 * rh - 2 * rg) // 2
+    for k, (nm, ex) in enumerate(rows):
+        lit = k == 2
+        if lit:
+            box(s, bx0, y, bw, rh, fill=WHITE)
+        text(s, bx0, y, bw, rh, [[B(nm, INK if lit else MUTED)], {"runs": [R(ex, MUTED, size=16)], "gap": 4}],
+             size=T_SEC, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        y += rh + rg
     source(s, ["rice"], headline=False)
+
+
+def s_bbob():
+    s = content("BBOB benchmark",
+                "手法を比べるときの標準のテスト関数群が BBOB です。Black-Box Optimization Benchmarking の略です。"
+                "24 個の関数が、性質によって五つの群に分かれています。図は各関数を 2 変数で描いたもので、濃いほど値が低く、星が最適解です。"
+                "一つ目の群は変数分離可能な関数で、変数を一つずつ最適にすれば解けます。"
+                "二つ目と三つ目は、谷の細長さ、つまり条件数が中くらいの関数と大きい関数です。三つ目は局所解のない単峰の関数です。"
+                "四つ目と五つ目は局所解の多い多峰の関数です。"
+                "四つ目は全体として一つの大きな谷の形があり、五つ目はその形が弱く、どこに最適解があるかの手がかりが少ない関数です。"
+                "例えば 17 番は Schaffer の F7、20 番は Schwefel、21 番は 101 個の山を重ねた Gallagher の関数です。"
+                "研究の目的で言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しく、組み合わせの章で、組み合わせた手法がこの中のどれを解いたかを見ます。")
+    picture_centered(s, "bbob_groups.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
+    source(s, ["hansen2009bbob"], "Note: Each function drawn in 2 variables, darker for lower values | "
+                                  "Star at the optimum, functions from the ioh package used in our runs")
+
 
 def s_ea():
     s = content("Evolutionary algorithms",
                 "近くを試すだけでは閉じ込められるので、点の集まりで探す進化計算を使います。"
                 "上の段は集団が世代ごとに変わる様子で、散らばった点が星の印の最適解のまわりに集まっていきます。"
                 "矢印 1 本が 1 世代で、g は世代の番号です。"
-                "下の枠は最初の矢印の中身です。集団は 10 点です。"
-                "1 で良い 5 点を選び、2 でそれぞれのまわりに 2 点ずつ新しい点を試します。"
-                "3 で元の 10 点と新しい 10 点を合わせた 20 点の中から、良い 10 点を残します。"
-                "新しい点の作り方は手法ごとに違います。次のスライドで、なぜ一つの作り方では足りないかを見ます。")
+                "下の枠は最初の矢印の中身で、1 世代は三つの段階でできています。"
+                "1 は親の選択です。新しい点の元にする点を選びます。この例では 10 点のうち良い 5 点です。"
+                "2 は新しい点の生成です。この例では、選んだ点のまわりに 2 点ずつ試します。"
+                "3 は生存者の選択です。この例では、元の 10 点と新しい 10 点を合わせた 20 点から良い 10 点を残します。"
+                "どの段階のやり方も手法ごとに違います。次のスライドで、どこにどんな選択肢があるかを見ます。")
     picture_centered(s, "ea_cycle.png", SW // 2, BODY_T, h=I(4.95))      # leaves air under the headline and above the page number
+
+
+def s_design():
+    s = content("Design choices of evolutionary algorithms",
+                "進化計算を作るときに決めることを、前のスライドの 1 世代の図の上に並べました。"
+                "左が毎世代の三つの段階です。"
+                "親の選択の例は SPS です。長い間良くならない点があると、変異と交叉の親を、成功した点をためた記録から取ります。"
+                "新しい点の生成は、このあと説明する CMA-ES と DE がそれぞれの代表です。"
+                "生存者の選択は、DE では新しい点と元の点の 1 対 1 の比較、CMA-ES では λ 個の新しい点のうち良い μ 個を使います。"
+                "右は実行全体にわたる選択肢です。"
+                "パラメータ制御は、設定を実行の中で学ぶことです。例は SHADE で、右の線は実際に走らせたときの CR の推移です。"
+                "集団の大きさは、例えば L-SHADE のように、評価が進むにつれて点を減らします。"
+                "再スタートは、止まったら新しく始め直すことです。IPOP-CMA-ES は始め直すたびに点の数を 2 倍にします。右の線は回転した Rastrigin 関数での実際の実行で、点線が再スタートです。"
+                "研究は、こうした部品を新しく作るか、改良するか、組み合わせるかのどれかです。次のスライドでこれを整理します。")
+    pic = picture(s, "design_choices.png", MX, BODY_T - I(0.05), w=CW)
+    from figs import DC, _dc_layout
+    xs, py, ix, rows = _dc_layout()
+    sc = pic.width / I(DC["FW"])
+    Y = lambda y: pic.top + int(I(DC["FH"] - y) * sc)
+    X = lambda x: pic.left + int(I(x) * sc)
+    sup = lambda k: R(" " + mark([k]), MUTED, size=14, base=30000)
+    S_ = DC["S"]
+    ex_top = py - 0.1 - 0.68                       # under the two-line step names
+    left = [[[B("SPS", VERM), R(" 2015", MUTED), sup("guo2015sps")]],
+            [[B("CMA-ES", BLUE), R(" 2001", MUTED), sup("hansen2001")],
+             [B("DE", VERM), R(" 1997", MUTED), sup("storn")]]]
+    for k, lines in enumerate(left):
+        cx = X(xs[k] + S_ / 2)
+        text(s, cx - I(1.2), Y(ex_top), I(2.4), I(0.7), [{"runs": l_, "gap": 0} for l_ in lines], size=T_SEC,
+             align=PP_ALIGN.CENTER, spacing=1.0)
+    right = [("SHADE", VERM, " 2013", "tanabe2013"), ("L-SHADE", VERM, " 2014", "tanabe2014"),
+             ("IPOP-CMA-ES", BLUE, " 2005", "auger2005")]
+    for k, (nm, col, yr, key) in enumerate(right):
+        text(s, X(ix + DC["icon"][0] + 0.3), Y(rows[k] - 0.64), I(3.0), I(0.35), [[B(nm, col), R(yr, MUTED), sup(key)]],
+             size=T_SEC).text_frame.word_wrap = False
+    source(s, ["guo2015sps", "hansen2001", "storn", "tanabe2013", "tanabe2014", "auger2005"], headline=False)
+
 
 def _early(headline, note, items):
     """Three early methods as large cards: icon, name and year with its reference, one-line rule."""
@@ -1215,15 +1463,22 @@ def _early(headline, note, items):
 
 
 def s_map():
-    s = content("Fixed and learned methods",
+    s = content("Allocation: fixed and learned methods",
                 "組み合わせる手法を、各演算子に配る新しい点の割合をどう決めるかで分けます。"
                 "上の段 Fixed は実行の前に決めておく手法、下の段 Learned は実行中の結果から学ぶ手法です。"
                                 "横の位置は発表の年です。"
                 "どちらの考え方も 2009 年ごろからあります。"
                 "2022 年より後の手法は Learned の段にあります。2024 年の mLSHADE-RL と RL-DAS、2025 年の RDEx です。"
                 "RL-DAS は、どの手法に切り替えるかの規則を、多くの問題で前もって学習しておく点が他と違います。"
-                "次の 3 枚で、上の段、下の段の成功の測り方、確率への変え方の順に見ます。")
+                "上の段の 3 つには、何を固定しているかを灰色で添えました。"
+                "PAP は Population-based Algorithm Portfolio の略で、手法ごとに別の集団と評価回数の予算を持たせます。"
+                "CoDE は Composite DE の略で、1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。毎回 3 倍の評価回数を使います。"
+                "HSES は Hybrid Sampling Evolution Strategy の略で、変数ごとに探す段階、CMA-ES の段階、もう一度変数ごとに探す段階を、決まった順に行います。"
+                "どれも実行中の結果を見て配分を変えることはありません。割合の推移の図は付録にあります。"
+                "次の 3 枚で、下の段の手法の成功の測り方、確率への変え方、手法ごとの一覧を見ます。")
     desc = {"Fixed": "Allocation set\nbefore the run", "Learned": "Allocation learned\nduring the run"}
+    fixed_what = {"PAP": "Separate populations and budgets", "CoDE": "Every operator on each point",
+                  "HSES": "Stages in a fixed order"}          # what each fixed method fixes (the Fixed slide's content)
     groups = [("Fixed", INK, TINT, [
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
                   ("Every operator on each point", [("CoDE", 2011, "wang2011", False, "r")]),
@@ -1257,9 +1512,10 @@ def s_map():
             for nm, yr, key, win, side in items:
                 cx, d = X(yr), I(0.18)
                 shape(s, MSO_SHAPE.OVAL, cx - d // 2, ry + (rh - d) // 2, d, d, fill=gcol, line=gcol, lw=2.0)
-                runs = [[B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]]
+                runs = [[B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)] +
+                        ([R("   " + fixed_what[nm], MUTED, size=16)] if gname == "Fixed" else [])]
                 if side == "r":
-                    text(s, cx + I(0.14), ry, I(2.7), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+                    text(s, cx + I(0.14), ry, I(4.6), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
                 else:
                     text(s, cx - I(2.84), ry, I(2.7), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE,
                          align=PP_ALIGN.RIGHT)
@@ -1299,7 +1555,7 @@ def s_fixed():
 
 
 def s_reward():
-    s = content("Learned methods: reward of each operator",
+    s = content("Allocation: reward of each operator",
                 "実行中に学ぶ手法には、大きく二つの焦点があります。一つ目は各演算子の報酬をどう測るか、二つ目は報酬を選択確率にどう変えるかです。"
                 "このスライドは一つ目の報酬です。上が 1 世代に作った新しい点、下の 3 つのブロックが 3 つの測り方です。"
                 "上の列は 1 世代に作った新しい点の例で、帯ごとに作った演算子です。塗りつぶした丸が改善した点、丸の大きさが改善量です。"
@@ -1314,7 +1570,7 @@ def s_reward():
 
 
 def s_rule():
-    s = content("Learned methods: rewards to operator choice",
+    s = content("Allocation: rewards to operator choice",
                 "二つ目の焦点、報酬から演算子の選び方を決める規則です。"
                 "上が前のスライドの成功率を報酬にしたもの、下の 3 つのブロックが同じ報酬を 3 つの規則に通した結果です。名前が太字の演算子が、その規則で一番多く使われる演算子です。"
                 "最初の二つは選択確率を決め、UCB は演算子を一つ選びます。"
@@ -1385,8 +1641,7 @@ def s_ea4_reset():
                 "そのとき、全員の成功回数を初期値の 2 に戻します。"
                 "一度うまくいかなかった部品にも、また試す機会が回ってきます。"
                 "左は、この規則を仮定した成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
-                "成功率の高い部品の確率が育ち、低い部品が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。"
-                "次に、2 つの組み合わせが部品よりどれだけ良くなるかを実測で見ます。")
+                "成功率の高い部品の確率が育ち、低い部品が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。")
     ea4_page(s, "reset")
 
 
@@ -1424,7 +1679,9 @@ def s_de_flow():
                 "これを全員について行い、次の世代に進みます。"
                 "左の輪が 1 つの点についての 3 つの手順で、上の変異から時計回りに進みます。"
                 "右の図が集団で、黒い点が今の点 x_i です。白抜きの丸が x_i の変異点 v、四角が試行点 u で、輪の中でも同じ印を使います。"
-                "次の 3 枚では輪を回し、説明する手順を右に出して拡大します。")
+                "交叉では、座標ごとに確率 CR で v から、残りを x_i から取って u を作ります。"
+                "選択では、u が x_i より良いか同じなら置き換えます。"
+                "次のスライドでは、DE の特徴の変異を拡大します。交叉と選択の詳しい説明は付録に置きました。")
     s_de_strip(s, "intro")
 
 def s_de_strip(s, stage):
@@ -1481,6 +1738,7 @@ def s_de_eq():
 def s_shade_draw():
     s = content("SHADE",
                 "SHADE は、F と CR を問題ごとに手で決めなくてよいようにした DE です。"
+                "背景で見た設計の選択肢では、パラメータ制御を改良した部品にあたります。"
                 "輪は DE と同じで、枠で囲んだ 3 つの手順が DE から変わったところです。"
                 "1 では、うまくいった値を H 個ためた記憶から、席 r をランダムに選びます。"
                 "その席の値のまわりから、点ごとに F と CR を引きます。"
@@ -1495,6 +1753,21 @@ def s_shade_draw():
 def cma_page(s, stage):
     method_strip(s, "CMA-ES", "Hansen & Ostermeier, 2001", f"cma_wheel_{stage}.png", ["hansen2001", "hansen2016"],
                  BLUE)
+
+def s_cma_cs():
+    s = content("CMA-ES",
+                "CMA-ES の要は、分布の形と大きさを学ぶ二つの規則です。輪の 3 と 4 を拡大しました。"
+                "3 の共分散では、平均から良い点へのステップ y を σ で割ったものの向きに、分布を伸ばします。"
+                "c_μ は学習率で、古い C と新しい情報をどれだけ混ぜるかを決めます。"
+                "4 のステップ幅では、平均が動いた道のりを進化経路 p_σ として累積し、ランダムに動いたときの長さ ℓ と比べます。"
+                "何世代も同じ向きに進んでいれば道のりが長くなり、σ を大きくします。行ったり来たりしていれば σ を小さくします。"
+                "式では省きましたが、実際の CMA-ES は p_c という平均の道のりの向きにも C を伸ばし、σ の指数には小さな係数が掛かります。"
+                "右下は同じ谷での実際の実行を、同じ縮尺で 4 つの世代に並べたものです。"
+                "世代 0 の円が、2 世代で大きくなりながら谷の向きに伸び、4 世代でさらに細長くなり、6 世代では小さくなります。"
+                "σ が大きさを、C が形を決めていることが分かります。"
+                "各手順の一枚ずつの説明は付録にあります。")
+    cma_page(s, "cs")
+
 
 def s_cma_sample():
     s = content("CMA-ES",
@@ -1569,7 +1842,7 @@ def s_shade():
 
 def s_de_tuning():
     s = content("Best CR of DE on two landscapes",
-                "DE には F と CR の 2 つの設定があります。"
+                "DE には F と CR の 2 つの設定があります。F は差に掛ける倍率、CR は交叉で変異点から取る座標の割合です。"
                 "背景で見た 2 種類の地形を 10 変数にして、9 通りの組み合わせを試しました。"
                 "棒は、各 CR で F を 3 通り試した中で一番良かった誤差で、低いほど良い結果です。縦軸は対数です。"
                 "小さな谷がたくさんある地形では CR が 0.1 のときが良く、斜めに細長い谷では CR が 0.9 のときが良くなりました。"
@@ -1604,11 +1877,13 @@ def s_cma_flow():
                 "分布は平均 m、ステップ幅 σ、共分散 C の三つで決まります。"
                 "毎世代、この分布から λ 個の点を生成し、評価します。λ は 1 世代に作る点の数です。"
                 "そのうち良い μ 個を選び、それに合わせて m、σ、C を更新して分布に戻します。"
-                "左の輪が 1 世代の 4 つの手順で、左上の 1 から時計回りに進みます。良い μ 個を選ぶことは、2 の平均の更新に含めています。"
+                "左の輪が 1 世代の 4 つの手順で、左上の 1 から時計回りに進みます。"
+                "1 で点を生成し、2 で良い μ 個の重み付き平均に平均を動かします。"
                 "右の図が分布で、十字が平均 m です。"
                 "点線の円と横向きの矢印がステップ幅 σ で、分布全体の大きさを決めます。"
                 "その円を共分散 C が谷の向きに伸ばしたものが、実線の楕円です。"
-                                "次の 4 枚では輪を回し、説明する手順を右に出して拡大します。")
+                "次のスライドでは、CMA-ES の要になる 3 の共分散と 4 のステップ幅を拡大します。"
+                "1 と 2 を含む各手順の詳しい説明は付録に置きました。")
     cma_page(s, "intro")
     full_name(s, "Covariance Matrix Adaptation Evolution Strategy")
 
@@ -1635,13 +1910,13 @@ def s_spacma_flow():
     s = content("LSHADE-SPACMA",
                 "L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
                 "SPA は、F と CR の片方だけを先に適応させる半パラメータ適応のことです。"
-                "形は組み合わせの章の最初に見た共通のループと同じです。"
+                "形は配分のところで見た共通のループと同じです。"
                 "演算子が L-SHADE と CMA-ES の二つで、選択確率は L-SHADE に回す割合 FCP です。"
                 "左は 1 世代の集団で、色がそれぞれの点の担当です。"
                 "L-SHADE に回った点は、上位の点に向かう変異と交叉で試行点を作ります。"
                 "CMA-ES に回った点は、正規分布から新しい点を引きます。"
-                "CMA-ES の平均 m と共分散 C は、L-SHADE が作った点も含めた集団全体の上位から学びます。"
-                "集団は L-SHADE と同じく予算に比例して小さくします。")
+                "CMA-ES が集団全体の上位から平均と共分散を学ぶことは、協調のところで見ました。"
+                "カードの N のとおり、集団は L-SHADE と同じく予算に比例して小さくします。")
     spacma_page(s, "intro")
     full_name(s, "L-SHADE with Semi-Parameter Adaptation, combined with CMA-ES")
 
@@ -1674,13 +1949,20 @@ def s_spacma_run():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_problem(); s_examples(); s_hard(); s_ea(); s_purpose()
-s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
-s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
-s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
-s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4eig(); s_ea4_reset(); s_combo_results()
+s_problem(); s_examples(); s_hard(); s_ea(); s_design(); s_purpose(); s_bbob()
+s_cma_flow(); s_cma_cs(); s_cma_gif()
+s_de_flow(); s_de_mut(); s_de_tuning(); s_shade_draw(); s_lpsr_gif()
+s_dependence(); s_ways()
+s_loop(); s_map(); s_reward(); s_rule(); s_rules()
+s_coop_shared(); s_coop_eig(); s_coop_handover()
+s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_combo_results(); s_hard_solved()
 s_biedrzycki(); s_winners()
 s_summary(); s_refs()
+# Appendix: the slides that left the main flow, in their original order, each under its chapter in the header
+s_appendix()
+SECTION = "CMA-ES"; s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma()
+SECTION = "DE"; s_de_cx(); s_de_sel(); s_de_run(); s_shade(); s_lshade_effect()
+SECTION = "Combination"; s_fixed(); s_ea4_reset()
 
 # Figure notes (conditions of a run, or that values are an illustration): centred under the slide's main picture,
 # just below the lowest element of the body, so they read as part of the figure and not as a reference.
@@ -1740,3 +2022,6 @@ out = (HERE / "render" / "20261204_static.pptx") if STATIC else (HERE.parent / "
 out.parent.mkdir(exist_ok=True)
 prs.save(str(out))
 print("saved", out, "with", len(prs.slides), "slides")
+missing = [k for k in ORDER if k not in REF_SHOWN]
+if missing:
+    print("CITED BUT NOT ON THE REFERENCES SLIDE:", missing)
