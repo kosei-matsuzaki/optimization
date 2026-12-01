@@ -54,8 +54,9 @@ def rotated_rastrigin(D, seed=1):
     return lambda X: rastrigin(X @ Q.T)
 
 
-def shade(f, D, budget, seed, N0=100, lpsr=False, H=6, p=0.11, arc=2.6, Nmin=4):
-    """Returns the history: (evaluations, best value, mean of M_F, mean of M_CR, population size)."""
+def shade(f, D, budget, seed, N0=100, lpsr=False, H=6, p=0.11, arc=2.6, Nmin=4, weighted=True):
+    """Returns the history: (evaluations, best value, mean of M_F, mean of M_CR, population size).
+    weighted=False averages the successful F and CR with equal weights instead of by improvement."""
     rng = np.random.default_rng(seed)
     P = rng.uniform(LO, HI, (N0, D)); fit = f(P); nfe = N0
     MF, MCR = np.full(H, 0.5), np.full(H, 0.5); k = 0
@@ -77,7 +78,7 @@ def shade(f, D, budget, seed, N0=100, lpsr=False, H=6, p=0.11, arc=2.6, Nmin=4):
         U = np.where(mask, V, P); fu = f(U); nfe += N
         imp = fu < fit
         if imp.any():
-            w = (fit[imp] - fu[imp]); w = w / w.sum()
+            w = (fit[imp] - fu[imp]) if weighted else np.ones(imp.sum()); w = w / w.sum()
             MF[k] = np.sum(w * F[imp] ** 2) / np.sum(w * F[imp])
             MCR[k] = np.sum(w * CR[imp]); k = (k + 1) % H
             A = np.vstack([A, P[imp]])

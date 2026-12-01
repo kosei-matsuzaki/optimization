@@ -528,3 +528,14 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 29 枚目（`reward_rule`）: 左から New points（演算子ごとの帯を縦に 3 つ）→ Reward（Success rate・Survivors・Improvement を縦に）→ Operator choice（Probability matching・Adaptive pursuit・UCB bandit を縦に、棒の右に式）。新しい点から 3 つの報酬へは括弧の矢印、Success rate から 3 つの規則へは「Success rates q_k」の括弧の矢印。列の題は 1 行（New points）にして図の下の注を脚注から離した。
 - 26 枚目: 協調の側を、手法ごとの小さな図（`coop_icons`: 共有の集団、固有ベクトル交叉、点のやり取り、段階の引き継ぎ、保存した状態）と名前、2 語までの句に（LSHADE-SPACMA Shared population、EA4eig Eigen crossover、PAP Exchange、HSES Handover、RL-DAS Saved states）。図の下の注の左端を `_fig_note_x` で指定できるようにした。
 - 31 枚目（`spacma_page("intro")`）: CMA-ES の分布を点線から、白い縁取りのある実線の楕円（2 標準偏差）を点の上に描く形に。CMA-ES の標本 6 点は 1.6 標準偏差の内側から引き直し、輪郭の上に点が乗らないように。凡例も実線に。80 dpi と 110 dpi で楕円に見えることを確かめた。
+
+### 2026-12-01 追記: 配布資料の点検と修正（ユーザーの指示「全て修正」）
+
+- 図: Fig. 2・3・6 を配布資料の 1 段幅に合わせて描いた版に差し替えた（`handout_figs.py`、図中の文字は印刷で約 7 pt、行の説明は各行の上）。スライドの図は変えていない。
+- **Fig. 6（FCP の推移）は BBOB の測定と同じ `core/optimizers/lshade_spacma.py` で描き直した**（`figs/data/spacma_fcp_full.json`）。忠実な実装では、細長い谷で FCP が 1 万回の評価までに下限 0.2 へ下がり、解き終わる（約 1.25 万回）まで戻らない。Rastrigin では前半 0.35〜0.5、2 万回のあたりで 0.8 近く、終盤に 0.2。**スライド 34 枚目（簡略版 `spacma.py`、1/5 則）と原稿の「谷の形を学んだあとは L-SHADE に戻る」は、この結果と食い違う**（未修正）。
+- Table 2 は Table 6 と同じ 7 回（seed 0〜6）で測り直した（`figs/data/de_tuning_7runs.json`）。スライドの `de_tuning.json` は 5 回のまま。
+- SHADE の記憶の実験に条件と数値を足した。重みを等しくした比較のため `algos.shade` に `weighted`（既定 True で従来どおり）を足した。
+- Table 7 の Best と Worst の同着の規則をキャプションに（誤差 1e-8 未満は 1e-8、同着は全員に数える、全員同着の関数は除く。`hard_functions` と同じ run で再計算して一致を確認）。
+- Table 7・8 の「IDEbd」は実際には `EA4eig-Simpl`（Biedrzycki の最終的な簡略版）なので IDEbd‡ と注記した。CMA-ES は「再スタートなし」ではなく、最良点から小さいステップ幅で始め直す版なので本文を直した。
+- 4 部品と 2 部品の EA4eig の比較（9 対 2）は Mann–Whitney の U 検定（α=0.05）、有意差なし 13。2 部品の版は IDEbd の不具合を残している（`EA4eigJsoIdebdOptimizer` の既定）ことを本文に書いた。
+- 8 ページに収めるため、本文の行送りを 0.95 に、参考文献を `\scriptsize` にした。
