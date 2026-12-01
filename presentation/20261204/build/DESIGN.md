@@ -443,9 +443,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Summary: 2 列目 More CMA-ES early on the elongated valley、3 列目の題 Effects of combining・More components, not always better。
 - 2026-12-02: 略称の手法の正式名を、手法解説の最初のページの見出しの下に灰色で（CMA-ES、SHADE、L-SHADE、LSHADE-SPACMA、EA4eig。full_name）。部品の平易な説明を図の下の注に（28 枚目 DE 1・DE 2・ES、33 枚目 DE-like・CoBiDE など・DE 1〜3、41 枚目 CEC・IMODE・NL-SHADE-RSP・L-SRTDE、27 枚目 BBOB・IPOP-CMA-ES）。30 枚目の CoDE の帯を One difference / Two differences / No crossover に。20・21 枚目の DE/rand/1/bin を Basic DE に。
 
-### 2026-12-01 組み合わせの効果の分析（2 枚追加）
+### 2026-12-01 組み合わせの結果の数値比較（1 枚追加）、Biedrzycki のスライドを図だけに
 
-- 「組み合わせると部品よりどれだけ、どう良くなるか」の定量・定性の分析として、Effects of combining の章の冒頭に 2 枚を追加（`s_spacma_gain`、`s_ea4_gain`。章の Contents はこの前に移動）。
-- 図は `figs.combo_gain()`。データは `runs/20261013_145739_allmethods3_d10_quick`（自前の実装、BBOB-24、10 変数、25,000 評価、20 回、Windows ローカル＝正準環境ではない）から `figs/data/combo_gain.json` に集計した。誤差は 1e-8 で床打ち、Mann–Whitney p < 0.05 の関数だけ棒を描く。棒の高さは中央値の比（桁、±4 で打ち切り、超えたら三角）。上向きの灰色が組み合わせの勝ち、下向きは部品の色。行の右に勝ち・負けの数。最下行は関数ごとに一番良い部品との比較。
-- 主な数: LSHADE-SPACMA は L-SHADE に 10 勝 2 敗、CMA-ES に 11 勝 3 敗、良い方の部品に 7 勝 5 敗。EA4eig は CoBiDE 19-0、IDEbd 14-2、CMA-ES 9-10、jSO 5-9、一番良い部品に 1-13。CoBiDE は元論文どおりの単独版、IDEbd は `EA4eig-Simpl`（不具合修正済み）。
-- Contents の 5 章の説明を「Measured gains and competition results」に。Biedrzycki のノートの「前の章で見た」と、EA4eig の 2 枚目のノートの最後の文を書き換え。Summary のノートに新しい結果を 1 文ずつ追加（スライドの図と文は変えていない）。
+- Combination の章の最後（EA4eig の 2 枚の後、Effects of combining の Contents の前）に `s_combo_results` を追加。「versus」の 2 枚（関数ごとの誤差の比の棒）を作ったが、ユーザーの指示で 1 枚の数値比較に統合した。
+- 図は `figs.combo_results()`。データは `runs/20261013_145739_allmethods3_d10_quick`（自前の実装、BBOB-24、10 変数、25,000 評価、20 回、Windows ローカル＝正準環境ではない）から `figs/data/combo_results.json` に集計。上下 2 ブロック（LSHADE-SPACMA と部品 2 つ、EA4eig と部品 4 つ）、列は Solved（中央値の誤差 ≤ 1e-8 の関数数）・Best・Worst（ブロック内で平均誤差が最小・最大の関数数、全員同順位の関数は数えない）・Average rank（平均誤差の順位の平均）。組み合わせの行は淡い帯。
+- 数: LSHADE-SPACMA 13 / 11 / 1 / 1.62、L-SHADE 10 / 4 / 4 / 2.02、CMA-ES 11 / 5 / 13 / 2.35。EA4eig 7 / 9 / 0 / 2.29、CoBiDE 2 / 0 / 11 / 4.25、IDEbd（`EA4eig-Simpl`）3 / 4 / 4 / 3.15、CMA-ES 11 / 10 / 7 / 2.94、jSO 10 / 11 / 1 / 2.38。
+- Biedrzycki のスライドから右の「Other findings」の 3 枚のカード（不具合の修正の話）を削除し、棒グラフだけを中央に大きく置いた。図の下の注も版の不具合の行を削除。ノートも不具合の話を外し、私たちの BBOB での 2 部品と 4 部品の比較（4 部品が 9 関数、2 部品が 2 関数で良い）を 1 文で添えた。Summary のノートの IDEbd の不具合の文も外した。

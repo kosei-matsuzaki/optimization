@@ -455,7 +455,7 @@ def s_toc(current=0):
             ("CMA-ES", "Covariance learning of a normal distribution", BLUE),
             ("DE", "New points from differences in the population", VERM),
             ("Combination", "Allocation of new points among methods", INK),
-            ("Effects of combining", "Measured gains and competition results", INK),
+            ("Effects of combining", "Components removed and competition results", INK),
             ("Summary", "Main points", INK)]
     if current == 0:
         note = ("今日の内容です。背景のあと、部品になる CMA-ES と DE をそれぞれ説明します。"
@@ -724,73 +724,45 @@ def s_shares():
 
 
 # ── Do parts help? ─────────────────────────────────────────────────────────
-def s_spacma_gain():
-    sec("Effects of combining")
-    s = content("LSHADE-SPACMA versus its components",
-                "LSHADE-SPACMA が部品の L-SHADE と CMA-ES よりどれだけ良くなったかを、私たちの実装で測りました。"
-                "BBOB の 24 関数を 10 変数にして、評価回数 25,000 回で 20 回ずつ走らせました。"
-                "棒の高さは誤差の中央値の比です。上向きの灰色の棒は組み合わせの方が良い関数、下向きの色の棒は部品の方が良い関数です。"
-                "有意な差がない関数には棒を描いていません。点線が 1000 倍です。"
-                "L-SHADE と比べると、10 関数で良く、2 関数で悪くなりました。"
-                "良くなったのは主に細長い谷と小さな谷が多い関数で、17 番では約 4000 倍です。"
-                "一方、4 番では L-SHADE が解けるのに LSHADE-SPACMA は解けず、誤差が 10 の 7 乗倍以上大きくなりました。"
-                "CMA-ES と比べると、11 関数で良く、3 関数で悪くなりました。"
-                "CMA-ES が苦手な小さな谷の多い関数で大きく勝ち、細長い谷の 12 番では負けます。"
-                "一番下の行は、関数ごとに良かった方の部品と比べたものです。"
-                "両方の部品より良いのは 7 関数、どちらかの部品に負けるのは 5 関数でした。"
-                "L-SHADE が弱い関数を CMA-ES で補っていますが、部品が単独で強い関数ではその部品に届かないことがあります。"
-                "比べた CMA-ES は再スタートのない素の版です。"
-                "実装は私たちのもので、正準環境ではない手元の計算機で回した結果です。")
-    picture_centered(s, "combo_gain_lshade.png", SW // 2, BODY_T + I(0.05), w=I(12.0))
+def s_combo_results():
+    s = content("Results of the two combinations",
+                "ここまでの 2 つの組み合わせを、部品の手法と同じ条件で走らせて比べました。"
+                "私たちの実装で、BBOB の 24 関数を 10 変数にし、評価回数 25,000 回で 20 回ずつ走らせています。"
+                "上が LSHADE-SPACMA と 2 つの部品、下が EA4eig と 4 つの部品で、淡い帯の行が組み合わせです。"
+                "Solved は、20 回の半分以上で誤差が 10 のマイナス 8 乗を下回った関数の数です。"
+                "Best と Worst は、そのブロックの中で平均誤差が一番小さい関数と一番大きい関数の数です。"
+                "Average rank は、関数ごとの平均誤差の順位を 24 関数で平均したもので、低いほど良い結果です。"
+                "LSHADE-SPACMA は 13 関数を解き、L-SHADE の 10、CMA-ES の 11 より多くなりました。"
+                "一番悪かったのは 1 関数だけで、平均順位も 3 つの中で一番良い結果です。"
+                "増えたのは主に細長い谷と小さな谷が多い関数で、L-SHADE の弱いところを CMA-ES が補っています。"
+                "ただし、L-SHADE が解ける 4 番の関数は解けなくなりました。"
+                "EA4eig は、一番悪い関数が一つもなく、平均順位も 5 つの中で一番良い結果です。"
+                "一方、解いた関数は 7 で、CMA-ES の 11 や jSO の 10 より少なくなりました。"
+                "一番良い関数の数も、CMA-ES や jSO を下回ります。"
+                "EA4eig の効果は、どの関数でも大きく失敗しないことで、一番強い部品を上回ることではありませんでした。"
+                "評価の一部が弱い部品に回るので、強い部品だけを使うより詰め切れない関数があります。"
+                "CoBiDE は元の論文のとおりに作った単独の版で、EA4eig の中の CoBiDE とは細部が違います。"
+                "CMA-ES は再スタートのない素の版です。正準環境ではない手元の計算機で回した結果です。"
+                "次の章で、部品の組み合わせを変えて比べた研究を見ます。")
+    picture_centered(s, "combo_results.png", SW // 2, BODY_T + I(0.05), w=I(11.4))
     source(s, "Setup: Our implementations, BBOB, 10 variables, 25,000 evaluations, 20 runs | "
-              "Bar height: ratio of the median errors, bars only for significant differences")
-
-
-def s_ea4_gain():
-    s = content("EA4eig versus its components",
-                "同じ条件で、EA4eig を 4 つの部品と比べました。CoBiDE と IDEbd は単独で走らせた版です。"
-                "CoBiDE は元の論文のとおりに作った版で、EA4eig の中の CoBiDE とは細部が違います。"
-                "CoBiDE と比べると 19 関数で良く、負けた関数はありません。IDEbd と比べると 14 関数で良く、2 関数で悪くなりました。"
-                "CMA-ES とは 9 対 10 です。小さな谷の多い関数で勝ち、細長い谷で負けます。"
-                "jSO とは 5 対 9 で、jSO 単独の方が良い関数の方が多くなりました。8 番と 9 番では 1000 倍以上の差があります。"
-                "一番下の行の、関数ごとに一番良かった部品との比較では、上回ったのは 4 番の 1 関数だけで、13 関数で下回りました。"
-                "21 番のように一部の部品が大きく失敗する関数でも、EA4eig は失敗しません。うまくいく部品に評価が回るからです。"
-                "EA4eig の良さは、どの関数でも弱い部品ほどは悪くならない点にあります。一番強い部品を上回る点ではありません。"
-                "評価回数の一部が弱い部品に回るので、一番良い部品だけを使うより遅くなる関数があります。"
-                "参考までに、IDEbd と jSO の 2 つだけの版も同じ条件で回しました。BBOB では 4 部品の方が 9 関数で良く、2 部品の方が良いのは 2 関数でした。"
-                "次のスライドの研究は CEC 2022 の問題で逆の結果を出しているので、結論は問題集によって変わりえます。")
-    picture_centered(s, "combo_gain_ea4eig.png", SW // 2, BODY_T + I(0.05), w=I(12.0))
-    source(s, "Setup: Runs of the last slide, with CoBiDE and IDEbd alone, CoBiDE as in its paper | "
-              "Bar height: ratio of the median errors, bars only for significant differences")
+              "Solved: error below 10^-8 in at least half the runs | "
+              "Best, worst and rank by the mean error among the methods of each block")
 
 
 def s_biedrzycki():
+    sec("Effects of combining")
     s = content("Two of EA4eig’s components versus all four",
                 "EA4eig の部品を、組み合わせを変えて比べた Biedrzycki の研究です。"
                 "4 つの部品から作れる組み合わせなど 17 通りを、CEC 2022 の問題で比べています。"
                 "棒は CEC 2022 の得点で、高いほど良い結果です。名前の下の順位は、この 17 通りの中での順位で、競技会の順位ではありません。"
                 "4 つの部品すべてを使うと 15 位で、IDEbd と jSO の 2 つだけの方がずっと良い成績でした。"
-                "この表は、図の下の注のとおり、範囲外の点を評価する不具合を直した後で、IDEbd の不具合はまだ直していない版の結果です。"
+                "部品を足せば良くなるとは限らず、どの部品を組み合わせるかが結果を左右します。"
                 "CoBiDE は共通の枠組みに合わせて改変されているので、単独の得点が低くても CoBiDE 自体が弱いとは言えないと、著者は断っています。"
                 "得点は比べる相手の組で決まるので、別の表の得点とは比べられません。"
-                "右の 3 つは同じ研究で分かったことです。"
-                "一つ目は、範囲外の点を評価する不具合を直して CEC 2022 の順位を計算し直すと、EA4eig は 1 位から 2 位に下がることです。1 位は NL-SHADE-LBC になります。"
-                "二つ目は IDEbd 自身の不具合です。反復数の上限を最初の集団の大きさから計算していたことと、選ぶ点の番号の範囲の誤りです。"
-                "これを直すと、8 通りを比べた別の表で、IDEbd 単独が最も良くなりました。この表には 4 部品の EA4eig は入っていません。"
-                "三つ目は、最も効く 2 つの設定がコードの中に直接書かれていたことです。"
-                "IDEbd の F と CR を引く分布の幅と、固有ベクトルを使う交叉の確率です。単純化した手法で調整すると、幅は 0.1 から 0.26 に、確率は 0.4 から 0.18 に変わりました。")
-    picture(s, "biedrzycki.png", MX - I(0.02), BODY_T - I(0.05) - I(0.036), w=I(7.4))
-    x = I(8.3); w = SW - MX - x; h, gp = I(0.92), I(0.2)   # title and cards span the chart, its title to the last rank
-    text(s, x, BODY_T - I(0.17), w, I(0.4), "Other findings of the study", size=20, color=MUTED,
-         anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)      # a group title, centred over its cards
-    for k, t_ in enumerate(["CEC 2022 rank of EA4eig, 2nd after a bug fix", "IDEbd alone best after its fixes",
-                            "Two key settings hidden in the code"]):
-        y = BODY_T + I(0.45) + k * (h + gp)
-        box(s, x, y, w, h, fill=TINT)
-        text(s, x + I(0.2), y, I(0.5), h, str(k + 1), size=T_BODY, bold=True, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
-        text(s, x + I(0.65), y, w - I(0.8), h, t_, size=T_SEC, color=INK, anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
-    source(s, ["biedrzycki"], "Data: Bounds bug fixed, IDEbd bugs not yet fixed | "
-                              "Rank among 17 combinations of the four components")
+                "私たちの BBOB の測定で IDEbd と jSO の 2 つだけの版も回すと、4 部品の EA4eig の方が良い関数が 9、2 部品の方が良い関数が 2 でした。問題集によって結論は変わりえます。")
+    picture_centered(s, "biedrzycki.png", SW // 2, BODY_T - I(0.05), w=I(8.6))
+    source(s, ["biedrzycki"], "Data: Rank among 17 combinations of the four components")
 
 
 def s_winners():
@@ -1061,9 +1033,9 @@ def s_summary():
                 "中央の図は LSHADE-SPACMA の再実装の細長い谷での配分で、序盤に CMA-ES の取り分が増えます。"
                 "ただし、そのあとは小さな谷がたくさんある地形と同じく、L-SHADE が上限に張りつきます。配分が地形にいつも合わせて動くとまでは言えません。"
                 "三つ目は組み合わせの効果です。部品を足せば良くなるとは限りません。"
-                "私たちの測定では、LSHADE-SPACMA が両方の部品より良かったのは 24 関数中 7 関数でした。"
-                "EA4eig が一番良い部品を上回ったのは 1 関数で、主な効果は弱い部品ほど悪くならないことでした。"
-                "EA4eig では、2 つの部品の組み合わせが 4 つすべてより強く、IDEbd の不具合を直すと IDEbd 単独が最も良くなりました。"
+                "私たちの測定では、LSHADE-SPACMA は 24 関数中 13 関数を解き、どちらの部品よりも多くなりました。"
+                "EA4eig は大きく失敗する関数がない一方、解いた関数の数は CMA-ES や jSO より少なくなりました。"
+                "EA4eig では、CEC 2022 の問題で、2 つの部品の組み合わせが 4 つすべてより強くなりました。"
                 "競技会でも、手法をまるごと組み合わせた手法は 2022 年より後は勝っていません。一方で DE の演算子への配分は 2025 年にも上位にあります。")
     cols = [("Problem", "No single best search", "sum_col1.png",
              [B("CMA-ES", BLUE), R(" for elongated valleys, "), B("DE", VERM), R(" for many local minima")]),
@@ -1414,7 +1386,7 @@ def s_ea4_reset():
                 "一度うまくいかなかった部品にも、また試す機会が回ってきます。"
                 "左は、この規則を仮定した成功率で 60 世代回したものです。EA4eig の実際の部品ではありません。"
                 "成功率の高い部品の確率が育ち、低い部品が 20 分の 1 を割るたびに、三角の位置で全員が同じ確率に戻ります。"
-                "次の章で、組み合わせると部品よりどれだけ良くなるかを実測で見ます。")
+                "次に、2 つの組み合わせが部品よりどれだけ良くなるかを実測で見ます。")
     ea4_page(s, "reset")
 
 
@@ -1706,8 +1678,8 @@ s_problem(); s_examples(); s_hard(); s_ea(); s_purpose()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
-s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4eig(); s_ea4_reset()
-s_spacma_gain(); s_ea4_gain(); s_biedrzycki(); s_winners()
+s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4eig(); s_ea4_reset(); s_combo_results()
+s_biedrzycki(); s_winners()
 s_summary(); s_refs()
 
 # Figure notes (conditions of a run, or that values are an illustration): centred under the slide's main picture,
