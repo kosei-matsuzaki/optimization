@@ -411,3 +411,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01: 28 枚目の New probabilities を削除。29 枚目の CEC 優勝の塗り分けと凡例を削除（すべて同じ丸）。33 枚目の順位（CEC 2017, 4th など）を発表年に、見出しを Allocation rules of recent combined methods に、* の脚注を削除。ノートの「優勝手法」の言い回しを控えめに（29、33、34、37〜39 枚目と Contents）。
 - 2026-12-01: 27 枚目を 2×3 の格子に作り直し（行＝手法、列＝細長い谷・局所解の多い地形・BBOB）。地形の列は同じ評価回数の実走（平均または最良点の道、出発点の白丸）と結果（誤差 10^-13 / 10^-6、最適解の近くに入った回数 28 / 96 of 100）を下に、良い方を手法の色の太字に。BBOB の列は手法ごとの 24 個の四角と勝ち数。
 - 2026-12-01 追記: 27 枚目を 2×2（手法×地形）の大きな横長の図に。BBOB の列は図の下の注へ。局所解の多い地形の表示は、横長に見せるため椀の傾きを緩めた表示用の関数（最小点の位置は同じ）。
+- 2026-12-01: 29 枚目の行ごとの考え方の名前を削除し、Fixed / Learned の下に中央揃えで意味（Allocation set before the run / Allocation learned during the run）。見出しを Fixed and learned methods に。30〜33 枚目の見出しを分類が分かる形に（Fixed methods、Learned methods: three measures of success、… rules from rewards to probabilities、… allocation rules in recent work）。
