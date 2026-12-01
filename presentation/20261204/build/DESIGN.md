@@ -421,3 +421,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01: 33 枚目の表の列を Algorithm / Components / Reward / Rule に（31・32 枚目の二つの焦点に対応）。Minimum の列（確率の下限）を削除し、範囲は Rule の下に灰色で（0.2 to 0.8 など、EA4eig は Reset below 1/20）。見出しを Learned methods: reward and rule in recent work に。
 - 2026-12-01: 34 枚目の凡例を図の下に 2 行で中央揃え。右のカードの文の式を、FCP の割合を示す分割の棒（L-SHADE 0.6 / CMA-ES 0.4）に。例の 2 枚を横長に大きく。m, C は From the best of all points に。
 - 2026-12-01: 32・38 枚目の斜線の追加分から縁取りを外し（縁の線が下の棒より外に出て幅広く見えた）、淡い色の塗りと斜線だけに。
+- 2026-12-01: 44 枚目 Open problems を削除（44 枚）。43 枚目の Summary を 3 つの並んだブロックに（題、背景で立てた問い、その答えの図、分かったこと）。図は summary_cols（得意な地形の上の CMA-ES と DE、LSHADE-SPACMA の配分の推移、2 部品と 4 部品の得点）。Contents の Summary を Main points に。

@@ -447,7 +447,7 @@ def s_toc(current=0):
             ("DE", "New points from differences in the population", VERM),
             ("Combination", "Allocation of new points among methods", INK),
             ("Component effects", "Comparison with components removed", INK),
-            ("Summary", "Main points and open problems", INK)]
+            ("Summary", "Main points", INK)]
     if current == 0:
         note = ("今日の内容です。背景のあと、部品になる CMA-ES と DE をそれぞれ説明します。"
                 "次に二つを一つの実行の中で組み合わせる方法を見て、組み合わせた部品が本当に効いているかを確かめた研究を紹介します。"
@@ -465,7 +465,7 @@ def s_toc(current=0):
                    "最後に LSHADE-SPACMA を詳しく見ます。",
                 4: "組み合わせた部品が本当に効いているかを調べた研究です。"
                    "EA4eig の仕組みを見てから、部品を外して比べた分析の結果と、競技会の結果の移り変わりを見ます。",
-                5: "最後に、背景で立てた問いへの答えと、残された課題です。"}[current]
+                5: "最後に、背景で立てた問いへの答えをまとめます。"}[current]
     s.notes_slide.notes_text_frame.text = note
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
     for k, (nm, what, col) in enumerate(rows):
@@ -949,37 +949,31 @@ def s_summary():
     sec("Summary")
     s = content("Summary",
                 "背景で立てた問いに、今日見たことで答えます。"
-                "左の列は背景で立てた問題と方針と、部品の寄与という問い、右の列はこの調査で分かったことです。"
+                "3 つのブロックの上が背景で立てた問い、図と下の文がこの調査で分かったことです。"
                 "一つ目は、地形ごとに合う探し方が違うという問題です。"
                 "CMA-ES は斜めに細長い谷に、DE は小さな谷がたくさんある地形に合いました。"
                 "BBOB でも CMA-ES が 18 関数、L-SHADE が 5 関数で速く、どちらか一つでは足りません。"
                 "二つ目は、うまくいく探し方に評価を多く配るという方針です。"
                 "これは、配分を実行前に決める手法と、実行中の成功から学ぶ手法として実現されていました。"
-                "学ぶ手法では、配分が地形に合わせて動きます。右の図は LSHADE-SPACMA の再実装で、細長い谷では序盤に CMA-ES が増えます。"
+                "学ぶ手法では、配分が地形に合わせて動きます。中央の図は LSHADE-SPACMA の再実装で、細長い谷では序盤に CMA-ES が増えます。"
                 "三つ目は部品の寄与です。部品を足せば良くなるとは限りません。EA4eig では 4 つの部品より 2 つの部品の方が強い結果でした。")
-    rows = [([B("Problem")], "A different search for each landscape", "sum_problem.png", "sum_found1.png",
+    cols = [("Problem", "No single best search", "sum_col1.png",
              [B("CMA-ES", BLUE), R(" for elongated valleys, "), B("DE", VERM), R(" for many local minima")]),
-            ([B("Approach")], "More evaluations to the better search", "sum_approach.png", "sum_found2.png",
-             [R("Allocation fixed in advance, or "), B("learned from success")]),
-            ([B("Component effects")], "Comparison with one removed", "icon_parts.png", "sum_found3.png",
-             [R("A higher score with two of EA4eig’s four components than with all four")])]
-    top, rh, g = BODY_T + I(0.35), I(1.4), I(0.14)
-    xl, xt1, xar, xt2, xr = MX + I(0.25), MX + I(3.65), MX + I(5.85), MX + I(6.35), MX + I(8.6)
-    tw = I(2.1)                                      # both thumbnails of a row get the same box, so the same height
-    text(s, xl, BODY_T - I(0.12), I(5.0), I(0.4), "Background", size=T_SEC, color=MUTED, bold=True)
-    text(s, xt2, BODY_T - I(0.12), I(5.0), I(0.4), "Findings", size=T_SEC, color=MUTED, bold=True)
-    for r_, (head, ask, t1, t2, found) in enumerate(rows):
-        y = top + r_ * (rh + g)
-        box(s, MX, y, CW, rh, fill=TINT)
-        text(s, xl, y, I(3.4), rh, [head, {"runs": [R(ask, MUTED, size=T_SEC)], "gap": 10}], size=T_BODY,
-             anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)    # title apart, the wrapped lines of the question tight
-        pic = picture_fit(s, t1, xt1, y + I(0.15), tw, rh - I(0.3)); pic.left = xt1
-        arrow(s, xar, y + rh // 2, xar + I(0.4), y + rh // 2, color=MUTED, weight=2.5)
-        if t2:
-            pic = picture_fit(s, t2, xt2, y + I(0.15), tw, rh - I(0.3)); pic.left = xt2
-            text(s, xr, y, SW - MX - xr - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
-        else:
-            text(s, xt2, y, SW - MX - xt2 - I(0.15), rh, [found], size=T_SEC + 2, anchor=MSO_ANCHOR.MIDDLE)
+            ("Approach", "Evaluations to the better search", "sum_col2.png",
+             [R("Learned allocation that follows the landscape")]),
+            ("Component effects", "Comparison with one removed", "sum_col3.png",
+             [R("Two of EA4eig’s components above all four")])]
+    gap = I(0.3); w = (CW - 2 * gap) // 3; top = BODY_T - I(0.05); h = I(4.75); pad = I(0.25)
+    for k, (hd, ask, pic_, found) in enumerate(cols):
+        x = MX + k * (w + gap)
+        box(s, x, top, w, h, fill=TINT)
+        text(s, x + pad, top + pad, w - 2 * pad, I(0.42), [[B(hd)]], size=T_BODY, align=PP_ALIGN.CENTER)
+        tq = text(s, x + I(0.1), top + pad + I(0.48), w - I(0.2), I(0.36), ask, size=T_SEC, color=MUTED,
+                  align=PP_ALIGN.CENTER)                  # the question set in the background, one line
+        tq.text_frame.word_wrap = False
+        pic = picture_fit(s, pic_, x + pad, top + I(1.45), w - 2 * pad, I(1.95))
+        text(s, x + pad, top + I(3.62), w - 2 * pad, I(1.0), [found], size=T_SEC + 2, align=PP_ALIGN.CENTER,
+             spacing=0.95)                                # the finding
 
 def s_open():
     s = content("Open problems",
@@ -1582,7 +1576,7 @@ s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_sha
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run()
 s_ea4eig(); s_ea4_reset(); s_biedrzycki(); s_winners()
-s_summary(); s_open(); s_refs()
+s_summary(); s_refs()
 
 # Figure notes (conditions of a run, or that values are an illustration): centred under the slide's main picture,
 # just below the lowest element of the body, so they read as part of the figure and not as a reference.

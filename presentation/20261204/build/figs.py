@@ -3222,6 +3222,58 @@ def summary_thumbs():
     fig.savefig(OUT / "sum_found3.png", transparent=True, bbox_inches=None); plt.close(fig)
 
 
+def summary_cols():
+    """Pictures for the three summary blocks, each 3.3 x 1.75 in: (1) CMA-ES on the valley and DE on local minima,
+    (2) the learned share of LSHADE-SPACMA over a run on the elongated valley, (3) two components against four."""
+    W, H = 3.3, 1.75
+    rng = np.random.default_rng(3)
+    # 1: each method on the landscape it suits, its name under it
+    val, R = rotated_valley(theta=35, cond=40)
+    fig = plt.figure(figsize=(W, H)); ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, W); ax0.set_ylim(0, H); ax0.axis("off")
+    P = 1.35
+    for k, (name, col) in enumerate((("CMA-ES", BLUE), ("DE", VERM))):
+        x = 0.15 + k * (P + 0.3)
+        a = fig.add_axes([x / W, (H - P) / H, P / W, P / H])
+        if k == 0:
+            landscape(a, val, 3.0, star=True, res=200)
+            m = -0.9 * R[:, 0]; C = R @ np.diag([1.4, 0.05]) @ R.T
+            _ellipse(a, m, 0.5 * C, BLUE, lw=2.2); a.plot(*m, "+", ms=10, mew=2, color=DARK, zorder=9)
+        else:
+            landscape(a, Rastrigin(), 3.2, n_levels=7, log=False, res=200)
+            pts = np.array([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) + 0.08 * rng.standard_normal((7, 2))
+            points(a, pts, VERM, s=24, z=8)
+        ax0.text(x + P / 2, H - P - CAP_GAP, name, ha="center", va="top", fontsize=18, color=col, fontweight="bold")
+    fig.savefig(OUT / "sum_col1.png", transparent=True, bbox_inches=None); plt.close(fig)
+    # 2: the learned share over a run (our LSHADE-SPACMA, elongated valley, as on its slide)
+    from spacma import run
+    D, budget = 10, 30_000
+    Q, _ = np.linalg.qr(np.random.default_rng(0).standard_normal((D, D)))
+    sc = 1e4 ** (np.arange(D) / (D - 1))
+    f = lambda x: float(np.sum(sc * (Q @ x) ** 2))
+    grid = np.linspace(0, budget, 120)
+    S = np.mean([np.interp(grid, h[:, 0], h[:, 1]) for h in (run(f, D, budget, sd) for sd in range(1, 6))], 0)
+    fig = plt.figure(figsize=(W, H)); a = fig.add_axes([0.04, 0.2, 0.92, 0.78])
+    a.fill_between(grid, 0, S, color=VERM, lw=0); a.fill_between(grid, S, 1, color=BLUE, lw=0)
+    a.set_xlim(0, budget); a.set_ylim(0, 1); a.axis("off")
+    a.text(budget * 0.97, 0.12, "L-SHADE", ha="right", va="center", fontsize=18, color="white", fontweight="bold")
+    a.text(budget * 0.03, 0.88, "CMA-ES", ha="left", va="center", fontsize=18, color="white", fontweight="bold")
+    fig.text(0.04, 0.02, "Start", ha="left", va="bottom", fontsize=18, color=GRAY)
+    fig.text(0.96, 0.02, "End", ha="right", va="bottom", fontsize=18, color=GRAY)
+    fig.savefig(OUT / "sum_col2.png", transparent=True, bbox_inches=None); plt.close(fig)
+    # 3: two components against all four (Biedrzycki 2026, CEC 2022 score)
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+    top = 221_912
+    for k, (n_, v, c) in enumerate([("IDEbd + jSO", 221_912, VERM), ("All four", 159_090, GRAY)]):
+        x = 0.3 + k * 1.5
+        hh = (H - 0.75) * v / top
+        ax.add_patch(plt.Rectangle((x, 0.42), 1.2, hh, color=c, lw=0))
+        ax.text(x + 0.6, 0.42 + hh + 0.04, M(f"{v:,}"), ha="center", va="bottom", fontsize=18, color=DARK)
+        ax.text(x + 0.6, 0.42 - CAP_GAP, n_, ha="center", va="top", fontsize=18, color=DARK,
+                fontweight="bold" if k == 0 else "normal")
+    ax.plot([0.2, 3.1], [0.42, 0.42], color=GRAY, lw=1.2)
+    fig.savefig(OUT / "sum_col3.png", transparent=True, bbox_inches=None); plt.close(fig)
+
+
 def cma_vs_iso_strip():
     """Slide 14 as snapshots of the same two runs as the GIF: a fixed circular distribution and CMA-ES on the
     elongated valley, at four generations (points, distribution and the path of the mean)."""
