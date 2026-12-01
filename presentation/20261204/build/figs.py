@@ -1966,7 +1966,7 @@ def p7_body():
     # the groups sit in tinted blocks drawn on the slide, so they need no arrows between them
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    cap = dict(ha="center", va="top", fontsize=20, color=DARK, linespacing=1.0)
+    cap = dict(ha="center", va="top", fontsize=19, color=DARK, linespacing=1.0)
     # goal: one population converging to the optimum, whatever the landscape
     xg = GROUPS[0][0]
     g = fig.add_axes([xg / FW, y0 / FH, P / FW, P / FH])
@@ -1990,24 +1990,28 @@ def p7_body():
     _ellipse(b, m, 0.45 * C, MID, lw=2.6)
     points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, MID, s=36, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.6, ms=18)
-    for k, (title, need, c) in enumerate([("Many local\nminima", "Wide spread", INKC),
-                                          ("Elongated in a\ndiagonal direction", "Diagonal steps", MID)]):
-        ax0.text(xs[k] + P / 2, y0 - CAP_GAP, title, **cap)
-        t = ax0.text(xs[k] + P / 2 + 0.16, 0.14, need, ha="center", va="center", fontsize=18, color=DARK)
-        bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax0.transData.inverted())
-        ax0.add_patch(plt.Rectangle((bb.x0 - 0.3, 0.03), 0.22, 0.22, color=c, lw=0))
-    # arrows between the groups
-    # approach: evaluations per search over the run
+    # under each landscape: its name, then the search that suits it in that search's colour (as drawn above)
+    for k, (title, need, c) in enumerate([("Many local minima", "Wide spread", INKC),
+                                          ("Elongated valley", "Diagonal steps", MID)]):
+        ax0.text(xs[k] + P / 2, y0 - CAP_GAP, title, ha="center", va="top", fontsize=19, color=DARK)
+        ax0.text(xs[k] + P / 2, y0 - CAP_GAP - 0.34, need, ha="center", va="top", fontsize=18, color=c,
+                 fontweight="bold")
+    # approach: both searches in one run; the share of evaluations moves to the one that works (here the
+    # diagonal steps, on the elongated valley). Each search is named inside its part of the bar.
     xb = GROUPS[2][0]
-    shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes "along the diagonal"
-    bw = 0.85; gap = (GROUPS[2][1] - xb - 3 * bw) / 2
+    shares = [0.5, 0.25, 0.1]                     # fraction for "spread"; the rest goes to "diagonal steps"
+    bw = 1.0; gap = (GROUPS[2][1] - xb - 3 * bw) / 2
     for k, (sh, lab) in enumerate(zip(shares, ["Start", "Middle", "End"])):
         x = xb + k * (bw + gap)
         ax0.add_patch(plt.Rectangle((x, y0 + P * (1 - sh)), bw, P * sh, color=INKC, lw=0))
         ax0.add_patch(plt.Rectangle((x, y0), bw, P * (1 - sh), color=MID, lw=0))
         ax0.text(x + bw / 2, y0 - CAP_GAP, lab, ha="center", va="top", fontsize=18, color=DARK)
-    ax0.text(xb + 1.5 * bw + gap, y0 - 0.5, "Evaluations per search on\nthe elongated landscape",
-             ha="center", va="top", fontsize=20, color=DARK, linespacing=1.0)   # apart from Start / Middle / End
+    ax0.text(xb + bw / 2, y0 + P * 0.75, "Wide\nspread", ha="center", va="center", fontsize=16, color="white",
+             fontweight="bold", linespacing=1.0)
+    ax0.text(xb + bw / 2, y0 + P * 0.25, "Diagonal\nsteps", ha="center", va="center", fontsize=16, color="white",
+             fontweight="bold", linespacing=1.0)
+    ax0.text(xb + 1.5 * bw + gap, y0 - CAP_GAP - 0.34, "On the elongated valley", ha="center", va="top",
+             fontsize=18, color=GRAY)
     fig.savefig(OUT / "p7_body.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 

@@ -489,14 +489,15 @@ def s_toc(current=0):
 
 # ── Introduction ───────────────────────────────────────────────────────────
 def s_problem():
-    s = content("No gradient without a formula",
+    sec("Background")
+    s = content("Black-box optimization",
                 "左は式が分かっている場合です。"
                 "微分すれば下る方向が分かるので、勾配降下法で矢印に沿って最適解まで下れます。"
                 "右がブラックボックスの場合です。"
                 "いくつか点を試しても、分かるのはそれぞれの点の値だけです。"
                 "どちらに進めば下るのかは、値を比べて推し量るしかありません。"
                 "しかも 1 回の評価には時間がかかるので、むやみに試せません。"
-                "値だけで探す方法として、まず思いつくものを次に見ます。")
+                "こうした問題が実際にどこで出てくるかを、次に三つの例で見ます。")
     picture_centered(s, "blackbox.png", SW // 2, BODY_T - I(0.05), h=I(4.7))
 
 def s_dependence():
@@ -1016,9 +1017,8 @@ def s_refs():
              gap=5).name = "chrome"
 
 def s_examples():
-    sec("Background")
-    s = content("Black-box problems in practice",
-                "なぜこういう最適化が要るのかを三つの例で示します。"
+    s = content("Examples of black-box optimization",
+                "ブラックボックス最適化が実際に要る場面を、三つの例で示します。"
                 "どの例も、こちらが選ぶ変数と、試すと返ってくる目的の値があり、1 回の評価に時間がかかります。"
                 "ニューラルネットでは学習率などを選び、検証誤差を見ます。1 回の評価はネットワークを最後まで学習させることで、この例では 5 分から 30 分かかります。"
                 "Loshchilov と Hutter はこれを CMA-ES で行い、30 台の GPU で並列に評価しました。"
@@ -1026,7 +1026,8 @@ def s_examples():
                 "こうして設計したアンテナが 2006 年に NASA の ST5 衛星に載りました。"
                 "ロボットでは制御器の重みを選び、物理シミュレータでどれだけ歩けたかを測ります。"
                 "Salimans らは進化戦略で、シミュレーションの中の人型ロボットを歩かせました。"
-                "どれも試せば値は返ってきますが、中の式は見えません。")
+                "どれも試せば値は返ってきますが、中の式は見えません。"
+                "値だけで探す方法として、まず思いつくものを次に見ます。")
     cols = [("Network tuning", "ex_nn.png", ["Training settings", "Validation error", "Long training run"]),
             ("Antenna design", "ex_antenna.png", ["Wire shape", "Match to the specification", "Long antenna simulation"]),
             ("Robot walking", "ex_robot.png", ["Controller weights", "Distance walked", "Long physics simulation"])]
@@ -1069,7 +1070,7 @@ def s_hard():
 
 
 def s_purpose():
-    s = content("From one search to a combination of searches",
+    s = content("Combining searches",
                 "ここまでの話をまとめて、この分野の目的を述べます。"
                 "進化計算の研究の目的は、どんな関数でも最適解を見つけられる探し方を作ることです。"
                 "そのために、毎世代の新しい点の作り方と、集団に残す点の選び方の規則を工夫します。"
@@ -1081,7 +1082,7 @@ def s_purpose():
                 "しかも新しい問題がどちらの地形かは、事前に分かりません。"
                 "そこで、いくつかの探し方を用意して一つの実行の中で組み合わせます。"
                 "うまくいっている探し方に、多くの評価を配ります。"
-                "右の棒は、細長い地形でその配分が実行の途中で変わる様子の例です。"
+                "右の棒は、細長い谷で、二つの探し方への評価の配分が実行の途中で変わる様子の例です。最初は半々でも、うまくいく斜めの探し方に次第に多く配ります。"
                 "この問いは Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
                 "このあと、部品になる二つの探し方 CMA-ES と DE を説明し、それらの組み合わせ方を見ます。")
     top = BODY_T - I(0.05)
@@ -1094,8 +1095,8 @@ def s_purpose():
         b_ = box(s, bx, top - pad, int(I(x1 - x0) * sc), pic.top + pic.height + pad - (top - pad), fill=TINT)
         tree = s.shapes._spTree; tree.remove(b_._element); tree.insert(2, b_._element)   # behind the figure
     heads = [("Goal", None, "Optimum on any function"),
-             ("Problem", None, "Each search fits only some landscapes"),
-             ("Approach", "rice", "Combination of searches")]
+             ("Problem", None, "A different search for each landscape"),
+             ("Approach", "rice", "Evaluations to the better search")]
     for (x0, x1), (hd, key, sub) in zip(GROUPS, heads):   # each header centred over its group of figures
         cx = pic.left + int(I((x0 + x1) / 2) * sc)
         hw = I(text_width(hd, T_BODY, True))              # the word is centred; a citation hangs after it
@@ -1570,7 +1571,7 @@ def s_spacma_run():
 
 # ══════════════════════════════════════════════════════════════════════════
 title_slide()
-s_examples(); s_problem(); s_hard(); s_ea(); s_purpose()
+s_problem(); s_examples(); s_hard(); s_ea(); s_purpose()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_run(); s_de_tuning(); s_shade_draw(); s_shade(); s_lpsr_gif(); s_lshade_effect()
 s_dependence(); s_loop(); s_map(); s_fixed(); s_reward(); s_rule(); s_rules()

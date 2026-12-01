@@ -422,3 +422,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01: 34 枚目の凡例を図の下に 2 行で中央揃え。右のカードの文の式を、FCP の割合を示す分割の棒（L-SHADE 0.6 / CMA-ES 0.4）に。例の 2 枚を横長に大きく。m, C は From the best of all points に。
 - 2026-12-01: 32・38 枚目の斜線の追加分から縁取りを外し（縁の線が下の棒より外に出て幅広く見えた）、淡い色の塗りと斜線だけに。
 - 2026-12-01: 44 枚目 Open problems を削除（44 枚）。43 枚目の Summary を 3 つの並んだブロックに（題、背景で立てた問い、その答えの図、分かったこと）。図は summary_cols（得意な地形の上の CMA-ES と DE、LSHADE-SPACMA の配分の推移、2 部品と 4 部品の得点）。Contents の Summary を Main points に。
+- 2026-12-01: 3・4 枚目を入れ替え（Black-box optimization の定義の図が先、例が後）、見出しを Black-box optimization / Examples of black-box optimization に。7 枚目の見出しを Combining searches に。Problem は各地形の下に地形名とそれに合う探し方（図と同じ色）、Approach は棒の中に探し方の名前と On the elongated valley、説明を Evaluations to the better search に。
