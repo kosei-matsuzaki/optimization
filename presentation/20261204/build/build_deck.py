@@ -506,12 +506,12 @@ def s_dependence():
                 "CMA-ES は分布を一つ持ち、その形 C を谷に合わせて学びます。"
                 "DE は点の集団を持ち、点どうしの差で新しい点を作ります。"
                 "得意な地形も違い、CMA-ES は斜めに細長い谷、DE は変数が独立で小さな谷がたくさんある地形に強くなります。"
-                "最後の行は、連続最適化の標準のテスト関数群 BBOB の 24 関数での比較です。"
+                "下の四角の列は、連続最適化の標準のテスト関数群 BBOB の 24 関数での比較です。"
                 "IPOP-CMA-ES と、再スタートを付けた L-SHADE の公開データで、どちらが速く解いたかを四角の色で示しました。"
                 "CMA-ES が 18 関数、L-SHADE が 5 関数で速く、残りの 1 関数はどちらも解けていません。"
                 "どちらか一つでは足りないので、1 回の実行の中で両方を使う方法が出てきました。")
-    picture_centered(s, "cma_de_table.png", SW // 2, BODY_T + I(0.05), w=CW)
-    source(s, ["coco"], "Data: One square per BBOB function, 24 functions in 10 variables | IPOP-CMA-ES against L-SHADE with restarts")
+    picture_centered(s, "cma_de_visual.png", SW // 2, BODY_T + I(0.05), h=I(4.4))
+    source(s, ["coco"], "Data: One square per BBOB function, 24 functions in 10 variables | IPOP-CMA-ES against L-SHADE with restarts, grey for neither")
 
 def s_question():
     s = content("So who gets the next evaluation, and based on what?",

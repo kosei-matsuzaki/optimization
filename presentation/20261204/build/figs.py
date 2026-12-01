@@ -2831,6 +2831,61 @@ def lshade_effect():
     plt.close(fig)
 
 
+def cma_de_visual():
+    """CMA-ES and DE side by side as pictures: how each makes new points on the landscape it suits, a short
+    caption under each, and one strip of the 24 BBOB functions coloured by the faster of the two (COCO data)."""
+    d = json.loads(DATA.read_text())
+    ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
+    win = {}
+    for fn in range(1, 25):
+        a_, b_ = ip[str(fn)]["ert"], ls[str(fn)]["ert"]
+        win[fn] = None if not (np.isfinite(a_) or np.isfinite(b_)) else ("cma" if a_ < b_ else "de")
+    FW, FH = 10.4, 4.75                          # no wide empty margins, so the slide shows it larger
+    fig = plt.figure(figsize=(FW, FH))
+    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
+    P, yP = 2.35, 1.72
+    rng = np.random.default_rng(3)
+    for c, (cx, name, col) in enumerate(((2.65, "CMA-ES", BLUE), (7.75, "DE", VERM))):
+        ax0.text(cx, yP + P + 0.16, name, ha="center", va="bottom", fontsize=24, color=col, fontweight="bold")
+        a = fig.add_axes([(cx - P / 2) / FW, yP / FH, P / FW, P / FH])
+        if c == 0:                               # one distribution, its shape learned along the valley
+            f, R = rotated_valley(theta=35, cond=30)
+            landscape(a, f, 3.0)
+            m = -0.7 * R[:, 0]; S = R @ np.diag([2.6, 0.09]) @ R.T
+            pts = m + rng.standard_normal((12, 2)) @ np.linalg.cholesky(S * 0.45).T
+            _ellipse(a, m, S * 0.45, BLUE, lw=2.8)
+            points(a, pts, BLUE, s=40, z=8)
+            a.plot(*m, "+", ms=18, mew=3, color=DARK, zorder=9)
+            lines = ("Strong on elongated valleys", r"One normal distribution, learns its shape $C$")
+        else:                                    # a population, new points from differences
+            landscape(a, Rastrigin(), 3.2, n_levels=8, log=False)
+            pop = rng.uniform(-2.8, 2.8, (16, 2))
+            r1, r2, r3 = np.array([-2.0, -1.8]), np.array([1.9, 1.0]), np.array([0.4, -1.6])
+            pop[:3] = [r1, r2, r3]
+            points(a, pop, VERM_SOFT, s=36, z=6)
+            v = r1 + 0.8 * (r2 - r3)
+            points(a, np.vstack([r1, r2, r3]), VERM, s=60, z=7)
+            _arrow(a, r3, r2, DARK, lw=2.0, ms=14); _arrow(a, r1, v, VERM, lw=2.6, ms=16)
+            a.plot(*v, "o", ms=11, mfc="white", mec=VERM, mew=2.4, zorder=9)
+            lines = ("Strong on many local minima", "A population, new points from differences")
+        ax0.text(cx, yP - CAP_GAP, lines[0], ha="center", va="top", fontsize=20, color=DARK, fontweight="bold")
+        ax0.text(cx, yP - CAP_GAP - 0.36, lines[1], ha="center", va="top", fontsize=18, color="#4A4A4A")
+    # one strip: each square is a BBOB function, coloured by the method that solved it faster
+    sq, g = 0.26, 0.06
+    total = 24 * sq + 23 * g; x0 = FW / 2 - total / 2 + 0.85; y0 = 0.12
+    ax0.text(x0 - 0.2, y0 + sq / 2, "Faster on BBOB", ha="right", va="center", fontsize=19, color=DARK,
+             fontweight="bold")
+    order = sorted(range(1, 25), key=lambda fn: {"cma": 0, None: 1, "de": 2}[win[fn]])
+    for k, fn in enumerate(order):
+        colr = {"cma": BLUE, "de": VERM, None: "#D5DBE1"}[win[fn]]
+        ax0.add_patch(plt.Rectangle((x0 + k * (sq + g), y0), sq, sq, color=colr, lw=0))
+    n_c = sum(v == "cma" for v in win.values()); n_d = sum(v == "de" for v in win.values())
+    ax0.text(x0, y0 + sq + 0.06, f"CMA-ES {n_c}", ha="left", va="bottom", fontsize=18, color=BLUE, fontweight="bold")
+    ax0.text(x0 + total, y0 + sq + 0.06, f"DE {n_d}", ha="right", va="bottom", fontsize=18, color=VERM, fontweight="bold")
+    fig.savefig(OUT / "cma_de_visual.png", transparent=True, bbox_inches=None)
+    plt.close(fig)
+
+
 def cma_de_table():
     """CMA-ES and DE side by side: what each keeps and learns, and where it is faster (COCO, 10 variables)."""
     d = json.loads(DATA.read_text())
