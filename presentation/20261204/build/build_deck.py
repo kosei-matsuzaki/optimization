@@ -270,6 +270,9 @@ def nav(s, current):
         x += w + gap
 
 
+PAGE_BOXES = []                               # (page-number text box, page) of the main flow
+
+
 def section_index():
     return NAV.index(SECTION) if SECTION in NAV else len(NAV) - 1
 
@@ -278,8 +281,9 @@ def content(headline, note):
     s = slide()
     nav(s, section_index())
     s._headline = text(s, MX, HEAD_T, CW, I(0.9), headline, size=T_HEAD, bold=True, spacing=1.0)
-    text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL, color=FOOT,
-         align=PP_ALIGN.RIGHT)
+    if not APPENDIX:                          # "n/total" in the main flow, filled in once the total is known
+        PAGE_BOXES.append((text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL,
+                                color=FOOT, align=PP_ALIGN.RIGHT), _PAGE))
     s.notes_slide.notes_text_frame.text = note
     for sh in s.shapes:                       # nav, headline and page number stay put when centring
         sh.name = "chrome"
@@ -1250,7 +1254,6 @@ def s_appendix():
     s = slide()
     text(s, MX, I(2.6), CW, I(0.9), "Appendix", size=T_TITLE, bold=True)
     text(s, MX, I(3.5), CW, I(0.5), "Further runs and details", size=T_SEC, color=MUTED)
-    text(s, SW - MX - I(1.5), FOOT_T, I(1.5), I(0.3), str(_PAGE), size=T_SMALL, color=FOOT, align=PP_ALIGN.RIGHT)
     for sh in s.shapes:
         sh.name = "chrome"
     s.notes_slide.notes_text_frame.text = ("ここからは付録です。本編から外した追加の実行結果と細部の説明を、元の章の順に置いています。"
@@ -1267,14 +1270,14 @@ def s_refs():
     # middle of the body, and the right column ends at the right margin
     nums = [[f"[{k + 1}]" for k in range(len(ORDER))][:half], [f"[{k + 1}]" for k in range(len(ORDER))][half:]]
     ents = [[REFS[key] for key in ORDER][:half], [REFS[key] for key in ORDER][half:]]
-    nw = I(text_width("[26]", 15) + 0.02); lh = I(15 * 1.05 / 72 + 5 / 72)
+    nw = I(text_width("[26]", 15) + 0.02); lh = I(15 * 1.05 / 72 + 2 / 72)   # tight rows keep 34 entries clear of the page number
     hgt = half * lh; top = (I(1.45) + I(6.85)) // 2 - hgt // 2
     right_w = I(max(text_width(e, 15) for e in ents[1]) + 0.1)
     xs = [MX, SW - MX - right_w - nw - I(0.08)]
     for c in range(2):
-        text(s, xs[c], top, nw, hgt, nums[c], size=15, gap=5, color=MUTED, align=PP_ALIGN.RIGHT).name = "chrome"
+        text(s, xs[c], top, nw, hgt, nums[c], size=15, gap=2, color=MUTED, align=PP_ALIGN.RIGHT).name = "chrome"
         text(s, xs[c] + nw + I(0.08), top, right_w if c else xs[1] - xs[0] - nw - I(0.3), hgt, ents[c], size=15,
-             gap=5).name = "chrome"
+             gap=2).name = "chrome"
 
 def s_examples():
     s = content("Examples of black-box optimization",
@@ -1938,6 +1941,9 @@ s_coop_shared(); s_coop_eig(); s_coop_handover()
 s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_combo_results(); s_hard_solved()
 s_biedrzycki(); s_winners()
 s_summary(); s_refs()
+MAIN_TOTAL = _PAGE                            # pages of the main flow, title to references
+for tb, n in PAGE_BOXES:
+    tb.text_frame.paragraphs[0].runs[0].text = f"{n}/{MAIN_TOTAL}"
 # Appendix: the slides that left the main flow, in their original order, each under its chapter in the header
 s_appendix()
 SECTION = "DE"; s_de_run(); s_shade(); s_lshade_effect()

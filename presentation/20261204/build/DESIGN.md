@@ -485,3 +485,4 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 付録は DE on many local minima、SHADE’s memory of CR、Fixed and shrinking populations、Fixed methods、EA4eig の模擬の 5 枚と区切り。区切りの副題を Further runs and details に。
 - ノート: CMA-ES と DE の最初のページ、Contents（CMA-ES、DE）、Best CR を前の言い回しに戻した（CR の定義は交叉のページにあるので Best CR に足した一文を外した）。
 - 本編 47 枚（References まで）、付録 6 枚（区切りを含む）、計 53 枚。
+- ページ番号（2026-12-01、ユーザーの指示）: 右下を「n/47」の形に（分母は表紙から References までの本編の枚数、`build_deck.py` の `MAIN_TOTAL`）。付録の区切りと付録のスライドには番号を付けない。References は 34 件で番号と重なったので、行の間を 5 pt から 2 pt に詰めた（15 pt のまま）。
