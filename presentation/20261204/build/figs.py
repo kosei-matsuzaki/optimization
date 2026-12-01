@@ -5015,3 +5015,104 @@ def approaches():
     _check_margin(fig, "approaches", right=FW, left=0)
     fig.savefig(OUT / "approaches.png", transparent=True, bbox_inches=None)
     plt.close(fig)
+
+
+def reward_rule():
+    """The two focuses of the learned methods on one slide: on top the new points of one generation and the three
+    measures of reward (one row of blocks), below the three rules that turn the success rates into a choice (one
+    row of blocks in the same columns). The values are those of reward_kinds and rule_kinds."""
+    from matplotlib.colors import to_rgba
+    from matplotlib.patches import FancyBboxPatch
+    trials = {"DE 1": [0.05, 0.22, 0.1, 0.25, 0.08] + [0] * 5,
+              "DE 2": [0.2, 0.65, 0.35] + [0] * 7,
+              "ES": [2.0] + [0] * 3}
+    cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
+    FW, FH = 12.0, 4.72
+    bw, gap = 3.84, 0.24
+    fig = plt.figure(figsize=(FW, FH))
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+
+    def bars(a, vals, hi, fmt="{:.2f}", top=None, extra=None, labels=True):
+        a.bar(range(3), vals, color=cols, width=0.6)
+        if extra is not None:
+            a.bar(range(3), extra, bottom=vals, color=[to_rgba(c, 0.15) for c in cols], edgecolor=cols, hatch="//",
+                  width=0.6, lw=0)
+        tops = vals + (extra if extra is not None else 0)
+        top = top or max(tops) * 1.35
+        if extra is not None:
+            a.text(hi, tops[hi] + top * 0.03, "Chosen", ha="center", va="bottom", fontsize=18, color=DARK,
+                   fontweight="bold")
+        elif labels:
+            for i, v in enumerate(vals):
+                a.text(i, tops[i] + top * 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
+        a.set_ylim(0, top); a.set_yticks([]); a.set_xticks([]); a.set_facecolor("none"); a.set_xlim(-0.6, 2.6)
+        for i, nm in enumerate(names):
+            a.annotate(nm, (i, 0), xycoords=("data", "axes fraction"), xytext=(0, -5), textcoords="offset points",
+                       ha="center", va="top", fontsize=18, color=DARK if i == hi else GRAY,
+                       fontweight="bold" if i == hi else "normal")
+        for sp in ("top", "right", "left"):
+            a.spines[sp].set_visible(False)
+        a.tick_params(length=0)
+
+    def block(k, y0, h, title):
+        bx = k * (bw + gap)
+        ax.add_patch(FancyBboxPatch((bx, y0), bw, h, boxstyle="round,pad=0,rounding_size=0.12", fc=PANEL, ec="none",
+                                    zorder=0))
+        ax.text(bx + bw / 2, y0 + h - 0.2, title, ha="center", va="center", fontsize=19, color=DARK,
+                fontweight="bold")
+        return bx
+    # top strip: the new points of one generation, each operator on its own band with its name inside
+    tints = {"DE 1": "#FBF0E7", "DE 2": "#F7DECB", "ES": "#E2EEF7"}
+    rad = lambda g: 0.04 + 0.17 * np.sqrt(g / 2.0) if g > 0 else 0.07
+    sp_, pad_, gseg, nmw = 0.07, 0.12, 0.2, 0.8
+    widths = [nmw + sum(2 * rad(g) for g in trials[nm]) + sp_ * (len(trials[nm]) - 1) + 2 * pad_ for nm, _ in OPS3]
+    yr, hr = FH - 0.25, 0.46
+    tw = sum(widths) + 2 * gseg
+    title_w = 1.9
+    x = FW / 2 - (tw + title_w) / 2
+    ax.text(x, yr, "New points of\none generation", ha="left", va="center", fontsize=18, color=DARK, linespacing=1.0)
+    x += title_w
+    for (nm, col), w in zip(OPS3, widths):
+        ax.add_patch(FancyBboxPatch((x, yr - hr / 2), w, hr, boxstyle="round,pad=0,rounding_size=0.08",
+                                    fc=tints[nm], ec="none", zorder=1))
+        ax.text(x + pad_, yr, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold", zorder=3)
+        cx = x + pad_ + nmw
+        for g in trials[nm]:
+            r = rad(g); cx += r
+            if g > 0:
+                ax.add_patch(Circle((cx, yr), r, color=col, ec="white", lw=1.0, zorder=3))
+            else:
+                ax.add_patch(Circle((cx, yr), r, fc="white", ec="#B8C0C8", lw=1.3, zorder=3))
+            cx += r + sp_
+        x += w + gseg
+    # row 1: three measures of reward
+    y1, h1 = 2.46, 1.64
+    defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
+            ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
+            ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
+    for k, (name, fn, fmt) in enumerate(defs):
+        bx = block(k, y1, h1, name)
+        q = [fn(trials[nm]) for nm, _ in OPS3]
+        a = fig.add_axes([(bx + 0.6) / FW, (y1 + 0.36) / FH, (bw - 1.2) / FW, (h1 - 0.76) / FH])
+        bars(a, np.array(q), int(np.argmax(q)), fmt=fmt)
+    # row 2: three rules fed with the success rates of the first block
+    q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1
+    pm = pmin + (1 - K * pmin) * q / q.sum()
+    pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
+    n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
+    y2, h2 = 0.0, 2.16
+    specs = [("Probability matching", pm, 0, None, r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}"),
+             ("Adaptive pursuit", ap, 0, None, r"p_{\mathrm{best}} \rightarrow p_{\max}"),
+             ("UCB bandit", q, int(np.argmax(q + bonus)), bonus, r"k^* = \arg\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
+    for k, (name, vals, hi, extra, eq) in enumerate(specs):
+        bx = block(k, y2, h2, name)
+        a = fig.add_axes([(bx + 0.6) / FW, (y2 + 0.95) / FH, (bw - 1.2) / FW, (h2 - 1.33) / FH])
+        bars(a, vals, hi, top=1.1, extra=extra)
+        ax.text(bx + bw / 2, y2 + 0.36, f"${eq}$", ha="center", va="center", fontsize=18, color=DARK)
+    # the rules take the success rates as their reward
+    ax.add_patch(FancyArrowPatch((bw / 2, y1 - 0.02), (bw / 2, y2 + h2 + 0.02), arrowstyle="-|>", mutation_scale=16,
+                                 color=GRAY, lw=1.8))
+    ax.text(bw / 2 + 0.12, (y1 + y2 + h2) / 2, r"Rewards $q_k$", ha="left", va="center", fontsize=18, color=GRAY)
+    _check_margin(fig, "reward_rule", right=FW, left=0)
+    fig.savefig(OUT / "reward_rule.png", transparent=True, bbox_inches=None)
+    plt.close(fig)

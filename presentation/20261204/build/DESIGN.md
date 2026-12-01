@@ -513,3 +513,12 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Combination of methods: 楕円と青 3 点、朱 3 点だけ。割合の棒は数値なし、キャプションは Share of new points。
 - カードの高さを中身に合わせた（`AP["FH"]` を見出し・図・キャプション・例 2 行から計算）。カード 2 は例の行が収まるよう少し広く（3.65 / 4.25 / 3.8 in）。
 - BBOB の紹介（2026-12-01、ユーザーの指示）: 背景の 9 枚目から、組み合わせの章の Results of the two combinations の直後（40/47）へ移した。前後のノート（背景の Contents、Approaches、Strengths、Results、BBOB）のつなぎを直した。
+
+### 2026-12-01 追記: 組み合わせの章を配分 → 手法ごとの深掘り（協調を含む）に（ユーザーの指示）
+
+- 指摘: (a) 報酬と規則の 2 枚を縦に積んで 1 枚に。(b) Talbi の 2×2 の分類を見せたあと、章が別の分け方（配分・協調）で進むので分かりにくい。(c) 協調の工夫は手法ごとに違うので、各手法の部分で説明する。
+- 26 枚目を橋渡しの Allocation and cooperation（ネイティブ図形）に。左の Allocation（Common to every combined method）は新しい点の割合の棒と Fixed / Learned、右の Cooperation（Different in each method）は LSHADE-SPACMA・EA4eig（それぞれのページで）と PAP・HSES・RL-DAS（手法の地図の名前の横で）。Talbi の Ways of combining は付録へ（引用番号は References の最後 [34]、`cite("talbi2002")` を References の前に）。
+- 手法の地図（Allocation: fixed and learned methods）の灰色の注に協調を足した（PAP Separate populations, best points exchanged、HSES Stages, each from the previous population を点の左に、RL-DAS は自分の行 Switching を足して Learned switching, each state kept）。行の高さを 0.34 in に。Cooperation: handover between methods は付録へ。
+- 報酬と規則を 1 枚に（`reward_rule`、Allocation: reward and operator choice）。上に 1 世代の新しい点の帯、その下に 3 つの報酬、その下に 3 つの規則（式は全文）。成功率のブロックから規則の行へ Rewards q_k の矢印。規則の上の成功率の小さな棒と UCB の Bonus の文字は外した（斜線は残し、ノートで説明）。図は内容幅で描き、文字は 18 pt。
+- LSHADE-SPACMA: 最初のページ → 共有の集団のページ（見出しは LSHADE-SPACMA (Mohamed et al., 2017)、小見出し m and C from all points、実測と条件はそのまま）→ FCP の更新 → 配分の推移。EA4eig: 配分のページ → 固有ベクトル交叉のページ（見出しは EA4eig (Bujok & Kolenovský, 2022)、小見出し Eigen crossover in the DE components と [Guo & Yang, CoBiDE]）。
+- 前後のノート（Contents、手法の地図、報酬と規則、LSHADE-SPACMA と EA4eig の最初のページ、付録の 2 枚）を新しい流れに。本編 45 枚、付録 9 枚。

@@ -79,7 +79,8 @@ plt.Figure.savefig = savefig
 calls = sys.argv[1:] or """blackbox slope_fails ea_cycle p7_body combine_flows lpsr_strip cma_vs_iso_strip de_run_strip
 shade_wheel fixed_shares biedrzycki_bars summary_thumbs cma_de_table flow_icons de_tuning shade_memory_run lshade_effect
 reward_kinds rule_kinds spacma_fcp example_icons card_icons signal_icons icon_fair
-design_choices bbob_groups hard_functions eig_crossover shared_population handover summary_cols de_tuning_bars""".split()
+design_choices bbob_groups hard_functions eig_crossover shared_population handover summary_cols de_tuning_bars
+reward_rule goal_problem approaches""".split()
 for c in calls:
     getattr(figs, c)()
 for st in ['intro','sample','mean','cov','sigma']: figs.cma_wheel(st)

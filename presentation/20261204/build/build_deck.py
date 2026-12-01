@@ -489,9 +489,9 @@ def s_toc(current=0):
                    "手順を一つずつ見たあと、設定の選び方の難しさを見ます。"
                    "そのあと、設計の選択肢の例として、パラメータ制御の SHADE と、集団の大きさを変える L-SHADE を紹介します。",
                 3: "ここから本題の組み合わせ方です。"
-                   "まず二つの手法の得意な地形を比べ、組み合わせ方の分類を見ます。"
-                   "そのうえで、評価をどう配るかという配分と、手法の間で情報をどう渡すかという協調の二つに分けて見ます。"
-                   "最後に、二つの手法 LSHADE-SPACMA と EA4eig を詳しく見て、BBOB での結果を見ます。",
+                   "まず二つの手法の得意な地形を比べ、配分と協調という二つの問いを示します。"
+                   "どの手法にも共通する配分の仕組みを見たあと、LSHADE-SPACMA と EA4eig を手法ごとに詳しく見て、それぞれの協調の工夫も見ます。"
+                   "最後に BBOB での結果を見ます。",
                 4: "組み合わせることの効果を、二つの面から見ます。"
                    "一つ目は、前の章で見た EA4eig の部品を一つずつ外して比べた研究です。"
                    "二つ目は、競技会の優勝手法の移り変わりです。",
@@ -669,7 +669,7 @@ def s_aos_eq():
 
 def s_rules():
     s = content("Allocation: reward and rule of each method",
-                "学ぶ手法を、前の 2 枚の二つの焦点、報酬と規則で並べました。上の 3 つが 2022 年までの手法、下の 3 つが 2024 年以降の手法です。"
+                "学ぶ手法を、前のスライドの二つの焦点、報酬と規則で並べました。上の 3 つが 2022 年までの手法、下の 3 つが 2024 年以降の手法です。"
                 "EBOwithCMAR は、蝶の行動をもとにした EBO に、CMA-ES を使う段階を加えた手法です。"
                 "EA4eig の部品の CoBiDE、IDEbd、jSO は、どれも DE を改良した手法です。EA4eig はこのあと詳しく見ます。"
                 "mLSHADE-RL は、L-SHADE を土台にした DE の 3 つの変異の式に、相対的な改善量で確率を配ります。確率は 0.1 から 0.9 に収めます。再スタートと局所探索も持ちますが、これらは配分の対象ではありません。"
@@ -771,9 +771,58 @@ def s_combo_results():
               "Best, worst and rank by the mean error among the methods of each block")
 
 
+def s_alloc_coop():
+    s = content("Allocation and cooperation",
+                "組み合わせた手法を、二つの問いで見ていきます。"
+                "一つ目は配分、つまりどの手法にどれだけ評価を配るかです。"
+                "左の棒のように、新しい点を各手法に作らせる割合を持つことは、組み合わせた手法すべてに共通です。"
+                "違うのは、その割合を実行前に決めるか、実行中に学ぶかです。これは共通の枠組みで、次から 4 枚で見ます。"
+                "二つ目は協調、つまり手法の間で何を渡すかです。こちらは手法ごとに工夫が違います。"
+                "LSHADE-SPACMA では、CMA-ES が L-SHADE の点も含めた集団全体から平均と共分散を学びます。"
+                "EA4eig では、DE の部品が CMA-ES の考え方の固有ベクトルの座標で交叉します。"
+                "この二つは、手法を詳しく見るところで、それぞれの手法のページで実測とともに見ます。"
+                "PAP は集団の間で良い点をやり取りし、HSES は前の段階の集団から次の段階を始め、RL-DAS は切り替えのときに各手法の内部の状態を保存します。"
+                "この三つは、配分の手法を並べたスライドで、手法の名前の横に添えます。")
+    top = BODY_T - I(0.05); gap = I(0.3); w = (CW - gap) // 2; h = I(4.75); pad = I(0.3)
+    for k, (hd, sub) in enumerate([("Allocation", "Common to every combined method"),
+                                   ("Cooperation", "Different in each method")]):
+        x = MX + k * (w + gap)
+        box(s, x, top, w, h, fill=TINT)
+        text(s, x, top + I(0.2), w, I(0.45), [[B(hd)]], align=PP_ALIGN.CENTER)
+        text(s, x, top + I(0.65), w, I(0.4), sub, size=T_SEC, color=MUTED, align=PP_ALIGN.CENTER)
+    # allocation: a share of new points per method, set before or learned during the run
+    x0 = MX + pad; bw_ = w - 2 * pad; y = top + I(1.75); bh = I(0.62)
+    parts = [("DE 1", 0.3, RGBColor(0xED, 0xB4, 0x8A), INK), ("DE 2", 0.45, VERM, WHITE), ("ES", 0.25, BLUE, WHITE)]
+    cx = x0
+    for nm, f_, col, tc in parts:
+        ww = int(bw_ * f_)
+        shape(s, MSO_SHAPE.RECTANGLE, cx, y, ww, bh, fill=col)
+        text(s, cx, y, ww, bh, nm, size=T_SEC, bold=True, color=tc, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        cx += ww
+    text(s, x0, y + bh + I(0.1), bw_, I(0.4), "Share of new points of each method", size=T_SEC, color=MUTED,
+         align=PP_ALIGN.CENTER)
+    text(s, x0, y + bh + I(0.75), bw_, I(1.2),
+         [{"runs": [B("Fixed"), R("   set before the run", MUTED)], "gap": 0},
+          {"runs": [B("Learned"), R("   from success during the run", MUTED)], "gap": 6}], size=T_SEC + 2,
+         align=PP_ALIGN.CENTER, spacing=1.0)
+    # cooperation: what passes between methods, and where it is shown
+    x1 = MX + w + gap + pad
+    rows = [("LSHADE-SPACMA", "m and C from all points"), ("EA4eig", "Eigen crossover in the DE components"),
+            ("PAP", "Best points exchanged"), ("HSES", "Population of one stage starts the next"),
+            ("RL-DAS", "Each algorithm’s state kept")]
+    y = top + I(1.25); rh = I(0.58)
+    for k, (nm, what) in enumerate(rows):
+        if k == 2:
+            y += I(0.16)
+        text(s, x1, y, w - 2 * pad, rh, [[B(nm, HYB)], {"runs": [R(what, INK)], "gap": 0}], size=T_SEC,
+             spacing=0.95)
+        y += rh + I(0.06)
+    source(s, "Note: LSHADE-SPACMA and EA4eig in their own pages, PAP, HSES and RL-DAS on the map of methods")
+
+
 def s_ways():
     s = content("Ways of combining",
-                "組み合わせ方を、Talbi の分類の二つの軸で整理します。"
+                "組み合わせ方の別の整理として、Talbi の分類の二つの軸を示します。本編は、配分と協調の二つの問いで整理しました。"
                 "横の軸は、手法を順に使う relay と、同時に協力させる teamwork です。"
                 "縦の軸は、それぞれ完結した手法をまとめて組み合わせる high-level と、ある手法の中の一つの働きを別の手法で置き換える low-level です。"
                 "HSES は段階を決まった順に進めるので、high-level の relay です。"
@@ -783,8 +832,7 @@ def s_ways():
                 "CoBiDE と EA4eig の DE の部品は、CMA-ES の考え方の固有ベクトルの座標で交叉します。この三つは low-level の teamwork です。"
                 "low-level の relay にあたる手法は、今日は扱いません。"
                 "どの組み合わせ方でも、問いは二つです。"
-                "一つ目は、評価をどの手法に配るかという配分です。二つ目は、手法の間でどんな情報を渡すかという協調です。"
-                "この順に見ていきます。")
+                "一つ目は、評価をどの手法に配るかという配分です。二つ目は、手法の間でどんな情報を渡すかという協調です。")
     top = BODY_T - I(0.05)
     lw, hh = I(2.15), I(0.62)
     cws = [I(3.95), CW - lw - I(0.15) - I(3.95)]              # relay holds one item, teamwork three
@@ -828,10 +876,10 @@ def s_ways():
     source(s, ["talbi2002"])
 
 
-def s_coop_shared():
-    s = content("Cooperation: shared population",
-                "ここから二つ目の問い、協調です。一つ目は集団の共有です。"
-                "LSHADE-SPACMA では、CMA-ES は自分の標本だけでなく、L-SHADE が作った点も含めた集団全体の上位から、平均 m と共分散 C を学びます。"
+def s_spacma_shared():
+    s = content("LSHADE-SPACMA",
+                "LSHADE-SPACMA の協調の工夫です。"
+                "CMA-ES は自分の標本だけでなく、L-SHADE が作った点も含めた集団全体の上位から、平均 m と共分散 C を学びます。"
                 "左の例で、左の図は CMA-ES が自分の標本の良い点だけから C を学ぶ場合で、点が少ないので形はまだ円に近いままです。"
                 "右の図は集団全体の良い半分から学ぶ場合で、谷に沿って並んだ L-SHADE の点のおかげで、1 世代で谷の向きに伸びます。"
                 "これを実際に確かめました。私たちの組み合わせで、点の半分を L-SHADE、半分を CMA-ES に固定して回し、違いは CMA-ES が m と C を何から学ぶかだけにしました。"
@@ -839,31 +887,40 @@ def s_coop_shared():
                 "真ん中の図は、C の形と谷の形のずれです。1 なら C の形が谷にちょうど合っています。"
                 "全体から学ぶと、約 4,000 回の評価でずれが 4 ほどまで下がりました。自分の点だけでは同じころ 100 以上で、追いつくのは約 8,000 回です。"
                 "右の図の誤差も、全体から学ぶ方がずっと速く下がりました。7,500 回の評価で、10 のマイナス 10 乗と 10 のマイナス 3 乗です。"
-                "回転した楕円体だけの結果で、局所解の多い関数では確かめていません。")
-    picture_centered(s, "shared_population.png", SW // 2, BODY_T - I(0.05), w=I(11.4))
+                "回転した楕円体だけの結果で、局所解の多い関数では確かめていません。"
+                "次は、配分の FCP の更新です。")
+    method_head(s, "LSHADE-SPACMA", "Mohamed et al., 2017", HYB)
+    text(s, MX, BODY_T - I(0.05), CW, I(0.42), [[B("m and C from all points", HYB)]], size=T_BODY - 1)
+    picture_centered(s, "shared_population.png", SW // 2, BODY_T + I(0.45), w=I(10.2))
     source(s, ["mohamed"], "Setup: Our hybrid with 60 points, half to L-SHADE and half to CMA-ES, fixed | "
                            "CMA-ES with the standard step-size rule, only the source of m and C differs | "
-                           "Rotated ellipsoid, 10 variables, median of 7 runs")
+                           "Rotated ellipsoid, 10 variables, median of 7 runs", headline=False)
 
 
-def s_coop_eig():
-    s = content("Cooperation: eigen crossover",
-                "二つ目は、CMA-ES の考え方を DE の中に入れる例、固有ベクトル交叉です。"
+def s_ea4_eig():
+    s = content("EA4eig",
+                "EA4eig の協調の工夫、名前の eig にあたる固有ベクトル交叉です。CMA-ES の考え方を DE の部品の中に入れています。"
                 "DE の普通の交叉は座標軸ごとに変異点 v と元の点 x_i を混ぜるので、試行点 u は座標軸に沿った長方形の角になります。"
-                "そのため、最良の CR が地形の回転で変わりました。"
+                "そのため、Best CR のスライドで、最良の CR が地形の回転で変わりました。"
                 "固有ベクトル交叉は、集団の良い半分の共分散の固有ベクトルを新しい座標軸にして、その座標で交叉します。"
                 "左の例のように、長方形が谷の向きに回り、u が谷に沿って置かれます。"
-                "CoBiDE はこれを世代ごとに確率 0.4 で使い、EA4eig では DE 系の 3 つの部品すべてが点ごとに確率 0.4 で使います。CMA-ES の部品は使いません。"
+                "EA4eig では DE 系の 3 つの部品、CoBiDE、IDEbd、jSO が、点ごとに確率 0.4 で使います。CMA-ES の部品は使いません。CoBiDE は単独の手法としても、世代ごとに確率 0.4 で使います。"
                 "右は実際に走らせた結果で、Best CR のスライドと同じ二つの地形と条件で、毎世代必ず固有ベクトル交叉を使う版と比べました。"
                 "斜めに細長い谷では、CR が 0.1 でも 0.9 でも誤差が 10 のマイナス 10 乗ほどまで下がり、CR の選び方がほぼ問題でなくなります。"
                 "一方、変数が独立な Rastrigin 関数では、CR が 0.1 のときの強みが消え、誤差が 10 のマイナス 10 乗から 21 に悪化しました。"
                 "座標軸に沿った探し方が効く関数では、その利点を捨てることになります。"
-                "そのため実際の手法は、確率で普通の交叉と使い分けています。")
-    picture_centered(s, "eig_crossover.png", SW // 2, BODY_T - I(0.05), w=I(11.0))
-    source(s, ["guo2015eig", "wang2014cobide"],
+                "そのため実際の手法は、確率で普通の交叉と使い分けています。"
+                "次に、この二つの組み合わせを部品と比べた結果を見ます。")
+    method_head(s, "EA4eig", "Bujok & Kolenovský, 2022", HYB)
+    keys = ["guo2015eig", "wang2014cobide"]
+    text(s, MX, BODY_T - I(0.05), CW, I(0.42),
+         [[B("Eigen crossover in the DE components", HYB), R(" " + mark(keys), MUTED, size=14, base=30000)]],
+         size=T_BODY - 1)
+    picture_centered(s, "eig_crossover.png", SW // 2, BODY_T + I(0.45), w=I(9.2))
+    source(s, ["bujok"] + keys,
            "Setup: Basic DE with 50 points, F = 0.5, 10 variables, median of 7 runs | "
            "Eigen crossover in every generation, eigenvectors of the best half of the population | "
-           "Rastrigin for many local minima, rotated ellipsoid for the elongated valley")
+           "Rastrigin for many local minima, rotated ellipsoid for the elongated valley", headline=False)
 
 
 def s_coop_handover():
@@ -873,7 +930,7 @@ def s_coop_handover():
                 "HSES は、変数ごとに探す段階の集団を CMA-ES の段階の最初の集団にし、CMA-ES の段階の集団から再び変数ごとに探します。"
                 "RL-DAS は三つの DE で一つの集団を進め、2,500 回の評価ごとに使う DE を切り替えます。"
                 "切り替えるときに、各 DE の記憶や成功の履歴などの内部の状態を保存しておき、次にその DE に戻るときに戻します。"
-                "引き継ぐものは、点だけのもの、集団全体、内部の状態まで含むもの、と段階があります。"
+                "引き継ぐものは、点だけのもの、集団全体、内部の状態まで含むもの、と段階があります。本編では、配分の手法を並べたスライドで名前の横に添えました。"
                 "図は考え方を示す模式図です。")
     pic = picture_centered(s, "handover.png", SW // 2, BODY_T + I(0.5), w=CW)
     from figs import HANDOVER_GEOM as HG
@@ -892,7 +949,7 @@ def s_ea4_both():
     s = content("EA4eig",
                 "もう一つ、EA4eig を詳しく見ます。2022 年に発表された、4 つの手法を組み合わせた手法です。"
                 "CoBiDE、IDEbd、CMA-ES、jSO の 4 つの部品が、一つの集団を進めます。"
-                "名前の eig は、協調のところで見た固有ベクトル交叉のことで、DE 系の 3 つの部品が使います。"
+                "名前の eig は固有ベクトル交叉のことで、DE 系の 3 つの部品が使います。これが EA4eig の協調の工夫で、次のページで見ます。"
                 "配分は、毎世代、成功回数 s_h に比例した確率でルーレットを回し、当たった一つの部品だけがその世代を進めます。"
                 "DE 系の 3 つでは、試行点が親に勝つたびに成功を 1 と数えます。CMA-ES では、生成した点が集団の最悪の点に勝つたびに 1 と数えます。"
                 "成功回数は最初は 2 で、当たった部品の成功が足されていきます。"
@@ -1495,29 +1552,28 @@ def _early(headline, note, items):
 def s_map():
     s = content("Allocation: fixed and learned methods",
                 "組み合わせる手法を、各演算子に配る新しい点の割合をどう決めるかで分けます。"
-                "上の段 Fixed は実行の前に決めておく手法、下の段 Learned は実行中の結果から学ぶ手法です。"
-                                "横の位置は発表の年です。"
-                "どちらの考え方も 2009 年ごろからあります。"
-                "2022 年より後の手法は Learned の段にあります。2024 年の mLSHADE-RL と RL-DAS、2025 年の RDEx です。"
-                "RL-DAS は、どの手法に切り替えるかの規則を、多くの問題で前もって学習しておく点が他と違います。"
-                "上の段の 3 つには、何を固定しているかを灰色で添えました。"
-                "PAP は Population-based Algorithm Portfolio の略で、手法ごとに別の集団と評価回数の予算を持たせます。"
-                "CoDE は Composite DE の略で、1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。毎回 3 倍の評価回数を使います。"
-                "HSES は Hybrid Sampling Evolution Strategy の略で、変数ごとに探す段階、CMA-ES の段階、もう一度変数ごとに探す段階を、決まった順に行います。"
-                "どれも実行中の結果を見て配分を変えることはありません。割合の推移の図は付録にあります。"
-                "次の 3 枚で、下の段の手法の成功の測り方、確率への変え方、手法ごとの一覧を見ます。")
+                "上の段 Fixed は実行の前に決めておく手法、下の段 Learned は実行中の結果から学ぶ手法です。横の位置は発表の年です。"
+                "どちらの考え方も 2009 年ごろからあり、2022 年より後の手法は Learned の段にあります。"
+                "灰色の字は、それぞれの手法が何を固定しているか、そして手法の間で何を渡すかです。"
+                "PAP は Population-based Algorithm Portfolio の略で、手法ごとに別の集団と予算を持たせ、一定の世代ごとに良い点をやり取りします。"
+                "CoDE は Composite DE の略で、1 つの点から 3 つの演算子で 1 点ずつ作り、一番良いものを残します。"
+                "HSES は Hybrid Sampling Evolution Strategy の略で、変数ごとに探す段階、CMA-ES の段階、もう一度変数ごとに探す段階を決まった順に行い、各段階は前の段階の集団から始めます。"
+                "RL-DAS は、どの手法に切り替えるかを、多くの問題で前もって学習しておきます。切り替えるときに、各手法の記憶や成功の履歴を保存しておき、戻るときに戻します。"
+                "次のスライドで、下の段の手法の報酬の測り方と、確率への変え方を見ます。")
     desc = {"Fixed": "Allocation set\nbefore the run", "Learned": "Allocation learned\nduring the run"}
-    fixed_what = {"PAP": "Separate populations and budgets", "CoDE": "Every operator on each point",
-                  "HSES": "Stages in a fixed order"}          # what each fixed method fixes (the Fixed slide's content)
+    note_of = {"PAP": "Separate populations, best points exchanged", "CoDE": "Every operator on each point",
+               "HSES": "Stages, each from the previous population",
+               "RL-DAS": "Learned switching, each state kept"}   # what each fixes, and the cooperation of PAP, HSES, RL-DAS
     groups = [("Fixed", INK, TINT, [
                   ("Separate populations", [("PAP", 2010, "peng2010", False, "r")]),
                   ("Every operator on each point", [("CoDE", 2011, "wang2011", False, "r")]),
-                  ("Stages in a fixed order", [("HSES", 2018, "zhang2018", True, "r")])]),
+                  ("Stages in a fixed order", [("HSES", 2018, "zhang2018", True, "l")])]),
               ("Learned", INK, TINT, [            # one box type: both groups take the same tint
                   # rows are for legibility: the labels of close years go to different rows
                   ("Success rate or count", [("SaDE", 2009, "qin2009", False, "r"), ("EA4eig", 2022, "bujok", True, "l"),
                                              ("RDEx", 2025, "tao2026", True, "l")]),
-                  ("Survivors", [("AMALGAM-SO", 2009, "vrugt2009", False, "r"), ("RL-DAS", 2024, "guo2024", False, "l")]),
+                  ("Survivors", [("AMALGAM-SO", 2009, "vrugt2009", False, "r")]),
+                  ("Switching", [("RL-DAS", 2024, "guo2024", False, "l")]),
                   ("Improvement", [("MOS", 2010, "latorre2010", False, "r"), ("IMODE", 2020, "sallam", True, "r")]),
                   ("Quality and spread", [("EBOwithCMAR", 2017, "kumar", True, "r")]),
                   ("Improvement", [("LSHADE-SPACMA", 2017, "mohamed", False, "l"),
@@ -1525,7 +1581,7 @@ def s_map():
     y0r, y1r = 2008.6, 2025.8
     xa, xb = MX + I(3.9), SW - MX - I(0.3)
     X = lambda yr: int(xa + (xb - xa) * (yr - y0r) / (y1r - y0r))
-    rh, gap, y, pad = I(0.36), I(0.16), BODY_T - I(0.05), I(0.12)
+    rh, gap, y, pad = I(0.34), I(0.14), BODY_T - I(0.05), I(0.1)
     used = []
     for gname, gcol, tint, rows in groups:
         gh = len(rows) * rh + 2 * pad
@@ -1542,12 +1598,15 @@ def s_map():
             for nm, yr, key, win, side in items:
                 cx, d = X(yr), I(0.18)
                 shape(s, MSO_SHAPE.OVAL, cx - d // 2, ry + (rh - d) // 2, d, d, fill=gcol, line=gcol, lw=2.0)
-                runs = [[B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)] +
-                        ([R("   " + fixed_what[nm], MUTED, size=16)] if gname == "Fixed" else [])]
+                note = note_of.get(nm)
                 if side == "r":
-                    text(s, cx + I(0.14), ry, I(4.6), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
-                else:
-                    text(s, cx - I(2.84), ry, I(2.7), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE,
+                    runs = [[B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)] +
+                            ([R("   " + note, MUTED, size=16)] if note else [])]
+                    text(s, cx + I(0.14), ry, I(6.0), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE)
+                else:                                        # the note before the name, the name next to its dot
+                    runs = [([R(note + "   ", MUTED, size=16)] if note else []) +
+                            [B(nm, size=T_SEC), R(" " + mark([key]), MUTED, size=14, base=30000)]]
+                    text(s, cx - I(6.14), ry, I(6.0), rh, runs, size=T_SEC, anchor=MSO_ANCHOR.MIDDLE,
                          align=PP_ALIGN.RIGHT)
                 used.append(key)
         y += gh + gap
@@ -1584,36 +1643,25 @@ def s_fixed():
            headline=False)
 
 
-def s_reward():
-    s = content("Allocation: reward of each operator",
-                "実行中に学ぶ手法には、大きく二つの焦点があります。一つ目は各演算子の報酬をどう測るか、二つ目は報酬を選択確率にどう変えるかです。"
-                "このスライドは一つ目の報酬です。上が 1 世代に作った新しい点、下の 3 つのブロックが 3 つの測り方です。"
-                "上の列は 1 世代に作った新しい点の例で、帯ごとに作った演算子です。塗りつぶした丸が改善した点、丸の大きさが改善量です。"
-                "成功率で測ると DE 1 が一番です。自己適応型の DE である SaDE がこの測り方です。EA4eig は成功の回数を数えます。"
-                "次の集団に生き残った点の数で測っても DE 1 です。複数の手法で一つの集団を進める AMALGAM-SO がこの測り方です。"
-                "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。"
-                "Multiple Offspring Sampling の MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
-                "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。各棒グラフで名前が太字の演算子が一番です。")
-    from figs import REWARD_BLOCKS as RB
-    pic = picture_centered(s, "reward_kinds.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
-    source(s, "Note: Illustrative new points")       # the methods that use each measure are named in the talk
-
-
-def s_rule():
-    s = content("Allocation: rewards to operator choice",
-                "二つ目の焦点、報酬から演算子の選び方を決める規則です。"
-                "上が前のスライドの成功率を報酬にしたもの、下の 3 つのブロックが同じ報酬を 3 つの規則に通した結果です。名前が太字の演算子が、その規則で一番多く使われる演算子です。"
-                "最初の二つは選択確率を決め、UCB は演算子を一つ選びます。"
+def s_reward_rule():
+    s = content("Allocation: reward and operator choice",
+                "実行中に学ぶ手法には、二つの焦点があります。各演算子の報酬をどう測るかと、報酬から演算子の選び方をどう決めるかです。"
+                "上の行が報酬、下の行が規則です。"
+                "一番上は 1 世代に作った新しい点の例で、帯ごとに作った演算子です。塗りつぶした丸が改善した点、大きさが改善量です。"
+                "成功率で測ると DE 1 が一番です。自己適応型の DE である SaDE がこの測り方で、EA4eig は成功の回数を数えます。"
+                "次の集団に生き残った点の数で測っても DE 1 です。AMALGAM-SO がこの測り方です。"
+                "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
+                "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。"
+                "下の行は、成功率を報酬にして、3 つの規則に通した結果です。名前が太字の演算子が、その規則で一番多く使われます。"
                 "Probability matching は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
-                "式の K は演算子の数、p_min は確率の下限で、ここでは 0.1 です。"
-                "報酬 0.50、0.30、0.25 を合計 1.05 で割って 0.7 を掛け、0.1 を足すと、0.43、0.30、0.27 になります。"
-                "Adaptive pursuit は、いま最良の演算子の確率を上限 p_max に向けて β ずつ近づけ、他は下限に近づけます。"
-                "図の棒は、同じ報酬が続いたときに行き着く値です。"
-                "UCB bandit は確率を出しません。平均の報酬に、あまり使っていない演算子ほど大きいボーナスを足したスコアを比べ、最大の演算子を選びます。"
-                "ここでは使った回数の少ない ES が選ばれました。"
+                "K は演算子の数、p_min は確率の下限で、ここでは 0.1 です。報酬 0.50、0.30、0.25 から、0.43、0.30、0.27 になります。"
+                "Adaptive pursuit は、いま最良の演算子の確率を上限 p_max に近づけ、他は下限に近づけます。棒は同じ報酬が続いたときに行き着く値です。"
+                "UCB bandit は確率を出しません。平均の報酬に、あまり使っていない演算子ほど大きいボーナス、斜線の部分を足して、最大の演算子を一つ選びます。ここでは使った回数の少ない ES が選ばれました。"
                 "UCB の N は全体の使用回数、n_k は演算子 k の使用回数、C はボーナスの重みで、CMA-ES の共分散とは別のものです。")
-    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T - I(0.05), w=I(11.0))
-    source(s, ["thierens", "fialho"], "Note: Lower bound 0.1, illustrative use counts for UCB")
+    picture_centered(s, "reward_rule.png", SW // 2, BODY_T - I(0.12), w=CW)
+    source(s, ["thierens", "fialho"], "Note: Illustrative new points, lower bound 0.1, illustrative use counts for UCB",
+           headline=True)
+
 
 def s_early():
     _early("The first methods fixed the allocation in advance",
@@ -1919,14 +1967,14 @@ def spacma_page(s, stage):
 
 def s_spacma_flow():
     s = content("LSHADE-SPACMA",
-                "L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA を詳しく見ます。"
+                "ここからは手法ごとに、配分と協調の仕組みを詳しく見ます。まず L-SHADE と CMA-ES を組み合わせた LSHADE-SPACMA です。"
                 "SPA は、F と CR の片方だけを先に適応させる半パラメータ適応のことです。"
                 "形は配分のところで見た共通のループと同じです。"
                 "演算子が L-SHADE と CMA-ES の二つで、選択確率は L-SHADE に回す割合 FCP です。"
                 "左は 1 世代の集団で、色がそれぞれの点の担当です。"
                 "L-SHADE に回った点は、上位の点に向かう変異と交叉で試行点を作ります。"
                 "CMA-ES に回った点は、正規分布から新しい点を引きます。"
-                "CMA-ES が集団全体の上位から平均と共分散を学ぶことは、協調のところで見ました。"
+                "CMA-ES が集団全体の上位から平均と共分散を学ぶ協調の工夫は、次のページで見ます。"
                 "カードの N のとおり、集団は L-SHADE と同じく予算に比例して小さくします。")
     spacma_page(s, "intro")
     full_name(s, "L-SHADE with Semi-Parameter Adaptation, combined with CMA-ES")
@@ -1963,12 +2011,14 @@ title_slide()
 s_problem(); s_examples(); s_hard(); s_ea(); s_goal(); s_approach()
 s_cma_flow(); s_cma_sample(); s_cma_mean(); s_cma_cov(); s_cma_sigma(); s_cma_gif()
 s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_tuning(); s_shade_draw(); s_lpsr_gif()
-s_dependence(); s_ways()
-s_loop(); s_map(); s_reward(); s_rule(); s_rules()
-s_coop_shared(); s_coop_eig(); s_coop_handover()
-s_spacma_flow(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_combo_results(); s_bbob(); s_hard_solved()
+s_dependence(); s_alloc_coop()
+s_loop(); s_map(); s_reward_rule(); s_rules()
+s_spacma_flow(); s_spacma_shared(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_ea4_eig()
+s_combo_results(); s_bbob(); s_hard_solved()
 s_biedrzycki(); s_winners()
-s_summary(); s_refs()
+s_summary()
+cite("talbi2002")                             # first cited in the appendix (Ways of combining): still on References
+s_refs()
 MAIN_TOTAL = _PAGE                            # pages of the main flow, title to references
 for tb, n in PAGE_BOXES:
     tb.text_frame.paragraphs[0].runs[0].text = f"{n}/{MAIN_TOTAL}"
@@ -1976,7 +2026,7 @@ for tb, n in PAGE_BOXES:
 s_appendix()
 SECTION = "Background"; s_design()
 SECTION = "DE"; s_de_run(); s_shade(); s_lshade_effect()
-SECTION = "Combination"; s_fixed(); s_ea4_reset()
+SECTION = "Combination"; s_ways(); s_fixed(); s_coop_handover(); s_ea4_reset()
 
 # Figure notes (conditions of a run, or that values are an illustration): centred under the slide's main picture,
 # just below the lowest element of the body, so they read as part of the figure and not as a reference.
