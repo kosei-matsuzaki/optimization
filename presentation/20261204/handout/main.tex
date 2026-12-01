@@ -178,6 +178,7 @@ Fig.~\ref{fig:derun} は多峰の Rastrigin 関数で，DE と既定の設定の
 DE では散らばった集団が一つの局所解に留まらずに最適解のまわりへ集まっていく．
 CMA-ES は 1 世代 6 点の分布がすぐに縮み，最適解の隣の局所解に止まった．
 100 回ずつ走らせると，930 回の評価までに最良の点が最適解の谷に入ったのは DE が 96 回，CMA-ES が 28 回だった．
+1 世代 30 点にした CMA-ES でも 74 回だった．
 一方，座標ごとの交叉は座標系に依存するので，$CR$ が小さいと回転した問題に弱い．
 
 
@@ -190,7 +191,7 @@ Table~\ref{tab:tuning} は筆者の実装の DE/rand/1/bin を 10 変数，50 �
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.58\textwidth]{../build/figs/de_run_strip.png}
-  \caption{DE/rand/1/bin with 30 points, $F = 0.5$ and $CR = 0.9$, and pycma with its default 6 points per generation, on the Rastrigin function in 2 variables. Columns are the evaluations used. For CMA-ES the ellipse is the distribution and the line is the path of its mean. The star is the optimum. The counts on the left, Near the optimum, are the runs out of 100 whose best point came within 0.5 of the optimum.}
+  \caption{DE/rand/1/bin with 30 points, $F = 0.5$ and $CR = 0.9$, and pycma with its default 6 points per generation, on the Rastrigin function in 2 variables. Columns are the evaluations used. For CMA-ES the ellipse marks one standard deviation of the distribution and the line is the path of its mean. The star is the optimum. The counts on the left, Near the optimum, are the runs out of 100 whose best point came within 0.5 of the optimum.}
   \label{fig:derun}
 \end{figure*}
 
@@ -235,7 +236,7 @@ Fig.~\ref{fig:shade} は筆者の再実装の SHADE を Table~\ref{tab:tuning} �
 Rastrigin 関数では解いている途中に 0.1 近くまで下がり，回転楕円体関数ではすぐに 0.9 を超える．
 どちらも，Table~\ref{tab:tuning} で最も良かった固定の $CR$ に近づく．
 ただし Rastrigin 関数では，実行の後半に再び 0.5 前後まで上がる．
-記憶は直近に改善した値を追うので，一つの値に留まるとは限らない．
+集団がほぼ最適解の谷に入った 2 万回の評価のあたりからで，改善量の重みを外すと消えた．谷の中では大きな $CR$ ほど一度に大きく改善するためと考えられる．
 
 \begin{figure*}[t]
   \centering
@@ -332,7 +333,6 @@ CEC 2018 で 1 位の \textbf{HSES}~\cite{zhang2018hses} は，変数ごとに�
 Table~\ref{tab:reward} は同じ 1 世代に作った新しい点を三つの測り方で数えた例である．
 成功率と生き残りの数では，小さな改善を何度もした DE 1 が一番になる．
 改善量の合計では，一度だけ大きく改善した ES が一番になる．
-改善量にも，平均ではなく直近の最大値を使う測り方があり，まれな大きな改善を重く見る~\cite{fialho2008extreme}．
 
 \begin{table}[t]
 \centering\footnotesize
@@ -382,8 +382,6 @@ UCB 規則では，演算子 $k$ の平均報酬 $\hat{q}_k$ と使用回数 $n_
 Table~\ref{tab:reward} の例では，報酬は最も小さいが使用回数も少ない ES が選ばれる．
 
 
-探索が進むと良い演算子は変わるので，直近の窓だけで報酬を数える変種もある~\cite{fialho2010}．
-
 \subsection{競技会の上位手法の配分規則}
 進化計算の国際会議 IEEE CEC では，ほぼ毎年，単一目的の連続最適化の競技会が開かれている．
 その上位手法の多くは DE の演算子と CMA-ES を一つの集団で共有し，上で見た型の規則で配分する．
@@ -406,11 +404,11 @@ EA4eig~\cite{bujok2022}\newline CEC 2022, 1st$^\dagger$ & CoBiDE, IDEbd, CMA-ES,
 \par\smallskip\raggedright\footnotesize $^\dagger$ After a bound-handling bug was fixed, the recomputed CEC 2022 ranking puts EA4eig 2nd~\cite{biedrzycki2026}. The rules are read from the authors' competition code.
 \end{table*}
 
+2024 年以降の mLSHADE-RL~\cite{chauhan2024mlshaderl} と RDEx~\cite{tao2026rdex} も DE の変異の式に改善量に応じた確率を配る．RL-DAS~\cite{guo2024rldas} は三つの DE を切り替える規則を，多くの問題で深層強化学習により前もって学ぶ．
 \textbf{LSHADE-SPACMA}~\cite{mohamed2017} は L-SHADE と CMA-ES の二つを点ごとに使い分ける．
 詳しくは次節で見る．
 \textbf{EBOwithCMAR}~\cite{kumar2017} は，蝶の行動を模した最適化 EBO の演算子で進む大きな部分集団と，CMA-ES の小さな部分集団を持つ．
 一定世代ごとに，最良値の良さと部分集団の広がりを正規化して足した指標で実行確率を決め，その後に良い解を交換する．
-枠組みは UMOEA-II~\cite{elsayed2016umoea2} と同じである．
 部分集団 $i$ の最良値を正規化した $NQ_i$ と，最良点のまわりの広がりを正規化した $NDiv_i$ から
 \begin{align}
   I_i &= (1 - NQ_i) + NDiv_i, \\
@@ -427,12 +425,9 @@ EA4eig~\cite{bujok2022}\newline CEC 2022, 1st$^\dagger$ & CoBiDE, IDEbd, CMA-ES,
 とし，次の世代では各点を確率 $p_k$ で演算子 $k$ に割り当てる．
 論文本文は質と多様性で配分すると述べるが，公開コードは改善量だけを使っている．
 \textbf{EA4eig}~\cite{bujok2022} は CoBiDE~\cite{wang2014cobide}，IDEbd，CMA-ES，jSO~\cite{brest2017} の 4 つの部品のうち 1 つを毎世代ルーレットで選び，世代全体を任せる．
-名前の eig は，固有ベクトルの座標系で交叉する演算子~\cite{guo2015} を使うことに由来する．
 選ばれる確率は初期値 2 の成功回数 $s_h$ に比例する．
 $p_h = s_h / \sum_j s_j$ がどれか一つでも $1/20$ を下回ると，全員の成功回数を初期値に戻す．
 DE の部品は試行点が親に勝つたびに，CMA-ES は生成した点が集団の最悪の点に勝つたびに成功と数える．
-CMA-ES の平均は共有集団の上位半分から取るので，他の部品が集団を動かすと CMA-ES が学習した分布の形が古くなりうる．
-どの手法も選択確率に下限を設けるか，下がりすぎたら戻すので，全部品に評価が残る．
 
 
 \subsection{LSHADE-SPACMA の詳細}
@@ -469,9 +464,9 @@ FCP は改善量の合計で決まるので，大きく進める段階の方法�
 Biedrzycki~\cite{biedrzycki2026} は CEC 2022 の優勝手法 EA4eig を詳しく分析し，次のことを示した．
 \begin{itemize}
   \setlength{\itemsep}{0pt}
-  \item jSO の部品に範囲外の点を評価する不具合があった．修正して順位を計算し直すと EA4eig は 2 位になる．
-  \item 部品の組合せ 17 通りを比べると，4 つすべてを使う既定の構成は 15 位で，IDEbd と jSO の 2 つだけの構成が 1 位だった．既定の構成から固有ベクトル交叉を外すと順位はさらに下がり，CoBiDE 単独は最下位だった．Table~\ref{tab:biedr} に一部を示す．
-  \item IDEbd 自身にも，集団を縮めた後に反復数の上限が壊れる不具合があった．他の部品が評価回数を消費していたので隠れていた．修正すると IDEbd 単独が IDEbd と jSO の組合せを上回る．
+  \item jSO の部品に範囲外の点を評価する不具合があった．修正して CEC 2022 の順位を計算し直すと EA4eig は 2 位になる．
+  \item この修正の後で部品の組合せ 17 通りを比べると，4 つすべてを使う既定の構成は 15 位で，IDEbd と jSO の 2 つだけの構成が 1 位だった．既定の構成から固有ベクトル交叉を外すと順位はさらに下がり，CoBiDE 単独は最下位だった．Table~\ref{tab:biedr} に一部を示す．
+  \item IDEbd 自身にも，反復数の上限を最初の集団の大きさから計算する不具合と，選ぶ点の番号の範囲の誤りがあった．他の部品が評価回数を消費していたので隠れていた．修正後に 8 通りを比べると IDEbd 単独が最も良かった．
   \item 最も影響の大きいパラメータ 2 つはコードの中に直接書かれていた．最終的な単純化版は C++ で 244 行で，元の Matlab の 716 行より短い．
 \end{itemize}
 組み合わせた構成が部品の少ない構成に負けた理由として，著者は四つを挙げている．
@@ -479,7 +474,7 @@ Biedrzycki~\cite{biedrzycki2026} は CEC 2022 の優勝手法 EA4eig を詳し�
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{CEC 2022 scores of three EA4eig configurations in 10-D and 20-D over 30 runs, from Table 2 of Biedrzycki~\cite{biedrzycki2026}. Higher is better. The rank is among the 17 combinations of components compared there.}
+\caption{CEC 2022 scores of three EA4eig configurations in 10-D and 20-D over 30 runs, from Table 2 of Biedrzycki~\cite{biedrzycki2026}, with the bound bug fixed and the IDEbd bugs not yet fixed. Higher is better. The rank is among the 17 combinations of components compared there.}
 \label{tab:biedr}
 \begin{tabular}{@{}lrr@{}}
 \toprule
@@ -495,11 +490,12 @@ CoBiDE alone & 97,200 & 17 \\
 競技会でも，組み合わせた手法が毎年勝つわけではない．
 Table~\ref{tab:winners} に本稿で扱う年の優勝手法を並べた．
 CEC 2024 の優勝手法 L-SRTDE~\cite{stanovov2024} は，成功率で設定を適応させる単一戦略の DE である．
-優勝手法には，複数の手法を組み合わせたものと単一の DE を磨き込んだものが交互に現れる．
+CEC 2025 の優勝手法 RDEx~\cite{tao2026rdex} は，DE の二つの変異の式に改善量の割合で確率を配る．
+CMA-ES のような手法をまるごと組み合わせた手法は 2022 年より後は勝っていないが，DE の演算子への配分は上位に残っている．
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Winners of the IEEE CEC single-objective bound-constrained competitions in the years discussed here. Combined methods and single DEs take turns.}
+\caption{Winners of the IEEE CEC single-objective bound-constrained competitions in the years discussed here.}
 \label{tab:winners}
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}lllY@{}}
@@ -508,14 +504,15 @@ Year & Winner & Type & Components \\
 \midrule
 2014 & L-SHADE~\cite{tanabe2014} & single DE & \\
 2017 & EBOwithCMAR~\cite{kumar2017} & combined & DE-like, CMA-ES \\
-2018 & HSES~\cite{zhang2018hses} & combined & per variable, CMA-ES \\
+2018 & HSES~\cite{zhang2018hses} & combined & sampling per variable, CMA-ES \\
 2020 & IMODE~\cite{sallam2020imode} & combined & three DE operators \\
 2021 & NL-SHADE-RSP~\cite{stanovov2021} & single DE & \\
 2022 & EA4eig~\cite{bujok2022}$^\dagger$ & combined & 3 DEs, CMA-ES \\
 2024 & L-SRTDE~\cite{stanovov2024} & single DE & \\
+2025 & RDEx~\cite{tao2026rdex} & combined & two DE operators \\
 \bottomrule
 \end{tabularx}
-\par\smallskip\raggedright\footnotesize $^\dagger$ 2nd after a bug fix~\cite{biedrzycki2026}. The years 2018 to 2022 come from the organizers' and secondary reports. Other years are left out because their rules differed, and 2015 allowed per-problem tuning.
+\par\smallskip\raggedright\footnotesize $^\dagger$ 2nd in the CEC 2022 ranking recomputed after a bug fix~\cite{biedrzycki2026}. Years with a different format or no published winner are left out: 2015 (a learning-based track), 2016 (two tracks), 2019 (the 100-Digit Challenge) and 2023 (no published description of the winner).
 \end{table}
 また Biedrzycki~\cite{biedrzycki2024ranking} は，CEC 2022 の順位が順位付けの方法とパラメータ調整で入れ替わることを示している．
 
@@ -531,7 +528,7 @@ Year & Winner & Type & Components \\
 \begin{itemize}
   \setlength{\itemsep}{0pt}
   \item \textbf{部品の寄与}．部品の多い手法ほど不具合や不要な部品が隠れやすい~\cite{biedrzycki2026}．部品を一つずつ外した比較で確かめられる．
-  \item \textbf{報酬の測り方}．改善量は短期的で雑音を含み，探索の段階で良い演算子も変わる~\cite{fialho2010}．大きく進める段階の方法にも偏りやすい．Fig.~\ref{fig:fcp} の細長い谷で序盤に CMA-ES へ多く配られたのも，大きく進める段階に偏る例と読める．
+  \item \textbf{報酬の測り方}．改善量は短期的で雑音を含み，探索の段階で良い演算子も変わる~\cite{fialho2010}．大きく進める段階の方法にも偏りやすい．
   \item \textbf{公平な比較}．調整の有無や順位付けの方法で結論が変わる~\cite{biedrzycki2024ranking}．同じ予算で調整した強い基準手法との比較で確かめられる．
 \end{itemize}
 
