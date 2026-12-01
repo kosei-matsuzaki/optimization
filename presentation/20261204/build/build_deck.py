@@ -1235,7 +1235,7 @@ def s_reward():
 def s_rule():
     s = content("Learned methods: rewards to probabilities",
                 "二つ目の焦点、報酬を選択確率に変える規則です。"
-                "報酬には前のスライドの成功率を使います。同じ報酬を 3 つの規則に通すと、選択確率がこれだけ変わります。"
+                "上が前のスライドの成功率を報酬にしたもの、下の 3 つのブロックが同じ報酬を 3 つの規則に通した選択確率です。濃い棒がその規則で多く配られる演算子です。"
                 "Probability matching は報酬にほぼ比例させるので、どの演算子にも点が配られます。"
                 "Adaptive pursuit は、いま最良の演算子の確率を上限 p_max に向けて β ずつ近づけ、他は下限に近づけます。"
                 "図の棒は、同じ報酬が続いたときに行き着く値です。"
@@ -1243,7 +1243,7 @@ def s_rule():
                 "ここでは使った回数の少ない ES が選ばれました。"
                 "式は要点だけにしました。Probability matching の c は合計を 1 にする係数で、正確には (1 − K p_min) / Σ q_j です。"
                 "UCB の N は全体の使用回数、n_k は演算子 k の使用回数、C はボーナスの重みで、CMA-ES の共分散とは別のものです。")
-    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=CW)
+    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T - I(0.05), w=I(11.0))
     source(s, ["thierens", "fialho"], "Note: Lower bound 0.1, illustrative use counts for UCB")
 
 def s_early():

@@ -3108,57 +3108,59 @@ def reward_kinds():
 
 
 def rule_kinds(bars_only=False):
-    """The same rewards (left) through three rules (columns). Each column: the probabilities as bars, the rule's
-    name, its formula and one line on what it does, so each formula sits under its own result.
-    bars_only: the charts alone, for the handout, which sets the formulas in its text."""
-    q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1   # success rates, as on the slide before
+    """In the form of the reward slide: top, the rewards (success rates) of the three operators; below, three
+    side-by-side blocks, one per rule, each with its name, the probabilities it gives as bars (the operator it
+    favours in full colour) and its formula under the bars. bars_only is kept for old callers."""
+    from matplotlib.colors import to_rgba
+    from matplotlib.patches import FancyBboxPatch
+    g_ = REWARD_BLOCKS
+    q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
     n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
-    FW, FH = 12.0, (2.95 if bars_only else 4.35)
+    FW, FH = 12.0, 5.0                               # the rewards on top, GROUP_GAP clear of the blocks
     fig = plt.figure(figsize=(FW, FH))
-    ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    yb = 0.75 if bars_only else 2.1                   # bottom of the charts; names and the rest go below
-    hb = FH - yb - 0.45
-    specs = [("Rewards " + r"$q_k$", q, None, None, 0.1, 1.9),
-             ("Probability matching", pm, r"p_k = p_{\min} + c\, q_k",
-              "Proportional to reward", 3.05, 2.3),
-             ("Adaptive pursuit", ap, r"p_{\mathrm{best}} \rightarrow p_{\max}",
-              "Most to the current best", 6.1, 2.3),
-             ("UCB bandit", None, r"\max_k\ \ \hat{q}_k + C \sqrt{\ln N / n_k}",
-              "Bonus if rarely used", 9.15, 2.3)]
-    for t, d, eq, what, x, w in specs:
-        a = fig.add_axes([x / FW, yb / FH, w / FW, hb / FH])
-        if d is not None:
-            a.bar(range(3), d, color=cols, width=0.62)
-            for i, v in enumerate(d):
-                a.text(i, v + 0.02, M(f"{v:.2f}"), ha="center", va="bottom", fontsize=18, color=DARK)
-            a.set_ylim(0, 1.0)
-        else:
-            a.bar(range(3), q, color=cols, width=0.62)
-            a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.62, lw=1.5)
-            best = int(np.argmax(q + bonus))
-            a.text(0, q[0] + bonus[0] + 0.02, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)
-            a.text(best, q[best] + bonus[best] + 0.02, "Selected", ha="center", va="bottom", fontsize=18,
-                   color=DARK, fontweight="bold")
-            a.set_ylim(0, 1.0)
-        a.set_xticks([])
-        pick = int(np.argmax(q + bonus)) if d is None else -1
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
+
+    def bars(a, vals, hi, fmt="{:.2f}", top=1.0, extra=None):
+        cl = [c if (hi is None or i == hi) else to_rgba(c, 0.3) for i, c in enumerate(cols)]
+        a.bar(range(3), vals, color=cl, width=0.62)
+        if extra is not None:                    # UCB: the bonus on top of the reward, hatched
+            ec = [c if i == hi else to_rgba(c, 0.35) for i, c in enumerate(cols)]
+            a.bar(range(3), extra, bottom=vals, color="white", edgecolor=ec, hatch="//", width=0.62, lw=1.5)
+        tops = vals + (extra if extra is not None else 0)
+        if extra is not None:
+            a.text(0, tops[0] + 0.03, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)
+        for i, v in enumerate(vals):
+            if extra is None:
+                a.text(i, tops[i] + 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18,
+                       color=DARK if (hi is None or i == hi) else GRAY)
+        a.set_ylim(0, top); a.set_yticks([]); a.set_xticks([]); a.set_facecolor("none")
         for i, nm in enumerate(names):
-            a.text(i, -0.14, nm, transform=a.get_xaxis_transform(), ha="center", va="baseline", fontsize=18,
-                   color=DARK, fontweight="bold" if i == pick else "normal")
-        a.set_yticks([]); a.tick_params(length=0)
+            a.annotate(nm, (i, 0), xycoords=("data", "axes fraction"), xytext=(0, -6), textcoords="offset points",
+                       ha="center", va="top", fontsize=18, color=DARK if (hi is None or i == hi) else GRAY,
+                       fontweight="bold" if i == hi else "normal")
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
-        cx = x + w / 2
-        ax0.text(cx, yb - 0.42, t, ha="center", va="top", fontsize=19, color=DARK, fontweight="bold")
-        if eq and not bars_only:                 # under its own chart: the formula, then what it does
-            ax0.text(cx, yb - 1.05, f"${eq}$", ha="center", va="center", fontsize=19, color=DARK)
-            ax0.text(cx, yb - 1.5, what, ha="center", va="center", fontsize=18, color=GRAY)
-    ax0.add_artist(FancyArrowPatch((2.2, yb + hb * 0.45), (2.85, yb + hb * 0.45), arrowstyle="-|>",
-                                   mutation_scale=22, color=DARK, lw=2.4))
-    _check_margin(fig, "rule_kinds", right=12.0, left=0.0)
+        a.tick_params(length=0)
+    # top: the rewards, a small chart centred, its title above
+    ax.text(FW / 2, FH - 0.04, "Success rate " + r"$q_k$", ha="center", va="top", fontsize=19, color=DARK)
+    a = fig.add_axes([(FW / 2 - 1.1) / FW, (FH - 1.42) / FH, 2.2 / FW, 0.92 / FH])
+    bars(a, q, None, top=0.62)
+    # three blocks
+    bw, gap, bh = g_["bw"], g_["gap"], 2.8
+    specs = [("Probability matching", pm, None, None, r"p_k = p_{\min} + c\, q_k"),
+             ("Adaptive pursuit", ap, 0, None, r"p_{\mathrm{best}} \rightarrow p_{\max}"),
+             ("UCB bandit", q, int(np.argmax(q + bonus)), bonus, r"\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
+    for k, (name, vals, hi, extra, eq) in enumerate(specs):
+        bx = k * (bw + gap)
+        ax.add_patch(FancyBboxPatch((bx, 0), bw, bh, boxstyle="round,pad=0,rounding_size=0.12", fc=PANEL,
+                                    ec="none", zorder=0))
+        ax.text(bx + bw / 2, bh - 0.22, name, ha="center", va="center", fontsize=19, color=DARK, fontweight="bold")
+        a = fig.add_axes([(bx + 0.55) / FW, 0.95 / FH, (bw - 1.1) / FW, (bh - 1.45) / FH])
+        bars(a, vals, hi, top=1.0, extra=extra)
+        ax.text(bx + bw / 2, 0.3, f"${eq}$", ha="center", va="center", fontsize=19, color=DARK)
     fig.savefig(OUT / ("rule_bars.png" if bars_only else "rule_kinds.png"), transparent=True, bbox_inches=None)
     plt.close(fig)
 
