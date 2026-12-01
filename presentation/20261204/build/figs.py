@@ -4920,18 +4920,30 @@ def goal_problem():
     plt.close(fig)
 
 
-# three cards in figure inches (x0, x1); the titles, the examples and their citations are slide text
-AP = dict(FW=12.0, FH=4.75, cards=((0.0, 3.05), (3.2, 8.05), (8.2, 12.0)), body=1.12, rows=0.88, S=1.85)
+# three cards of the same width in figure inches; titles, sub-lines and the example lines are slide text
+AP = dict(FW=12.0, FH=4.9, cards=((0.0, 3.9), (4.05, 7.95), (8.1, 12.0)), head=1.0, P=1.52, gap=0.35)
+
+
+def _ap_layout():
+    """Panels of each card (two per card, the same places in every card) and the line of the captions."""
+    top = AP["FH"] - AP["head"] - 0.1
+    py = top - AP["P"]
+    xs = [[(x0 + x1) / 2 - AP["P"] - AP["gap"] / 2, (x0 + x1) / 2 + AP["gap"] / 2] for x0, x1 in AP["cards"]]
+    return xs, py, py - CAP_GAP - 0.62          # panel lefts, panel bottom, top of the example lines
 
 
 def approaches():
-    """Slide 8: the three directions of research as cards. New components (the step "generation of new points"
-    of the loop, badge 2), improved components (one design choice changed: parent selection, badge 1, and the
-    run-level choices with their small real runs), and the combination of methods (today's topic: evaluations
-    move to the better search during a run, the bars of the old approach block)."""
+    """Slide 8: the three directions of research on the same landscape and the same parents (the population at
+    g = 0 of slide 6). 1 a new rule for new points: a normal distribution learned from the best half, and a scaled
+    difference of two points. 2 the same DE rule with a fixed, too large F (1.4) and an adapted F (0.5), one
+    generation with the same random choices, new points better than their parent filled. 3 both rules on one
+    population, with an example share of the new points."""
     from matplotlib.patches import FancyBboxPatch
     E = _ea_gen()
-    FW, FH = AP["FW"], AP["FH"]
+    f, lim, Par = E["f"], E["lim"], E["snaps"][0]
+    fit = np.array([f(p) for p in Par])
+    FW, FH, P = AP["FW"], AP["FH"], AP["P"]
+    xs, py, _ = _ap_layout()
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     for k, (x0, x1) in enumerate(AP["cards"]):
@@ -4939,51 +4951,59 @@ def approaches():
         ax0.add_patch(FancyBboxPatch((x0 + 0.01, 0.02), x1 - x0 - 0.02, FH - 0.04,
                                      boxstyle="round,pad=0,rounding_size=0.15", fc="white" if lit else PANEL,
                                      ec=DARK if lit else PANEL_EDGE, lw=2.2 if lit else 1.0, zorder=0))
-    top = FH - AP["body"]                        # the content starts under the title and its sub-line
-    # 1 new components: step 2 of the loop
-    x0, x1 = AP["cards"][0]; S = AP["S"]
-    xs = (x0 + x1) / 2 - S / 2; ys = top - 0.15 - S
-    a = fig.add_axes([xs / FW, ys / FH, S / FW, S / FH])
-    _ea_step(a, 1, E, scale=1.1)
-    _badge(ax0, xs, ys + S, 2, EA_PT)
-    ax0.text((x0 + x1) / 2, ys - CAP_GAP, "Generation of\nnew points", ha="center", va="top", fontsize=19,
-             color=DARK, linespacing=1.0)
-    AP["new_y"] = ys - CAP_GAP - 0.72             # top of the examples
-    # 2 improved components: parent selection (step 1) and the choices over the run
-    x0, x1 = AP["cards"][1]; rh = AP["rows"]
-    iw, ih = 1.1, 0.5
-    ix = x0 + 0.95                               # leaves room for the y labels (CR, N, 180) inside the card
-    runs = _run_data()
-    for r in range(4):
-        yc = top - 0.3 - r * rh
-        if r == 0:
-            s_ = 0.72
-            a = fig.add_axes([(ix + (iw - s_) / 2) / FW, (yc - s_ / 2) / FH, s_ / FW, s_ / FH])
-            _ea_step(a, 0, E, scale=0.6)
-            _badge(ax0, ix + (iw - s_) / 2, yc + s_ / 2, 1, EA_PT, r=0.14)
-        else:
-            a = fig.add_axes([ix / FW, (yc - ih / 2) / FH, iw / FW, ih / FH])
-            _run_icon(a, r - 1, runs, xlabel=False)
-            a.set_yticklabels([]) if r == 3 else None
-    AP["imp_x"] = ix + iw + 0.3
-    # 3 combination: the evaluations move to the search that works, on the elongated valley
-    x0, x1 = AP["cards"][2]; INKC, MID = "#2F3A45", "#7F8E9C"
-    bw = 0.95; Pb = 1.9; yb = 0.85
-    gap = (x1 - x0 - 0.5 - 3 * bw) / 2
-    ax0.text((x0 + x1) / 2, yb + Pb + TITLE_GAP, "Evaluations to\nthe better search", ha="center", va="bottom",
-             fontsize=18, color=GRAY, linespacing=1.0)
-    for k, (sh, lab) in enumerate(zip([0.5, 0.25, 0.1], ["Start", "Middle", "End"])):
-        x = x0 + 0.25 + k * (bw + gap)
-        ax0.add_patch(plt.Rectangle((x, yb + Pb * (1 - sh)), bw, Pb * sh, color=INKC, lw=0))
-        ax0.add_patch(plt.Rectangle((x, yb), bw, Pb * (1 - sh), color=MID, lw=0))
-        ax0.text(x + bw / 2, yb - CAP_GAP, lab, ha="center", va="top", fontsize=18, color=DARK)
-    x = x0 + 0.25
-    ax0.text(x + bw / 2, yb + Pb * 0.75, "Wide\nspread", ha="center", va="center", fontsize=16, color="white",
-             fontweight="bold", linespacing=1.0)
-    ax0.text(x + bw / 2, yb + Pb * 0.25, "Diagonal\nsteps", ha="center", va="center", fontsize=16, color="white",
-             fontweight="bold", linespacing=1.0)
-    ax0.text((x0 + x1) / 2, yb - CAP_GAP - 0.34, "On the elongated valley", ha="center", va="top", fontsize=18,
-             color=GRAY)
+    PG = "#5A6470"                                      # the parents, as the neutral points of slide 6
+
+    def panel(card, j):
+        a = fig.add_axes([xs[card][j] / FW, py / FH, P / FW, P / FH])
+        landscape(a, f, lim, n_levels=9, log=False)
+        points(a, Par, PG, s=34, z=6)
+        return a
+
+    def cap(card, j, t):
+        ax0.text(xs[card][j] + P / 2, py - CAP_GAP, t, ha="center", va="top", fontsize=18, color=DARK, linespacing=1.0)
+    best = Par[np.argsort(fit)[:5]]
+    m, C = best.mean(0), np.cov(best.T) + 0.05 * np.eye(2)
+    rng = np.random.default_rng(10)
+    idx = np.array([rng.choice(np.delete(np.arange(len(Par)), i), 3, replace=False) for i in range(len(Par))])
+    clip = lambda V: np.clip(V, -lim + 0.15, lim - 0.15)
+    samples = m + rng.standard_normal((6, 2)) @ np.linalg.cholesky(C).T
+    # 1 new rules: a normal distribution, a difference of two points
+    a = panel(0, 0)
+    _ellipse(a, m, C, BLUE, lw=2.4, z=7); points(a, samples, BLUE, s=46, z=8)
+    cap(0, 0, "Normal\ndistribution")
+    a = panel(0, 1)
+    V = Par[idx[:, 0]] + 0.5 * (Par[idx[:, 1]] - Par[idx[:, 2]])
+    # one construction drawn out (x_r3 -> x_r2, then F times it from x_r1): the longest difference whose x_r1 and
+    # new point stay clear of the optimum's star
+    ok = [k for k in range(len(V)) if np.linalg.norm(Par[idx[k, 0]] - f.c) > 1.0 and np.linalg.norm(V[k] - f.c) > 0.6
+          and np.all(np.abs(V[k]) < lim - 0.3)]
+    i = max(ok, key=lambda k: np.linalg.norm(Par[idx[k, 1]] - Par[idx[k, 2]]))
+    r1, r2, r3 = Par[idx[i]]
+    _arrow(a, r3, r2, DARK, lw=1.6, ms=11)
+    _arrow(a, r1, V[i], VERM, lw=2.2, ms=13)
+    points(a, clip(V), VERM, s=46, z=8)
+    cap(0, 1, "Difference of\ntwo points")
+    # 2 the same rule, F fixed too large or adapted: filled = better than its parent
+    for j, (F_, t) in enumerate(((1.4, "Fixed setting"), (0.5, "Adapted setting"))):
+        a = panel(1, j)
+        V = Par[idx[:, 0]] + F_ * (Par[idx[:, 1]] - Par[idx[:, 2]])
+        better = np.array([f(v) for v in V]) < fit
+        Vc = clip(V)
+        a.scatter(*Vc[better].T, s=46, color=VERM, edgecolors="white", linewidths=1.0, zorder=8)
+        a.scatter(*Vc[~better].T, s=40, facecolors="white", edgecolors=VERM, linewidths=1.8, zorder=8)
+        cap(1, j, f"{t}\n{int(better.sum())} of {len(V)} better")
+    # 3 both rules on one population, and the share of the new points
+    a = panel(2, 0)
+    _ellipse(a, m, C, BLUE, lw=2.4, z=7)
+    V = Par[idx[:, 0]] + 0.5 * (Par[idx[:, 1]] - Par[idx[:, 2]])
+    points(a, clip(V[:6]), VERM, s=46, z=8); points(a, samples[:4], BLUE, s=46, z=8)
+    cap(2, 0, "Two rules on\none population")
+    bx = xs[2][1] + P / 2 - 0.3                       # the share bar in the second panel's place
+    for y0_, h_, c_, t_ in ((py, 0.6 * P, VERM, "60%"), (py + 0.6 * P, 0.4 * P, BLUE, "40%")):
+        ax0.add_patch(plt.Rectangle((bx, y0_), 0.6, h_, color=c_, lw=0, zorder=2))
+        ax0.text(bx + 0.3, y0_ + h_ / 2, M(t_), ha="center", va="center", fontsize=18, color="white", zorder=3)
+    cap(2, 1, "Example share\nof new points")
+    # the key of the colours, once, under the cards' figures is not needed: the slide's sub-lines name the rules
     _check_margin(fig, "approaches", right=FW, left=0)
     fig.savefig(OUT / "approaches.png", transparent=True, bbox_inches=None)
     plt.close(fig)

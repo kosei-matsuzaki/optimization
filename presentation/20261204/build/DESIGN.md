@@ -495,3 +495,12 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Summary の 1 列目を Approaches / Three directions of research に、小図の 3 行目を Combination of methods に。
 - Contents の Background の説明を Black-box optimization and approaches に。ノート（6〜9 枚目と最初の Contents）を、1 世代 → 目的と問題 → 研究の三つの方向 → 今日の話題の組み合わせ → BBOB の流れに。
 - 本編 47 枚（1/47〜47/47）、付録は区切りと 6 枚、計 54 枚。
+
+### 2026-12-01 追記: 8 枚目のカードの図を作り直し（ユーザーの指示）
+
+- 指摘: 各カードの図が分かりにくく、後で出る図（SHADE の CR の記憶、L-SHADE の線、IPOP の実走、配分の棒）を借りていた。
+- `approaches`（幾何は `figs.AP` と `_ap_layout`）: 3 枚のカードを同じ幅にし、どのカードも 6 枚目の世代 0 と同じ地形と同じ親の集団（灰色の 10 点）に、2 枚の小さな図を同じ位置で並べる。キャプションは図の下、例の行はその下（スライドの文字）。
+  - New components「A new rule for new points」: 良い半分の点の正規分布（青い楕円と新しい点）と、2 点の差（黒い矢印、F = 0.5 で足した朱色の矢印、全員の新しい点）。例 CMA-ES 2001、DE 1997。
+  - Improved components「One part of a rule improved」: 同じ DE の規則を同じ親と同じ乱数で 1 世代、F = 1.4（Fixed setting）と F = 0.5（Adapted setting）。親より良い点を塗り、悪い点を白抜きに。実際の計算で 2 of 10 better と 6 of 10 better。例は部品ごとに 1 行（Settings SHADE 2013、Population size L-SHADE 2014、Parents SPS 2015、Restart IPOP-CMA-ES 2005）。手順の番号の印はなくした。
+  - Combination of methods（Today’s topic、Rice の番号）: 同じ親に二つの規則の新しい点を一緒に（青の標本と朱の差の点）、右に新しい点の割合の例の棒（60% / 40%、手法の色）。割合は例。
+- 文献番号はカードの左から読む順。ノートを新しい図に合わせて書き直し（塗りの点が親より良い点、配分と協調の導入）。

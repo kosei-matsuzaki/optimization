@@ -1362,59 +1362,53 @@ def s_goal():
 def s_approach():
     s = content("Approaches in evolutionary computation",
                 "この問題に、進化計算の研究は大きく三つの方向で取り組んでいます。"
-                "カードの丸い番号は、進化計算の 1 世代のスライドの手順の番号です。"
-                "一つ目は新しい部品を作る方向です。2 の新しい点の作り方そのものを新しくします。代表が、このあと説明する 2001 年の CMA-ES と 1997 年の DE です。"
-                "二つ目は部品を改良する方向で、設計の選択肢の一つを変えます。"
-                "1 の親の選択を変えた例が 2015 年の SPS で、長い間良くならない点の親を、成功した点の記録から取ります。"
-                "実行全体にわたる選択肢もあります。"
-                "パラメータ制御は設定を実行の中で学ぶことで、例は 2013 年の SHADE です。線は実際の実行での CR の推移です。"
-                "集団の大きさは、2014 年の L-SHADE のように評価が進むにつれて点を減らします。"
-                "再スタートは、止まったら始め直すことで、2005 年の IPOP-CMA-ES は始め直すたびに点の数を 2 倍にします。線は回転した Rastrigin 関数での実際の実行で、点線が再スタートです。"
+                "三つのカードは、どれも進化計算の 1 世代のスライドと同じ地形と同じ親の集団、灰色の点を使っています。変わるのは新しい点の作り方だけです。"
+                "一つ目は、新しい点を作る新しい規則を作る方向です。"
+                "左は、良い半分の点から正規分布を作り、そこから新しい点を引く規則です。CMA-ES の考え方です。"
+                "右は、2 点の差を倍率 F で縮めて別の点に足す規則です。黒い矢印が差、朱色の矢印がそれを足したもので、DE の考え方です。"
+                "代表が、このあと説明する 2001 年の CMA-ES と 1997 年の DE です。"
+                "二つ目は、規則はそのままで、その一部を良くする方向です。"
+                "図は同じ DE の規則を、同じ親と同じ乱数で 1 世代だけ回した例です。塗りつぶした点が親より良くなった点です。"
+                "倍率 F を 1.4 に固定した左では、新しい点が地形の外へ飛び、10 点のうち 2 点しか良くなりません。"
+                "F を 0.5 にした右では、良い谷のまわりに点が来て、6 点が良くなりました。"
+                "SHADE は F と CR のような設定を実行の中で学びます。L-SHADE は集団の大きさを、SPS は親の選び方を、IPOP-CMA-ES は止まったときの再スタートを改良しました。"
                 "DE の改良は、2024 年の L-SRTDE まで続いています。"
-                "三つ目が今日の話題の、いくつかの手法を一つの実行の中で組み合わせる方向です。"
-                "うまくいっている探し方に、多くの評価を配ります。"
-                "右の棒は、細長い谷で、二つの探し方への評価の配分が実行の途中で変わる様子の例です。最初は半々でも、うまくいく斜めの探し方に次第に多く配ります。"
+                "三つ目が今日の話題の、いくつかの規則を一つの実行の中で組み合わせる方向です。"
+                "同じ親から、正規分布の点と差の点を一緒に作ります。"
+                "右の棒は、新しい点をどちらの規則にどれだけ作らせるかの例で、この割合をどう決めるかが配分の問題です。"
+                "また、正規分布は朱色の点も含めた集団全体から作れるので、手法の間で情報をやり取りできます。これが協調です。"
                 "どの手法にどれだけ評価を配るかという問いは、Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
                 "このあと、手法を比べる標準のテスト関数 BBOB を見てから、部品になる CMA-ES と DE を説明します。")
-    from figs import AP
-    for k in ["hansen2001", "storn", "guo2015sps", "tanabe2013", "tanabe2014", "auger2005", "rice"]:
+    from figs import AP, _ap_layout
+    keys = ["hansen2001", "storn", "tanabe2013", "tanabe2014", "guo2015sps", "auger2005", "rice"]
+    for k in keys:
         cite(k)                                   # numbered in reading order: cards left to right
     pic = picture(s, "approaches.png", MX, BODY_T - I(0.05), w=CW)
     sc = pic.width / I(AP["FW"])
     Y = lambda y: pic.top + int(I(AP["FH"] - y) * sc)
     X = lambda x: pic.left + int(I(x) * sc)
     sup = lambda k: R(" " + mark([k]), MUTED, size=14, base=30000)
-    heads = [("New components", None, [R("New ways to make points", MUTED)]),
-             ("Improved components", None, [R("One design choice changed", MUTED)]),
+    heads = [("New components", None, [R("A new rule for new points", MUTED)]),
+             ("Improved components", None, [R("One part of a rule improved", MUTED)]),
              ("Combination of methods", "rice", [B("Today’s topic")])]
     for (x0, x1), (hd, key, sub) in zip(AP["cards"], heads):
         w = X(x1) - X(x0)
-        text(s, X(x0), Y(AP["FH"] - 0.16), w, I(0.42), [[B(hd)] + ([sup(key)] if key else [])], size=20,
+        text(s, X(x0), Y(AP["FH"] - 0.14), w, I(0.42), [[B(hd)] + ([sup(key)] if key else [])], size=20,
              align=PP_ALIGN.CENTER)
-        text(s, X(x0), Y(AP["FH"] - 0.56), w, I(0.36), [sub], size=T_SEC, align=PP_ALIGN.CENTER)
-    # new components: the two methods explained next, under step 2
-    top = AP["FH"] - AP["body"]
-    x0, x1 = AP["cards"][0]
-    ys = top - 0.15 - AP["S"] - 0.1 - 0.72
-    text(s, X(x0), Y(ys), X(x1) - X(x0), I(0.7),
-         [{"runs": [B("CMA-ES", BLUE), R(" 2001", MUTED), sup("hansen2001")], "gap": 0},
-          {"runs": [B("DE", VERM), R(" 1997", MUTED), sup("storn")], "gap": 0}], size=T_SEC,
-         align=PP_ALIGN.CENTER, spacing=1.0)
-    # improved components: one row per design choice, beside its picture
-    x0, x1 = AP["cards"][1]
-    tx = x0 + 0.75 + 1.3 + 0.22
-    rows = [("Parent selection", "SPS", VERM, " 2015", "guo2015sps"),
-            ("Parameter control", "SHADE", VERM, " 2013", "tanabe2013"),
-            ("Population size", "L-SHADE", VERM, " 2014", "tanabe2014"),
-            ("Restart", "IPOP-CMA-ES", BLUE, " 2005", "auger2005")]
-    for r, (nm, meth, col, yr, key) in enumerate(rows):
-        yc = top - 0.3 - r * AP["rows"]
-        tb = text(s, X(tx), Y(yc) - I(0.31), I(3.0), I(0.62),
-                  [{"runs": [B(nm)], "gap": 0}, {"runs": [B(meth, col), R(yr, MUTED), sup(key)], "gap": 0}],
-                  size=T_SEC, spacing=1.0, anchor=MSO_ANCHOR.MIDDLE)
-        tb.text_frame.word_wrap = False
-    source(s, sorted(["hansen2001", "storn", "guo2015sps", "tanabe2013", "tanabe2014", "auger2005", "rice"],
-                     key=cite), headline=False)
+        text(s, X(x0), Y(AP["FH"] - 0.53), w, I(0.36), [sub], size=T_SEC, align=PP_ALIGN.CENTER)
+    _, _, ex_top = _ap_layout()
+    lines = [[[B("CMA-ES", BLUE), R(" 2001", MUTED), sup("hansen2001"), R(",  "), B("DE", VERM), R(" 1997", MUTED),
+               sup("storn")]],
+             [[R("Settings, "), B("SHADE", VERM), R(" 2013", MUTED), sup("tanabe2013")],
+              [R("Population size, "), B("L-SHADE", VERM), R(" 2014", MUTED), sup("tanabe2014")],
+              [R("Parents, "), B("SPS", VERM), R(" 2015", MUTED), sup("guo2015sps")],
+              [R("Restart, "), B("IPOP-CMA-ES", BLUE), R(" 2005", MUTED), sup("auger2005")]],
+             []]
+    for (x0, x1), ls in zip(AP["cards"], lines):
+        if ls:
+            text(s, X(x0), Y(ex_top), X(x1) - X(x0), I(1.2), [{"runs": l_, "gap": 0} for l_ in ls], size=T_SEC,
+                 align=PP_ALIGN.CENTER, spacing=1.0)
+    source(s, keys, headline=False)
 
 
 def s_bbob():
