@@ -3035,105 +3035,111 @@ def fixed_shares(named=False):
 
 
 def reward_kinds():
-    """One generation's trials scored three ways: the ranking of the operators depends on what counts."""
+    """One generation's new points (left) scored three ways (right). In each chart the operator that gets the
+    largest reward is in full colour and the others are faded, with what the measure counts written under it,
+    so the change of the top operator reads at a glance."""
+    from matplotlib.colors import to_rgba
     trials = {"DE 1": [0.12, 0.1, 0.18, 0.15, 0.15] + [0] * 5,    # improvement of each trial (0 = no gain)
               "DE 2": [0.35, 0.45, 0.4] + [0] * 7,
               "ES": [2.0] + [0] * 3}
-    FW, FH = 12.0, 4.0
+    FW, FH = 12.0, 3.7
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
-    ax.text(2.25, 3.55, "New points of one generation", ha="center", va="center", fontsize=19, color=DARK)   # over the rows
+    ax.text(2.25, FH - 0.08, "New points of one generation", ha="center", va="top", fontsize=19, color=DARK)
     for r_, (nm, col) in enumerate(OPS3):
-        y = 3.05 - r_ * 0.78
+        y = FH - 0.75 - r_ * 0.72
         ax.text(0.15, y, nm, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
         x = 1.08
-        for j, g in enumerate(trials[nm]):
+        for g in trials[nm]:
             rad = 0.07 + 0.07 * np.sqrt(g / 0.4) if g > 0 else 0.08
-            x += rad                                 # each circle starts 0.14 after the last one ends
+            x += rad
             if g > 0:
-                ax.add_patch(Circle((x, y), 0.07 + 0.07 * np.sqrt(g / 0.4), color=col, zorder=3))
+                ax.add_patch(Circle((x, y), rad, color=col, zorder=3))
             else:
                 ax.add_patch(Circle((x, y), 0.08, fc="white", ec=LIGHT, lw=1.5, zorder=3))
             x += rad + 0.14
-    ax.text(2.25, 0.85, "Filled = improvement, size = amount", ha="center", va="center", fontsize=18, color="#4A4A4A")
-    defs = [("Success rate", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
-            ("Survivors", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
-            ("Improvement", lambda t: float(np.sum(t)), "{:.1f}")]
-    for k, (name, fn, fmt) in enumerate(defs):
+    ax.text(2.25, 0.62, "Filled = improvement, size = amount", ha="center", va="center", fontsize=18,
+            color=GRAY)
+    defs = [("Success rate", "Improved / made", lambda t: np.mean(np.array(t) > 0), "{:.2f}"),
+            ("Survivors", "Points kept", lambda t: float(np.sum(np.array(t) > 0)), "{:.0f}"),
+            ("Improvement", "Sum of the gains", lambda t: float(np.sum(t)), "{:.1f}")]
+    for k, (name, what, fn, fmt) in enumerate(defs):
         q = [fn(trials[nm]) for nm, _ in OPS3]
-        a = fig.add_axes([(5.25 + k * 2.3) / FW, 1.15 / FH, 1.95 / FW, 2.25 / FH])   # names, then the caption below
-        a.bar(range(3), q, color=[c for _, c in OPS3], width=0.7)
-        for i, v in enumerate(q):
-            a.text(i, v + max(q) * 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18, color=DARK)
-        a.set_ylim(0, max(q) * 1.3); a.set_yticks([])
         best = int(np.argmax(q))
-        a.set_xticks([])                         # names on one baseline, the top operator in bold
+        x0 = 5.25 + k * 2.3
+        a = fig.add_axes([x0 / FW, 1.12 / FH, 1.95 / FW, (FH - 1.4) / FH])
+        cols = [c if i == best else to_rgba(c, 0.3) for i, (_, c) in enumerate(OPS3)]
+        a.bar(range(3), q, color=cols, width=0.7)
+        for i, v in enumerate(q):
+            a.text(i, v + max(q) * 0.03, M(fmt.format(v)), ha="center", va="bottom", fontsize=18,
+                   color=DARK if i == best else GRAY)
+        a.set_ylim(0, max(q) * 1.3); a.set_yticks([]); a.set_xticks([])
         for i, (nm, _) in enumerate(OPS3):
             a.text(i, -0.1, nm, transform=a.get_xaxis_transform(), ha="center", va="baseline", fontsize=18,
-                   color=DARK, fontweight="bold" if i == best else "normal")
+                   color=DARK if i == best else GRAY, fontweight="bold" if i == best else "normal")
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
         a.tick_params(length=0)
-        fig.text((5.25 + k * 2.3 + 1.95 / 2) / FW, 0.72 / FH, name, ha="center", va="top", fontsize=19, color=DARK)
-    fig.add_artist(FancyArrowPatch((4.85 / FW, 2.27 / FH), (5.25 / FW, 2.27 / FH), transform=fig.transFigure,
+        fig.text((x0 + 0.975) / FW, 0.74 / FH, name, ha="center", va="top", fontsize=19, color=DARK,
+                 fontweight="bold")
+        fig.text((x0 + 0.975) / FW, 0.4 / FH, what, ha="center", va="top", fontsize=18, color=GRAY)
+    fig.add_artist(FancyArrowPatch((4.75 / FW, 2.2 / FH), (5.15 / FW, 2.2 / FH), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.4))
     fig.savefig(OUT / "reward_kinds.png", transparent=True, bbox_inches=None)
     plt.close(fig)
 
 
 def rule_kinds(bars_only=False):
-    """The same rewards through three rules, each with its formula underneath (illustrative values).
+    """The same rewards (left) through three rules (columns). Each column: the probabilities as bars, the rule's
+    name, its formula and one line on what it does, so each formula sits under its own result.
     bars_only: the charts alone, for the handout, which sets the formulas in its text."""
     q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1   # success rates, as on the slide before
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
     n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
-    FW, FH = 12.0, (2.95 if bars_only else 5.05)
+    FW, FH = 12.0, (2.95 if bars_only else 4.35)
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
-    yb = 0.75 if bars_only else 2.98                  # bottom of the charts; names and captions go below
-    specs = [("Success rate " + r"$q_k$", q, None, None, 0.2, 2.1),          # wide enough for its labels
-             ("Probability matching", pm, r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}",
-              "Proportional to reward", 3.0, 2.45),
-             ("Adaptive pursuit", ap, r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
-              "Most to the current best", 6.05, 2.45),
-             ("UCB bandit", None, r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
-              "Bonus if rarely used", 9.1, 2.45)]
-    cap = {}
+    yb = 0.75 if bars_only else 2.1                   # bottom of the charts; names and the rest go below
+    hb = FH - yb - 0.45
+    specs = [("Rewards " + r"$q_k$", q, None, None, 0.1, 1.9),
+             ("Probability matching", pm, r"p_k = p_{\min} + c\, q_k",
+              "Proportional to reward", 3.05, 2.3),
+             ("Adaptive pursuit", ap, r"p_{\mathrm{best}} \rightarrow p_{\max}",
+              "Most to the current best", 6.1, 2.3),
+             ("UCB bandit", None, r"\max_k\ \ \hat{q}_k + C \sqrt{\ln N / n_k}",
+              "Bonus if rarely used", 9.15, 2.3)]
     for t, d, eq, what, x, w in specs:
-        a = fig.add_axes([x / FW, yb / FH, w / FW, 1.75 / FH])
+        a = fig.add_axes([x / FW, yb / FH, w / FW, hb / FH])
         if d is not None:
-            a.bar(range(3), d, color=cols, width=0.65)
+            a.bar(range(3), d, color=cols, width=0.62)
             for i, v in enumerate(d):
                 a.text(i, v + 0.02, M(f"{v:.2f}"), ha="center", va="bottom", fontsize=18, color=DARK)
             a.set_ylim(0, 1.0)
         else:
-            a.bar(range(3), q, color=cols, width=0.65)
-            a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.65, lw=1.5)
+            a.bar(range(3), q, color=cols, width=0.62)
+            a.bar(range(3), bonus, bottom=q, color="white", edgecolor=cols, hatch="//", width=0.62, lw=1.5)
             best = int(np.argmax(q + bonus))
-            a.text(0, q[0] + bonus[0] + 0.02, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)   # the hatched part
-            a.text(best, q[best] + bonus[best] + 0.02, "Selection", ha="center", va="bottom", fontsize=18, color=DARK,
-                   fontweight="bold")
-            a.set_ylim(0, 1.2)
-        a.set_xticks([])                         # names on one baseline (tick labels align by their tops)
-        pick = int(np.argmax(q + bonus)) if d is None else -1   # the operator with the largest sum is picked
+            a.text(0, q[0] + bonus[0] + 0.02, "Bonus", ha="center", va="bottom", fontsize=18, color=GRAY)
+            a.text(best, q[best] + bonus[best] + 0.02, "Selected", ha="center", va="bottom", fontsize=18,
+                   color=DARK, fontweight="bold")
+            a.set_ylim(0, 1.0)
+        a.set_xticks([])
+        pick = int(np.argmax(q + bonus)) if d is None else -1
         for i, nm in enumerate(names):
             a.text(i, -0.14, nm, transform=a.get_xaxis_transform(), ha="center", va="baseline", fontsize=18,
                    color=DARK, fontweight="bold" if i == pick else "normal")
         a.set_yticks([]); a.tick_params(length=0)
         for sp in ("top", "right", "left"):
             a.spines[sp].set_visible(False)
-        a.text(0.5, -0.4 / 1.75, cap.get(t, t), transform=a.transAxes, ha="center", va="top", fontsize=19, color=DARK)
-        if eq and not bars_only:                 # one row per rule under the charts: name, formula, what it does
-            ry = 1.78 - 0.68 * (specs.index((t, d, eq, what, x, w)) - 1)
-            ax0.text(0.2, ry, t, ha="left", va="center", fontsize=18, color=DARK, fontweight="bold")
-            ax0.text(3.05, ry, f"${eq}$", ha="left", va="center", fontsize=21, color=DARK)
-            ax0.text(8.3, ry, what, ha="left", va="center", fontsize=18, color="#4A4A4A")
-    if not bars_only:
-        ax0.plot([0.15, 11.85], [2.18, 2.18], color=LIGHT, lw=1)          # clear of the captions above
-    ax0.add_artist(FancyArrowPatch((2.4, yb + 0.75), (2.9, yb + 0.75), arrowstyle="-|>", mutation_scale=22,
-                                   color=DARK, lw=2.4))
+        cx = x + w / 2
+        ax0.text(cx, yb - 0.42, t, ha="center", va="top", fontsize=19, color=DARK, fontweight="bold")
+        if eq and not bars_only:                 # under its own chart: the formula, then what it does
+            ax0.text(cx, yb - 1.05, f"${eq}$", ha="center", va="center", fontsize=19, color=DARK)
+            ax0.text(cx, yb - 1.5, what, ha="center", va="center", fontsize=18, color=GRAY)
+    ax0.add_artist(FancyArrowPatch((2.2, yb + hb * 0.45), (2.85, yb + hb * 0.45), arrowstyle="-|>",
+                                   mutation_scale=22, color=DARK, lw=2.4))
     _check_margin(fig, "rule_kinds", right=12.0, left=0.0)
     fig.savefig(OUT / ("rule_bars.png" if bars_only else "rule_kinds.png"), transparent=True, bbox_inches=None)
     plt.close(fig)
