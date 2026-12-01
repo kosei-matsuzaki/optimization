@@ -423,3 +423,21 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 2026-12-01: 32・38 枚目の斜線の追加分から縁取りを外し（縁の線が下の棒より外に出て幅広く見えた）、淡い色の塗りと斜線だけに。
 - 2026-12-01: 44 枚目 Open problems を削除（44 枚）。43 枚目の Summary を 3 つの並んだブロックに（題、背景で立てた問い、その答えの図、分かったこと）。図は summary_cols（得意な地形の上の CMA-ES と DE、LSHADE-SPACMA の配分の推移、2 部品と 4 部品の得点）。Contents の Summary を Main points に。
 - 2026-12-01: 3・4 枚目を入れ替え（Black-box optimization の定義の図が先、例が後）、見出しを Black-box optimization / Examples of black-box optimization に。7 枚目の見出しを Combining searches に。Problem は各地形の下に地形名とそれに合う探し方（図と同じ色）、Approach は棒の中に探し方の名前と On the elongated valley、説明を Evaluations to the better search に。
+
+## 2026-12-01 レビューの指摘の反映（A1〜A6、B7〜B14、C15〜C17、D）
+- 構成: EA4eig の 2 枚を組み合わせの章の LSHADE-SPACMA の配分の直後へ。5 章を Effects of combining（Components removed and competition results）に改名し、部品の分析と CEC の優勝手法の 2 枚に。上の目次・Contents・Summary の 3 列目・章のノートを合わせた。
+- 20 枚目: DE だけの実走（`de_only_strip`、30・120・330・930 回の評価、成功回数なし）。見出し DE on many local minima。比較は 27 枚目だけ。配布資料の Fig. 3 は 2 段の `de_run_strip` のままで、CMA-ES の楕円を 1 標準偏差にして枠に収めた。
+- 27 枚目の注: 1 世代の点の数（谷 CMA-ES 12・DE 20、局所解 CMA-ES 既定 6・DE 30）、BBOB の条件（10 変数、COCO、誤差 10^-8 までの評価回数）。図の下の注は「10^-8」を上付きの run にする。pycma を 30 点にすると同じ条件で 74/100（ノート）。
+- 21 枚目の注に関数（Rastrigin は変数が独立、回転楕円体は変数が絡む）。23 枚目の再上昇は同じ実装で確かめた理由をノートに（集団が最適解の谷に入る 2 万評価から、改善量の重みを外すと消える、0 での切り捨てを引き直しにしても残る）。
+- カードの式: 全カード 22 pt で縮めない（`_formula_box` は縮める代わりに収まらない式を報告）。式の欄を 0.72 in に（FORM、FBOX、SYM_Y、SUB_Y、EX_TOP を 0.06 下げた）。平均と共分散の和は右に添字を付ける形（共分散は Σ_i）、σ と FCP の分数は \dfrac。
+- 9 枚目: σ を点線の円と横向きの矢印で（10 枚目と同じ描き方）、実線の楕円が C。11 枚目 Old m を十字の横に。13 枚目の σ の例を最初の 20 世代の線形軸にし、Larger σ / Smaller σ を線の横に。
+- 6 枚目の手順名 Best 5 / New points nearby / Best 10 of all 20。7 枚目 Goal を Optimum on many functions、谷の点を大きく。
+- 22 枚目 SHADE: コロンと式風の凡例をやめ、塗りの丸 Improved / 白抜き Not improved の小さな凡例。繰り返しの単位を DE と同じ Repeated for each point, every generation に。
+- 30・41 枚目の HSES の段を Sampling per variable に（30 枚目は帯を 0.345 / 0.31 / 0.345、図の幾何は `figs.FIXED_GEOM` でスライドと共有。41 枚目は 2 行のチップ）。
+- 31・32 枚目: 棒は全部その演算子の色のまま、一番の演算子は太字の名前だけで示す。32 枚目の見出しを Learned methods: rewards to operator choice、UCB は Chosen の印でスコアから一つ選ぶ形、Probability matching の式を p_k = p_min + (1 − K p_min) q_k / Σ_j q_j に（0.43 / 0.30 / 0.27）。
+- 29 枚目の地図に mLSHADE-RL 2024、RL-DAS 2024、RDEx 2025（軸を 2025.8 まで、ラベルが重ならない行に配置）。33 枚目の表を 6 行（LSHADE-SPACMA、EBOwithCMAR、EA4eig、mLSHADE-RL、RL-DAS、RDEx、行 0.74 in、チップ 0.44 in）、見出し Learned methods: reward and rule of each method。REFS に chauhan2024・guo2024（IEEE TSMC と略記）・tao2026。参考文献は 28 件で 1 枚 2 列のまま。
+- 34 枚目: 青い点を N(m, C) からの標本にし、楕円（2 標準偏差）を点の上に。35 枚目: 題を図の上 TITLE_GAP、図のキャプションの下端をカードの下端に、棒を図の下端に立て、矢印を棒の中ほどの高さに。
+- 37・38 枚目のカードの題 One component per generation / Reset at a probability below 1/20。
+- 40 枚目: Rank n of 17 variants、注に「Bounds bug fixed, IDEbd bugs not yet fixed」「Rank among 17 combinations of the four components」、右のカードを CEC 2022 rank of EA4eig, 2nd after a bug fix / IDEbd alone best after its fixes / Two key settings hidden in the code に。
+- 41 枚目: 見出し CEC winners, 2014 to 2025、2025 年 RDEx（灰色、DE 1・DE 2）、点の色の凡例、注 Years with a different format or no published winner omitted（図のない slide でも図の下の注を置けるように `_fig_note_top` と左余白の扱いを追加）。
+- Summary: 2 列目 More CMA-ES early on the elongated valley、3 列目の題 Effects of combining・More components, not always better。
