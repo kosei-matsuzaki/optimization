@@ -1217,53 +1217,28 @@ def s_fixed():
            headline=False)
 
 
-def learned_steps(s, active):
-    """The two questions of a learned method, as a small row under the headline: (1) the reward of each
-    operator, (2) the rule that turns rewards into probabilities. The one this slide is about is filled.
-    Returns the y under the row, where the body starts."""
-    labels = ["Reward of each operator", "Rewards to probabilities"]
-    pad, h, sz = I(0.14), I(0.36), 16
-    ws = [I(text_width(f"{k + 1}  " + l, sz, True)) + 2 * pad + I(0.05) for k, l in enumerate(labels)]
-    gap = I(0.55)
-    x = MX; y = BODY_T - I(0.12)
-    for k, (lab, w) in enumerate(zip(labels, ws)):
-        on = k == active
-        shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, fill=INK if on else TINT,
-              line=None if on else BORDER, lw=0.75, radius=0.18)
-        text(s, x + pad, y, w - 2 * pad, h, [[B(f"{k + 1}  ", WHITE if on else FAINT), B(lab, WHITE if on else FAINT)]],
-             size=sz, anchor=MSO_ANCHOR.MIDDLE).text_frame.word_wrap = False
-        if k == 0:
-            arrow(s, x + w + I(0.12), y + h // 2, x + w + gap - I(0.12), y + h // 2, color=FAINT, weight=2.0)
-        x += w + gap
-    return y + h + I(0.3)
-
-
 def s_reward():
     s = content("Learned methods: reward of each operator",
-                "実行中に学ぶ手法には、大きく二つの焦点があります。右上の 1 が各演算子の報酬をどう測るか、2 が報酬を選択確率にどう変えるかです。"
-                "このスライドは 1 の報酬です。"
+                "実行中に学ぶ手法には、大きく二つの焦点があります。一つ目は各演算子の報酬をどう測るか、二つ目は報酬を選択確率にどう変えるかです。"
+                "このスライドは一つ目の報酬です。上が 1 世代に作った新しい点、下の 3 つのブロックが 3 つの測り方です。"
                 "左は 1 世代に作った新しい点の例で、塗りつぶした丸が改善した点、大きさが改善量です。"
                 "成功率で測ると DE 1 が一番です。自己適応型の DE である SaDE がこの測り方です。EA4eig は成功の回数を数えます。"
                 "次の集団に生き残った点の数で測っても DE 1 です。複数の手法で一つの集団を進める AMALGAM-SO がこの測り方です。"
                 "改善量の合計で測ると、一度だけ大きく改善した ES が一番になります。"
                 "Multiple Offspring Sampling の MOS、LSHADE-SPACMA、IMODE がこの測り方です。"
                 "同じ新しい点でも、何を成功とみなすかで多く配る演算子が変わります。各棒グラフで濃い棒が一番の演算子です。")
-    y0b = learned_steps(s, 0)
-    Wr = I(9.8)                                       # narrower than the body: room for the row above and the note
-    pic = picture_centered(s, "reward_kinds.png", SW // 2, y0b, w=Wr)
-    x0r = pic.left
-    y = pic.top + pic.height + I(0.05)
-    xs = [5.25, 7.55, 9.85]
-    sc_ = Wr / I(12.0)
-    text(s, x0r + int(I(0.2) * sc_), y, I(2.6), I(0.4), "Used by", size=T_SEC, color=MUTED)   # under the labels above
-    who = [([("SaDE", ["qin2009"]), ("EA4eig", ["bujok"])], None), ([("AMALGAM-SO", ["vrugt2009"])], None),
-           ([("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])], None)]
-    sc = Wr / I(12.0)
-    for x, (lines, _) in zip(xs, who):
-        cx = x0r + int(I(x + 0.975) * sc) + (I(0.22) if x == xs[-1] else 0)   # the last names are long: room to the right
-        paras = [{"runs": [R(ln, MUTED, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
+    from figs import REWARD_BLOCKS as RB
+    pic = picture_centered(s, "reward_kinds.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
+    sc = pic.width / I(RB["FW"])
+    who = [[("SaDE, EA4eig", ["qin2009", "bujok"])], [("AMALGAM-SO", ["vrugt2009"])],
+           [("MOS, IMODE", ["latorre2010", "sallam"]), ("LSHADE-SPACMA", ["mohamed"])]]
+    for k, lines in enumerate(who):                  # inside the bottom of each block: "Used by", then the methods
+        cx = pic.left + int(I(k * (RB["bw"] + RB["gap"]) + RB["bw"] / 2) * sc)
+        y = pic.top + int(I(RB["FH"] - RB["by"] - RB["used"] + 0.05) * sc)
+        paras = [{"runs": [R("Used by", MUTED, size=T_SMALL + 2)], "gap": 0}] + \
+                [{"runs": [R(ln, INK, size=T_SEC), R(" " + mark(keys), MUTED, size=14, base=30000)], "gap": 0}
                  for ln, keys in lines]
-        text(s, cx - I(1.3), y, I(2.6), I(0.75), paras, align=PP_ALIGN.CENTER)
+        text(s, cx - I(1.7), y, I(3.4), I(0.9), paras, align=PP_ALIGN.CENTER, spacing=0.95)
     source(s, ["qin2009", "bujok", "vrugt2009", "latorre2010", "mohamed", "sallam"], "Note: Illustrative new points",
            headline=False)
 
@@ -1279,8 +1254,7 @@ def s_rule():
                 "ここでは使った回数の少ない ES が選ばれました。"
                 "式は要点だけにしました。Probability matching の c は合計を 1 にする係数で、正確には (1 − K p_min) / Σ q_j です。"
                 "UCB の N は全体の使用回数、n_k は演算子 k の使用回数、C はボーナスの重みで、CMA-ES の共分散とは別のものです。")
-    y0b = learned_steps(s, 1)
-    picture_centered(s, "rule_kinds.png", SW // 2, y0b, w=I(11.0))
+    picture_centered(s, "rule_kinds.png", SW // 2, BODY_T, w=CW)
     source(s, ["thierens", "fialho"], "Note: Lower bound 0.1, illustrative use counts for UCB")
 
 def s_early():
