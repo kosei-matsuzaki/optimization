@@ -4932,35 +4932,68 @@ def goal_problem():
     plt.close(fig)
 
 
-# three cards of the same width in figure inches; titles, sub-lines and the example lines are slide text.
-# The cards are as tall as their content: heading, panels, two-line captions, two example lines.
-AP = dict(FW=12.0, cards=((0.0, 3.65), (3.8, 8.05), (8.2, 12.0)), head=1.0, P=1.6, gap=0.35, cap=0.62, ex=0.68,
-          bottom=0.2)
-AP["FH"] = AP["head"] + 0.1 + AP["P"] + CAP_GAP + AP["cap"] + AP["ex"] + AP["bottom"]
+# three cards in figure inches; the titles, sub-lines and the captions under the panels are slide text (they carry
+# citation numbers). Card 1 holds a 2 x 2 grid of small panels, cards 2 and 3 two larger panels each.
+AP = dict(FW=12.0, FH=4.7, cards=((0.0, 4.1), (4.25, 8.05), (8.2, 12.0)), head=1.0, P1=1.27, P2=1.65, gap=0.25,
+          cap1=0.34, cap2=0.62)
 AP_PARENTS = [0, 1, 3, 4, 7, 9]        # six of the ten points of slide 6 at g = 0
-AP_DE = (1, 3, 7)                       # x_r1, x_r3 -> x_r2: F = 0.5 lands by the optimum, F = 1.4 overshoots
+AP_DE = (1, 3, 7)                       # x_r1, x_r3 -> x_r2 of the difference rule
+OTHER = "#CC79A7"                       # Okabe-Ito reddish purple: rules that are neither ES nor DE (PSO, GA)
 
 
 def _ap_layout():
-    """Panels of each card (two per card, the same places in every card) and the top of the example lines."""
-    top = AP["FH"] - AP["head"] - 0.1
-    py = top - AP["P"]
-    xs = [[(x0 + x1) / 2 - AP["P"] - AP["gap"] / 2, (x0 + x1) / 2 + AP["gap"] / 2] for x0, x1 in AP["cards"]]
-    return xs, py, py - CAP_GAP - AP["cap"]
+    """Panels as (card, x, y, size), and caption positions (x centre, y top, lines). Card 1: a 2 x 2 grid with
+    one-line captions; cards 2 and 3: two panels with two-line captions, centred in the body."""
+    FH, head = AP["FH"], AP["head"]
+    body_top, body_bot = FH - head, 0.15
+    pan = []
+    x0, x1 = AP["cards"][0]; P = AP["P1"]; g = AP["gap"]
+    pitch1 = 1.8                                  # wide enough for the one-line captions "CMA-ES 2001 [n]" and "DE 1997 [n]"
+    xl = (x0 + x1) / 2 - pitch1 / 2 - P / 2
+    h1 = 2 * (P + CAP_GAP + AP["cap1"]) + 0.1
+    ytop = body_bot + (body_top - body_bot + h1) / 2
+    for r in range(2):
+        for c in range(2):
+            y = ytop - P - r * (P + CAP_GAP + AP["cap1"] + 0.1)
+            pan.append((0, xl + c * pitch1, y, P))
+    P = AP["P2"]
+    h2 = P + CAP_GAP + AP["cap2"]
+    y = body_bot + (body_top - body_bot - h2) / 2 + CAP_GAP + AP["cap2"]
+    for k in (1, 2):
+        x0, x1 = AP["cards"][k]
+        xl = (x0 + x1) / 2 - P - g / 2
+        for c in range(2):
+            pan.append((k, xl + c * (P + g), y, P))
+    return pan
+
+
+def _ap_ipop():
+    """Real pycma runs on the landscape of slide 6 from the parent at (-2.58, -2.22): 6 points per generation with
+    sigma 0.5 (stops in the local minimum next to the optimum), and a restart with 24 points and sigma 1.5 (the
+    IPOP idea: restart with a larger population), which reaches the optimum. Seed 2. Returns the two mean paths."""
+    E = _ea_gen(); f = E["f"]; x0 = E["snaps"][0][AP_PARENTS][2]
+
+    def run(s0, lam):
+        es = cma.CMAEvolutionStrategy(list(x0), s0, dict(popsize=lam, verbose=-9, seed=2, tolfun=1e-10, tolx=1e-10))
+        path = [np.array(es.mean)]
+        while not es.stop() and len(path) < 300:
+            X = es.ask(); es.tell(X, [f(np.asarray(x)) for x in X]); path.append(np.array(es.mean))
+        return np.array(path)
+    return run(0.5, 6), run(1.5, 24)
 
 
 def approaches():
-    """Slide 8: the three directions of research on the same landscape and the same six parents, one point per
-    panel. 1 two new rules: a normal distribution (four new points) and a scaled difference of two points (one
-    construction). 2 the same DE construction with F = 1.4 (overshoots) and F = 0.5 (lands by the optimum).
-    3 both rules on one population, and a share of the new points without numbers."""
+    """Slide 8: the three directions of research on the same landscape and the same six parents (slide 6, g = 0).
+    1 new rules for new points: normal distribution (CMA-ES), difference of two points (DE), velocity toward the
+    bests (PSO), crossover of two parents (GA, blend crossover). 2 an existing method improved: CMA-ES with 6
+    points stops in a local minimum; a restart with a larger population (IPOP) reaches the optimum (real runs).
+    3 both rules on one population and the share of new points."""
     from matplotlib.patches import FancyBboxPatch
     E = _ea_gen()
     f, lim = E["f"], E["lim"]
     P0 = E["snaps"][0]; Par = P0[AP_PARENTS]
     fit = np.array([f(p) for p in Par])
-    FW, FH, P = AP["FW"], AP["FH"], AP["P"]
-    xs, py, _ = _ap_layout()
+    FW, FH = AP["FW"], AP["FH"]
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
     for k, (x0, x1) in enumerate(AP["cards"]):
@@ -4968,21 +5001,22 @@ def approaches():
         ax0.add_patch(FancyBboxPatch((x0 + 0.01, 0.02), x1 - x0 - 0.02, FH - 0.04,
                                      boxstyle="round,pad=0,rounding_size=0.15", fc="white" if lit else PANEL,
                                      ec=DARK if lit else PANEL_EDGE, lw=2.2 if lit else 1.0, zorder=0))
-    PG = "#5A6470"                                      # the parents, as the neutral points of slide 6
+    PG = "#5A6470"
+    pan = _ap_layout()
 
-    def panel(card, j):
-        a = fig.add_axes([xs[card][j] / FW, py / FH, P / FW, P / FH])
+    def panel(i, parents=True):
+        _, x, y, P = pan[i]
+        a = fig.add_axes([x / FW, y / FH, P / FW, P / FH])
         landscape(a, f, lim, n_levels=7, log=False)
         a.add_patch(plt.Rectangle((0, 0), 1, 1, transform=a.transAxes, color="white", alpha=0.4, lw=0, zorder=3))
-        points(a, Par, PG, s=40, z=6)
+        if parents:
+            points(a, Par, PG, s=30 if P < 1.5 else 40, z=6)
         return a
-
-    def cap(card, j, t):
-        ax0.text(xs[card][j] + P / 2, py - CAP_GAP, t, ha="center", va="top", fontsize=18, color=DARK, linespacing=1.0)
+    small = lambda a: a.get_position().width * FW < 1.5
     best = Par[np.argsort(fit)[:3]]
     m, C = best.mean(0), np.cov(best.T) + 0.15 * np.eye(2)
-    C = C * (2.0 / (2 * np.sqrt(np.linalg.eigvalsh(C).max()))) ** 2     # the ellipse (2 sd) at most 2.0 across
-    for sd in range(200):                              # four new points inside it, clear of the parents and each other
+    C = C * (2.0 / (2 * np.sqrt(np.linalg.eigvalsh(C).max()))) ** 2
+    for sd in range(200):
         rng = np.random.default_rng(sd)
         samples = m + rng.standard_normal((4, 2)) @ np.linalg.cholesky(0.45 * C).T
         d = np.linalg.norm(samples[:, None] - np.vstack([Par, samples])[None], axis=2)
@@ -4990,40 +5024,57 @@ def approaches():
         if d.min() > 0.55 and np.all(np.abs(samples) < lim - 0.4) and np.linalg.norm(samples - f.c, axis=1).min() > 0.45:
             break
     r1, r3, r2 = (P0[i] for i in AP_DE)
-
-    def de(a, F_):
-        _arrow(a, r3, r2, DARK, lw=2.0, ms=13)                       # the difference of two points
-        v = r1 + F_ * (r2 - r3)
-        _arrow(a, r1, v, VERM, lw=2.6, ms=15)                        # F times it, added to x_r1
-        points(a, v, VERM, s=70, z=9)
-    # 1 new rules
-    a = panel(0, 0)
-    _ellipse(a, m, C, BLUE, lw=2.6, z=7); points(a, samples, BLUE, s=60, z=8)
-    cap(0, 0, "Normal\ndistribution")
-    a = panel(0, 1); de(a, 0.5)
-    cap(0, 1, "Difference of\ntwo points")
-    # 2 the same construction, F fixed too large or adapted
-    for j, (F_, t) in enumerate(((1.4, "Fixed setting"), (0.5, "Adapted setting"))):
-        a = panel(1, j); de(a, F_)
-        cap(1, j, t)
-    # 3 both rules on one population, and the share of new points
-    a = panel(2, 0)
-    _ellipse(a, m, C, BLUE, lw=2.6, z=7); points(a, samples[:3], BLUE, s=60, z=8)
-    import itertools                                  # three DE points (F = 0.5) inside the panel, apart from the rest
+    # card 1: four rules
+    a = panel(0)                                              # normal distribution
+    _ellipse(a, m, C, BLUE, lw=2.0, z=7); points(a, samples, BLUE, s=34, z=8)
+    a = panel(1)                                              # difference of two points
+    _arrow(a, r3, r2, DARK, lw=1.6, ms=10)
+    v = r1 + 0.5 * (r2 - r3); _arrow(a, r1, v, VERM, lw=2.0, ms=11); points(a, v, VERM, s=46, z=9)
+    a = panel(2)                                              # PSO: velocity pulled toward the own and the swarm best
+    x = Par[1]; pb = x + np.array([1.0, 1.23]); gb = Par[np.argmin(fit)]   # own best (hollow), swarm best (a parent)
+    vold = np.array([0.3, 0.5])
+    vnew = 0.4 * vold + 0.6 * (pb - x) + 0.35 * (gb - x)
+    for t_ in (pb, gb):
+        a.plot(*np.c_[x, t_], color=OTHER, lw=1.2, ls=(0, (3, 2)), zorder=7)
+    a.scatter(*pb, s=40, facecolors="white", edgecolors=OTHER, linewidths=1.8, zorder=8)
+    _arrow(a, x, x + vnew, OTHER, lw=2.0, ms=11); points(a, x + vnew, OTHER, s=46, z=9)
+    a = panel(3)                                              # GA: blend crossover of the two best parents
+    p1, p2 = Par[np.argsort(fit)[:2]]
+    lo, hi = np.minimum(p1, p2), np.maximum(p1, p2); ext = 0.25 * (hi - lo)
+    a.add_patch(plt.Rectangle(lo - ext, *(hi - lo + 2 * ext), fill=False, ec=OTHER, lw=1.4, ls=(0, (3, 2)), zorder=7))
+    for sd in range(100):                         # three children in the box, clear of the star and the parents
+        rng = np.random.default_rng(sd)
+        kids = lo - ext + rng.random((3, 2)) * (hi - lo + 2 * ext)
+        dk = np.linalg.norm(kids[:, None] - np.vstack([Par, kids])[None], axis=2); dk[np.arange(3), len(Par) + np.arange(3)] = 9
+        if np.linalg.norm(kids - f.c, axis=1).min() > 0.6 and dk.min() > 0.6:
+            break
+    points(a, kids, OTHER, s=40, z=9)
+    # card 2: CMA-ES and the same CMA-ES with a restart with a larger population
+    pa, pb_ = _ap_ipop()
+    for i, paths in ((4, [(pa, BLUE, 1.0)]), (5, [(pa, "#9AA5B0", 0.9), (pb_, BLUE, 1.0)])):
+        a = panel(i, parents=False)
+        points(a, Par, PG, s=40, z=6)
+        for p_, col, al in paths:
+            a.plot(*p_.T, color=col, lw=2.4, alpha=al, zorder=7, solid_capstyle="round")
+            a.plot(*p_[-1], "o", ms=9, color=col, mec="white", mew=1.4, zorder=9)
+        a.plot(*pa[0], "o", ms=10, mfc="white", mec=DARK, mew=2.0, zorder=10)
+    # card 3: both rules on one population, and the share of new points
+    import itertools
+    a = panel(6)
+    _ellipse(a, m, C, BLUE, lw=2.4, z=7); points(a, samples[:3], BLUE, s=50, z=8)
     V = []
     for i, j, k in itertools.permutations(range(len(Par)), 3):
-        v = Par[i] + 0.5 * (Par[j] - Par[k])
-        if (np.all(np.abs(v) < lim - 0.5) and np.min(np.linalg.norm(Par - v, axis=1)) > 0.6
-                and np.linalg.norm(v - f.c) > 0.6 and all(np.linalg.norm(v - w) > 1.0 for w in V + list(samples[:3]))):
-            V.append(v)
+        w = Par[i] + 0.5 * (Par[j] - Par[k])
+        if (np.all(np.abs(w) < lim - 0.5) and np.min(np.linalg.norm(Par - w, axis=1)) > 0.6
+                and np.linalg.norm(w - f.c) > 0.6 and all(np.linalg.norm(w - u) > 1.0 for u in V + list(samples[:3]))):
+            V.append(w)
         if len(V) == 3:
             break
-    points(a, np.array(V), VERM, s=60, z=8)
-    cap(2, 0, "Two rules on\none population")
-    bx = xs[2][1] + P / 2 - 0.3
-    for y0_, h_, c_ in ((py, 0.6 * P, VERM), (py + 0.6 * P, 0.4 * P, BLUE)):
+    points(a, np.array(V), VERM, s=50, z=8)
+    _, xb, yb, P = pan[7]
+    bx = xb + P / 2 - 0.3
+    for y0_, h_, c_ in ((yb, 0.6 * P, VERM), (yb + 0.6 * P, 0.4 * P, BLUE)):
         ax0.add_patch(plt.Rectangle((bx, y0_), 0.6, h_, color=c_, lw=0, zorder=2))
-    cap(2, 1, "Share of\nnew points")
     _check_margin(fig, "approaches", right=FW, left=0)
     fig.savefig(OUT / "approaches.png", transparent=True, bbox_inches=None)
     plt.close(fig)

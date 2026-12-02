@@ -539,3 +539,11 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Table 7・8 の「IDEbd」は実際には `EA4eig-Simpl`（Biedrzycki の最終的な簡略版）なので IDEbd‡ と注記した。CMA-ES は「再スタートなし」ではなく、最良点から小さいステップ幅で始め直す版なので本文を直した。
 - 4 部品と 2 部品の EA4eig の比較（9 対 2）は Mann–Whitney の U 検定（α=0.05）、有意差なし 13。2 部品の版は IDEbd の不具合を残している（`EA4eigJsoIdebdOptimizer` の既定）ことを本文に書いた。
 - 8 ページに収めるため、本文の行送りを 0.95 に、参考文献を `\scriptsize` にした。
+
+### 2026-12-03 追記: 8 枚目のカードの中身（ユーザーの指示）
+
+- New components: 同じ地形と同じ 6 つの親の上に 2×2 の小さな図（正規分布 CMA-ES、2 点の差 DE、自分と群れの最良点に引かれる速度 PSO、二つの親の箱の中の子 GA の blend crossover）。図の下は手法名と年と文献番号だけ（スライドの文字、CMA-ES 2001 [n] など）。PSO と GA の印は Okabe–Ito の赤紫 #CC79A7（ES の青、DE の朱、組み合わせの灰の意味を崩さない第三の色）、名前は黒。REFS に kennedy1995、holland1975（脚注が 1 行に収まるよう出版社だけ）。
+- Improved components: 名前の列をやめ、図そのものを「既存の手法の改良」に。pycma の実走（親 (−2.58, −2.22) から、seed 2）で、左 CMA-ES（1 世代 6 点、σ 0.5）は最適解の隣の局所解で止まり、右 Improved CMA-ES（IPOP の考え、24 点・σ 1.5 で始め直す、[Auger & Hansen]）は最適解へ。白い丸が出発点、線が平均の道、右には左の道を薄く残す。20 回中、6 点は 0 回、24 点は 20 回最適解に届く。SHADE・L-SHADE・SPS などの例はノートへ。
+- Combination of methods: Today’s topic の文字を外し、副題を Several rules in one run に。太い縁と Rice の番号は残す。
+- SPS は本編で引用しなくなったので、Talbi と同じく References の前に cite して参考文献のスライドに残す。
+- 配布資料の 1 章の新しい部品の例に PSO と GA を足した（文献 2 件を追加、8 ページのまま）。

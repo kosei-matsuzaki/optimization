@@ -377,6 +377,8 @@ REFS = {
     "chauhan2024": "D. Chauhan et al., arXiv 2409.15994, 2024.",
     "guo2024": "H. Guo et al., IEEE TSMC 54(7), 2024.",
     "tao2026": "S. Tao et al., arXiv 2603.27089, 2026.",
+    "kennedy1995": "J. Kennedy and R. Eberhart, Proc. IEEE ICNN, 1995.",
+    "holland1975": "J. H. Holland, Univ. Michigan Press, 1975.",
     # added 2026-12-01 with the restructure (verified by the coordinator)
     "guo2015sps": "S.-M. Guo et al., IEEE TEVC 19(5), 2015.",
     "auger2005": "A. Auger and N. Hansen, IEEE CEC, 2005.",
@@ -1423,24 +1425,26 @@ def s_goal():
 def s_approach():
     s = content("Approaches in evolutionary computation",
                 "この問題に、進化計算の研究は大きく三つの方向で取り組んでいます。"
-                "三つのカードはどれも、進化計算の 1 世代のスライドと同じ地形と、同じ 6 つの親の点、灰色の点を使っています。"
-                "一つ目は、新しい点を作る新しい規則を作る方向です。"
-                "左は、良い点のまわりに正規分布を置き、そこから新しい点を引く規則で、CMA-ES の考え方です。"
-                "右は、2 点の差、黒い矢印を縮めて別の点に足す規則で、朱色の矢印の先が新しい点です。DE の考え方です。"
-                "代表が、このあと説明する 2001 年の CMA-ES と 1997 年の DE です。"
-                "二つ目は、規則はそのままで、その一部を良くする方向です。"
-                "図は一つ目のカードと同じ差の作り方を、差に掛ける倍率 F だけ変えて計算したものです。"
-                "F を 1.4 に固定した左では、新しい点が良い谷を飛び越えます。F を 0.5 にした右では、最適解のすぐ近くに来ます。"
-                "SHADE は F と CR のような設定を実行の中で学び、L-SHADE は集団の大きさを、SPS は親の選び方を、IPOP-CMA-ES は止まったときの再スタートを改良しました。"
-                "DE の改良は、2024 年の L-SRTDE まで続いています。"
-                "三つ目が今日の話題の、いくつかの規則を一つの実行の中で組み合わせる方向です。"
+                "どの図も、進化計算の 1 世代のスライドと同じ地形と、同じ 6 つの灰色の親の点を使っています。"
+                "一つ目は、新しい点を作る新しい規則を作る方向です。四つの例を並べました。"
+                "左上は、良い点のまわりに正規分布を置き、そこから新しい点を引く規則で、CMA-ES の考え方です。"
+                "右上は、2 点の差、黒い矢印を縮めて別の点に足す規則で、DE の考え方です。"
+                "左下は粒子群最適化 PSO で、点が速度を持ち、自分がこれまでに見つけた一番良い点、白抜きの丸と、群れ全体の一番良い点に引き寄せられて動きます。"
+                "右下は遺伝的アルゴリズム GA の交叉で、二つの親が作る箱の中、またはそのまわりに子を作ります。この図は blend crossover と呼ばれる形です。"
+                "CMA-ES と DE は、このあと詳しく説明します。"
+                "二つ目は、すでにある手法の一部を良くする方向です。"
+                "図は同じ地形で CMA-ES を実際に走らせたものです。白い丸が出発点、線が分布の平均の通った道です。"
+                "左の 1 世代 6 点の CMA-ES は、最適解の隣の局所解で止まります。"
+                "右は、止まったら点の数を増やして始め直す改良、IPOP-CMA-ES の考え方で、24 点で始め直すと最適解に届きました。"
+                "他にも、F と CR のような設定を実行の中で学ぶ SHADE、集団を小さくしていく L-SHADE、親の選び方を変える SPS などの改良があり、DE の改良は 2024 年の L-SRTDE まで続いています。"
+                "三つ目が、いくつかの規則を一つの実行の中で組み合わせる方向で、今日の話題です。"
                 "同じ親から、正規分布の点と差の点を一緒に作ります。"
                 "右の棒は、新しい点をどちらの規則にどれだけ作らせるかの割合です。この割合をどう決めるかが配分の問題です。"
                 "また、正規分布は朱色の点も含めた集団全体から作れるので、手法の間で情報をやり取りできます。これが協調です。"
                 "どの手法にどれだけ評価を配るかという問いは、Rice が 1976 年に手法選択問題として定式化したものにさかのぼります。"
                 "このあと、部品になる CMA-ES と DE を説明します。")
     from figs import AP, _ap_layout
-    keys = ["hansen2001", "storn", "tanabe2013", "tanabe2014", "guo2015sps", "auger2005", "rice"]
+    keys = ["hansen2001", "storn", "kennedy1995", "holland1975", "auger2005", "rice"]
     for k in keys:
         cite(k)                                   # numbered in reading order: cards left to right
     pic = picture(s, "approaches.png", MX, BODY_T - I(0.05), w=CW)
@@ -1448,26 +1452,27 @@ def s_approach():
     Y = lambda y: pic.top + int(I(AP["FH"] - y) * sc)
     X = lambda x: pic.left + int(I(x) * sc)
     sup = lambda k: R(" " + mark([k]), MUTED, size=14, base=30000)
-    heads = [("New components", None, [R("A new rule for new points", MUTED)]),
-             ("Improved components", None, [R("One part of a rule improved", MUTED)]),
-             ("Combination of methods", "rice", [B("Today’s topic")])]
+    heads = [("New components", None, "A new rule for new points"),
+             ("Improved components", None, "An existing method, improved"),
+             ("Combination of methods", "rice", "Several rules in one run")]
     for (x0, x1), (hd, key, sub) in zip(AP["cards"], heads):
         w = X(x1) - X(x0)
         text(s, X(x0), Y(AP["FH"] - 0.14), w, I(0.42), [[B(hd)] + ([sup(key)] if key else [])], size=20,
              align=PP_ALIGN.CENTER)
-        text(s, X(x0), Y(AP["FH"] - 0.53), w, I(0.36), [sub], size=T_SEC, align=PP_ALIGN.CENTER)
-    _, _, ex_top = _ap_layout()
-    lines = [[[B("CMA-ES", BLUE), R(" 2001", MUTED), sup("hansen2001"), R(",  "), B("DE", VERM), R(" 1997", MUTED),
-               sup("storn")]],
-             [[B("SHADE", VERM), R(" 2013", MUTED), sup("tanabe2013"), R(", "), B("L-SHADE", VERM), R(" 2014", MUTED),
-               sup("tanabe2014")],
-              [B("SPS", VERM), R(" 2015", MUTED), sup("guo2015sps"), R(", "), B("IPOP-CMA-ES", BLUE), R(" 2005", MUTED),
-               sup("auger2005")]],
-             []]
-    for (x0, x1), ls in zip(AP["cards"], lines):
-        if ls:
-            text(s, X(x0), Y(ex_top), X(x1) - X(x0), I(0.7), [{"runs": l_, "gap": 0} for l_ in ls], size=T_SEC,
-                 align=PP_ALIGN.CENTER, spacing=1.0).text_frame.word_wrap = False
+        text(s, X(x0), Y(AP["FH"] - 0.53), w, I(0.36), [[R(sub, MUTED)]], size=T_SEC, align=PP_ALIGN.CENTER)
+    caps = [[[B("CMA-ES", BLUE), R(" 2001", MUTED), sup("hansen2001")]],
+            [[B("DE", VERM), R(" 1997", MUTED), sup("storn")]],
+            [[B("PSO"), R(" 1995", MUTED), sup("kennedy1995")]],
+            [[B("GA"), R(" 1975", MUTED), sup("holland1975")]],
+            [[B("CMA-ES", BLUE)]],
+            [[B("Improved", BLUE)], [B("CMA-ES", BLUE), sup("auger2005")]],
+            [[R("Two rules on")], [R("one population")]],
+            [[R("Share of")], [R("new points")]]]
+    for (card, x, y, P), lines in zip(_ap_layout(), caps):
+        cx = X(x + P / 2)
+        tb = text(s, cx - I(1.5), Y(y - 0.1), I(3.0), I(0.7), [{"runs": l_, "gap": 0} for l_ in lines], size=T_SEC,
+                  align=PP_ALIGN.CENTER, spacing=1.0)
+        tb.text_frame.word_wrap = False
     source(s, keys, headline=False)
 
 
@@ -2021,7 +2026,8 @@ s_spacma_flow(); s_spacma_shared(); s_spacma_eq(); s_spacma_run(); s_ea4_both();
 s_combo_results(); s_bbob(); s_hard_solved()
 s_biedrzycki(); s_winners()
 s_summary()
-cite("talbi2002")                             # first cited in the appendix (Ways of combining): still on References
+for k_ in ("talbi2002", "guo2015sps"):        # first cited in the appendix: still on the References slide
+    cite(k_)
 s_refs()
 MAIN_TOTAL = _PAGE                            # pages of the main flow, title to references
 for tb, n in PAGE_BOXES:
