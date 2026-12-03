@@ -416,7 +416,7 @@ def alloc_shares():
     rng = np.random.default_rng(0)
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e3 ** (np.arange(D) / (D - 1))
-    funcs = [("Elongated in a diagonal direction", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
+    funcs = [("Elongated valley", lambda x: float(np.sum(sc * (Q @ x) ** 2))),
              ("Many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))))]
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     grid = np.linspace(0, budget, 120)
@@ -938,7 +938,7 @@ def hidden_kinds():
 
         def grid(self, X, Y):
             return self.a * self.g.grid(X, Y)
-    kinds = [("Many local minima", ras, False), ("Elongated in a diagonal direction", Scaled(val, 0.12), True)]
+    kinds = [("Many local minima", ras, False), ("Elongated valley", Scaled(val, 0.12), True)]
     P = np.array([[-2.1, 1.3], [0.3, 1.8], [1.5, 0.8], [-0.9, 0.0], [1.0, -0.9], [-1.9, -1.6],
                   [0.1, -2.2]])
     fig = plt.figure(figsize=(13.0, 3.25))
@@ -991,7 +991,7 @@ def slope_fails():
     pb = compass(val, -2.6 * R[:, 0] + 0.7 * R[:, 1], 0.45, 100)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     for ax, f, path, log, lim, title in [(axes[0], ras, pa, False, 2.0, "Many local minima"),
-                                          (axes[1], val, pb, True, 3.0, "Elongated in a diagonal direction")]:
+                                          (axes[1], val, pb, True, 3.0, "Elongated valley")]:
         landscape(ax, f, lim, n_levels=10 if not log else 14, log=log)
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
         # the whole path as searched (steps along the axes), and a head at the end pointing the way it went
@@ -1013,7 +1013,7 @@ def two_kinds():
     val, _ = rotated_valley(theta=35, cond=40)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.4))
     for ax, f, log, title in [(axes[0], Rastrigin(), False, "Many local minima"),
-                              (axes[1], val, True, "Elongated in a diagonal direction")]:
+                              (axes[1], val, True, "Elongated valley")]:
         landscape(ax, f, 3.0, n_levels=10 if not log else 14, log=log)
         ax.set_title(title, fontsize=24, color=DARK, pad=10)
     fig.subplots_adjust(0.01, 0.02, 0.99, 0.9, wspace=0.12)
@@ -1098,7 +1098,7 @@ def spacma_fcp():
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e4 ** (np.arange(D) / (D - 1))
     funcs = [("Many local minima", lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x)))),
-             ("Elongated in a diagonal direction", lambda x: float(np.sum(sc * (Q @ x) ** 2)))]
+             ("Elongated valley", lambda x: float(np.sum(sc * (Q @ x) ** 2)))]
     grid = np.linspace(0, budget, 120)
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), sharey=True)
     for ax, (name, f) in zip(axes, funcs):
@@ -1766,7 +1766,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
                     fontweight="bold", zorder=4)
         x += W * sh
     x0 = (FW - 4 * P_ - 3 * G) / 2
-    titles = ["1  Operator assignment", "2  New points", "3  Replacement", f"4  Reward {credit_sym}"]
+    titles = ["Operator assignment", "New points", "Replacement", f"Reward {credit_sym}"]
     xs = []
     for k in range(4):
         px = x0 + k * (P_ + G); xs.append(px)
@@ -1792,6 +1792,7 @@ def split_flow(name, ops, labels, colors, shares, state, credit, credit_sym, see
             a.tick_params(length=0)                  # names only, no tick marks above them
             a.set_facecolor("none")
         ax.text(px + P_ / 2, y0 - CAP_GAP, titles[k], ha="center", va="top", fontsize=20, color=DARK)   # caption below
+        _badge(ax, px, y0 + P_, k + 1, HYB)          # the step's number at the top-left corner, as on the rings
         if k < 3:
             ax.add_patch(FancyArrowPatch((px + P_ + 0.06, y0 + P_ / 2), (px + P_ + G - 0.06, y0 + P_ / 2),
                                          arrowstyle="-|>", mutation_scale=22, color=DARK, lw=2.6))
@@ -1893,7 +1894,7 @@ def best_depends():
     d = json.loads(DATA.read_text())
     ip, ls = d["2010/IPOP-CMA-ES_ros_noiseless"], d["2015/RL-SHADE-10e5_Tanabe"]
     rows = [("Many local minima", 3, Rastrigin(), 2.2, False),
-            ("Elongated in a diagonal direction", 10, rotated_valley(theta=35, cond=40)[0], 3.0, True)]
+            ("Elongated valley", 10, rotated_valley(theta=35, cond=40)[0], 3.0, True)]
     FW, FH = 7.8, 4.6
     fig = plt.figure(figsize=(FW, FH))
     ax0 = fig.add_axes([0, 0, 1, 1]); ax0.set_xlim(0, FW); ax0.set_ylim(0, FH); ax0.axis("off")
@@ -1959,7 +1960,7 @@ def needs_two():
     _ellipse(b, m, 0.45 * C, "#3D4650", lw=2.6)
     points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.1 * C).T, "#3D4650", s=40, z=8)
     _arrow(b, m, m + 0.9 * R[:, 0], "#3D4650", lw=2.6, ms=18)
-    b.set_title("Elongated in a\ndiagonal direction", fontsize=20, color=DARK, pad=6, linespacing=1.1)
+    b.set_title("Elongated valley", fontsize=20, color=DARK, pad=6, linespacing=1.1)
     for k, t in enumerate(["Spread points widely", "Step along the diagonal"]):
         ax0.text(x0 + k * (P + G) + P / 2, E - 0.12, t, ha="center", va="top", fontsize=19, color=DARK,
                  fontweight="bold")
@@ -2483,7 +2484,7 @@ def _cma_draw(a, k, big, G):
         a.plot(*m2, "o", ms=12 if big else 6, mfc="white", mec=DARK, mew=2.6 if big else 1.4, zorder=10)
         if big:
             a.plot(*m, "+", ms=18, mew=3, color="#5A5A5A", zorder=10)
-            a.text(m[0] - 0.3, m[1] - 0.02, r"Old $m$", color="#5A5A5A", ha="right", va="center", **lab)   # beside its +
+            a.text(m[0], m[1] + 0.22, r"Old $m$", color="#5A5A5A", ha="right", va="bottom", **lab)   # above-left of its +
             a.text(m2[0] + 0.3, m2[1] - 0.55, r"New $m$", color=DARK, ha="left", **lab)
     elif k == 3:
         a.add_patch(Circ(m, 2 * sig, fill=False, ec=BLUE_SOFT, lw=2 if big else 1.2, ls=(0, (5, 4)), zorder=6))
@@ -2691,7 +2692,7 @@ def de_tuning():
     import algos
     D, B, seeds = 10, 20000, range(5)
     Fs, CRs = [0.3, 0.5, 0.9], [0.1, 0.5, 0.9]
-    cases = [("Many local minima", algos.rastrigin), ("Elongated in a diagonal direction", algos.rotated_ellipsoid(D))]
+    cases = [("Many local minima", algos.rastrigin), ("Elongated valley", algos.rotated_ellipsoid(D))]
     FW, FH = 12.0, 4.7
     fig = plt.figure(figsize=(FW, FH))
     C, Gx = 1.05, 2.0
@@ -2739,7 +2740,7 @@ def de_tuning_bars():
     fig = plt.figure(figsize=(FW, FH))
     P, G = 3.4, 1.9
     x0 = (FW - 2 * P - G) / 2 + 0.3
-    for j, name in enumerate(["Many local minima", "Elongated in a diagonal direction"]):
+    for j, name in enumerate(["Many local minima", "Elongated valley"]):
         E = np.array(d[name]); best = E.min(axis=0)          # rows are F, columns CR
         a = fig.add_axes([(x0 + j * (P + G)) / FW, 1.0 / FH, P / FW, 2.85 / FH])
         k = int(np.argmin(best))
@@ -2769,7 +2770,7 @@ def shade_memory_run():
     import algos
     D, B = 10, 100000
     cases = [("Many local minima", algos.rastrigin, VERM, 0.1),
-             ("Elongated in a diagonal direction", algos.rotated_ellipsoid(D), "#3A3A3A", 0.9)]
+             ("Elongated valley", algos.rotated_ellipsoid(D), "#3A3A3A", 0.9)]
     FW, FH = 10.5, 4.6
     fig = plt.figure(figsize=(FW, FH))
     a = fig.add_axes([1.1 / FW, 0.85 / FH, 6.3 / FW, 3.55 / FH])
@@ -2789,9 +2790,8 @@ def shade_memory_run():
         else:
             a.text(46500, 0.52, name, fontsize=18, color=col, va="center", ha="left", clip_on=False)
     a.text(36500, 0.6, "Second rise late in the run", fontsize=18, color=VERM, ha="right", va="center")
-    for dx, c_ in ((0, VERM), (1500, "#3A3A3A")):            # what the end dots mean, in both colours
-        a.plot(46600 + dx, 0.3, "o", ms=7, color=c_, mec="white", clip_on=False)
-    a.text(49000, 0.3, "Error below " + M(r"10^{-8}"), fontsize=18, color="#4A4A4A", va="center", ha="left",
+    a.plot(47300, 0.3, "o", ms=7, color="#4A4A4A", mec="white", clip_on=False)   # what the end dots mean, once
+    a.text(48500, 0.3, "Error below " + M(r"10^{-8}"), fontsize=18, color="#4A4A4A", va="center", ha="left",
            clip_on=False)
     a.set_xlim(0, 45000); a.set_ylim(0, 1.05)
     a.set_xticks([0, 20000, 40000]); a.set_xticklabels([M("0"), M("20,000"), M("40,000")])
@@ -3791,7 +3791,7 @@ def shade_wheel():
                        arrowprops=dict(arrowstyle="-|>", color=DARK, lw=1.8, mutation_scale=12))
         a.set_xlim(0, 1); a.set_ylim(0, 1)
 
-    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated for each point, every generation", marked=(0, 1, 4))
+    _cycle(fig, ax0, None, GEOM_FIVE, names, VERM, draw, "Repeated every generation", marked=(0, 1, 4))
     # two parallel sections, each headed by the numbers of the steps it explains: (1, 5) the memory, (2) mutation
     from matplotlib.patches import FancyBboxPatch
     for y0_, y1_ in ((2.16, WFH - 0.04), (0.04, 1.98)):      # two cards, one per section, 0.18 apart
@@ -4284,8 +4284,8 @@ def combo_results():
     d = json.loads((OUT.parent.parent / "figs" / "data" / "combo_results.json").read_text())["blocks"]
     name = {"EA4eig-Simpl": "IDEbd"}
     colour = lambda m, k: HYB if k == 0 else (BLUE if m == "CMA-ES" else VERM)
-    cols = [("Solved", "solved", 24, "Functions of 24"), ("Best", "best", 24, "Functions of 24"),
-            ("Worst", "worst", 24, "Functions of 24"), ("Average rank", "rank", 5, "Lower is better")]
+    cols = [("Solved", "solved", 24, "More is better"), ("Best", "best", 24, "More is better"),   # which way is
+            ("Worst", "worst", 24, "Fewer is better"), ("Average rank", "rank", 5, "Lower is better")]  # good, per column
     rh, bgap, head = 0.42, 0.28, 0.85
     nrow = sum(len(b) for b in d)
     FW = 12.0; FH = head + nrow * rh + bgap + 0.05
@@ -4587,7 +4587,7 @@ def _eig_data():
         return json.loads(cache.read_text())
     import algos
     D, B, seeds = 10, 20000, range(7)
-    cases = {"Many local minima": algos.rastrigin, "Elongated in a diagonal direction": algos.rotated_ellipsoid(D)}
+    cases = {"Many local minima": algos.rastrigin, "Elongated valley": algos.rotated_ellipsoid(D)}
     out = {"setup": "DE/rand/1/bin, F 0.5, 50 points, 10 variables, 20000 evaluations, median of 7 runs; eigen "
                     "crossover in the eigenvectors of the covariance of the best half, every generation"}
     for name, f in cases.items():
@@ -4643,11 +4643,11 @@ def eig_crossover():
     for mk, tt in items:
         mk.set_xdata([mk.get_xdata()[0] + dx]); tt.set_x(tt.get_position()[0] + dx)
     # the measured result
-    bx0 = 6.35; bw, bg = 2.45, 0.85
+    bx0 = 6.3; bw, bg = 2.25, 1.15
     ax0.text(bx0 + bw + bg / 2, FH - 0.04, "Error after 20,000 evaluations, lower is better", ha="center", va="top",
              fontsize=19, color=DARK)
     lo = 1e-14
-    for j, name in enumerate(["Many local minima", "Elongated in a diagonal direction"]):
+    for j, name in enumerate(["Many local minima", "Elongated valley"]):
         b = fig.add_axes([(bx0 + j * (bw + bg)) / FW, 1.35 / FH, bw / FW, 2.55 / FH])
         for i, cr in enumerate(("0.1", "0.9")):
             for k, (key, col) in enumerate((("basic", "#A3ABB3"), ("eigen", VERM))):
@@ -4656,11 +4656,10 @@ def eig_crossover():
                 b.text(i + (k - 0.5) * 0.44, val_ * 3, _sci(val_), ha="center", va="bottom", fontsize=16,
                        color=DARK)
         b.set_yscale("log"); b.set_ylim(lo, 1e6); b.minorticks_off()
-        b.set_yticks([1e-12, 1e-6, 1, 1e3]) if j == 0 else b.set_yticks([])
-        if j == 0:
-            b.set_yticklabels([M(r"10^{-12}"), M(r"10^{-6}"), M("1"), M(r"10^{3}")])
+        b.set_yticks([1e-12, 1e-6, 1, 1e3])                  # the same axis on both charts
+        b.set_yticklabels([M(r"10^{-12}"), M(r"10^{-6}"), M(r"10^{0}"), M(r"10^{3}")])
         b.set_xticks([0, 1]); b.set_xticklabels([M("0.1"), M("0.9")]); b.set_xlim(-0.65, 1.65)
-        for sp in ("top", "right") + (() if j == 0 else ("left",)):
+        for sp in ("top", "right"):
             b.spines[sp].set_visible(False)
         b.tick_params(labelsize=18, length=0)
         b.set_xlabel(M("CR"), fontsize=20, labelpad=2)
@@ -4769,10 +4768,10 @@ def shared_population():
         mk.set_xdata([v + dx for v in mk.get_xdata()]); tt.set_x(tt.get_position()[0] + dx)
     # measured: shape mismatch and error over evaluations
     g = np.array(d["grid"])
-    specs = [("cond", r"Shape mismatch of $C$", (1, 2e4), [1, 10, 100, 1000, 1e4],
-              [M(1), M(10), M(100), M(r"10^{3}"), M(r"10^{4}")]),
+    specs = [("cond", r"Shape mismatch of $C$", (1, 2e4), [1, 100, 1e4],
+              [M(r"10^{0}"), M(r"10^{2}"), M(r"10^{4}")]),
              ("err", "Error", (1e-16, 1e5), [1e-15, 1e-10, 1e-5, 1],
-              [M(r"10^{-15}"), M(r"10^{-10}"), M(r"10^{-5}"), M(1)])]
+              [M(r"10^{-15}"), M(r"10^{-10}"), M(r"10^{-5}"), M(r"10^{0}")])]
     bx0, bw, bg = 6.45, 2.25, 1.05
     for j, (key, title, ylim, ticks, labs) in enumerate(specs):
         b = fig.add_axes([(bx0 + j * (bw + bg)) / FW, 1.1 / FH, bw / FW, 2.95 / FH])
@@ -4780,8 +4779,8 @@ def shared_population():
             b.plot(g, d[src][key], color=col, lw=2.8, ls=ls)
         b.set_yscale("log"); b.set_ylim(*ylim); b.minorticks_off()
         b.set_yticks(ticks); b.set_yticklabels(labs)
-        b.set_xlim(0, g[-1]); b.set_xticks([15000]); b.set_xticklabels([M("15,000")])   # no 0 under the 1
-        b.get_xticklabels()[0].set_horizontalalignment("right")
+        b.set_xlim(0, g[-1]); b.set_xticks([0, 15000]); b.set_xticklabels([M("0"), M("15,000")])
+        b.get_xticklabels()[1].set_horizontalalignment("right")
         clean(b); b.tick_params(labelsize=18, length=0)
         b.set_xlabel("Evaluations", fontsize=18, color="#4A4A4A", labelpad=2)
         ax0.text(bx0 + j * (bw + bg) + bw / 2, FH - 0.04, title, ha="center", va="top", fontsize=19, color=DARK)
@@ -4879,7 +4878,7 @@ def handover():
                       arrowstyle="<|-|>", mutation_scale=14, color=DARK, lw=1.8, zorder=5))
     ax0.text(x + 0.15 + 1.5 * cw_ + 0.28, (ytop + yb + 0.5) / 2, "Save, restore", ha="left", va="center",
              fontsize=18, color=DARK)
-    caption(2, ["Each algorithm’s own state", "kept across switches"])
+    caption(2, ["Each method’s own state", "kept across switches"])
     _check_margin(fig, "handover", right=FW, left=0)
     fig.savefig(OUT / "handover.png", transparent=True, bbox_inches=None)
     plt.close(fig)
@@ -4920,11 +4919,11 @@ def goal_problem():
     b = fig.add_axes([xs[1] / FW, y0 / FH, P / FW, P / FH])
     landscape(b, val, 3.0)
     m = -1.6 * R[:, 0]; C = R @ np.diag([1.0, 0.04]) @ R.T
-    _ellipse(b, m, 0.45 * C, MID, lw=2.8)
-    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.2 * C).T, MID, s=70, z=8)
-    _arrow(b, m, m + 0.9 * R[:, 0], MID, lw=2.8, ms=20)
+    _ellipse(b, m, 0.45 * C, INKC, lw=2.8)      # the same dark as the spread points: two searches, neither
+    points(b, m + rng.standard_normal((10, 2)) @ np.linalg.cholesky(0.2 * C).T, INKC, s=70, z=8)   # one greyed out
+    _arrow(b, m, m + 0.9 * R[:, 0], INKC, lw=2.8, ms=20)
     for k, (title, need, c) in enumerate([("Many local minima", "Wide spread", INKC),
-                                          ("Elongated valley", "Diagonal steps", MID)]):
+                                          ("Elongated valley", "Diagonal steps", INKC)]):
         ax0.text(xs[k] + P / 2, y0 - CAP_GAP, title, ha="center", va="top", fontsize=19, color=DARK)
         ax0.text(xs[k] + P / 2, y0 - CAP_GAP - 0.36, need, ha="center", va="top", fontsize=19, color=c,
                  fontweight="bold")
@@ -5129,7 +5128,7 @@ def reward_rule():
         a.tick_params(length=0)
     # column 1: one strip per operator, its name on top, its new points below (filled = improved, size = gain)
     tints = {"DE 1": "#FBF0E7", "DE 2": "#F7DECB", "ES": "#E2EEF7"}
-    rad = lambda g: 0.03 + 0.14 * np.sqrt(g / 2.0) if g > 0 else 0.05
+    rad = lambda g: 0.075 + 0.11 * np.sqrt(g / 2.0) if g > 0 else 0.045   # smallest improved > not improved
     for k, (nm, col) in enumerate(OPS3):
         block(0, k, nm, fc=tints[nm])
         rs = [rad(g) for g in trials[nm]]; sp_ = 0.035

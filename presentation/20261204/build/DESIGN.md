@@ -547,3 +547,27 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - Combination of methods: Today’s topic の文字を外し、副題を Several rules in one run に。太い縁と Rice の番号は残す。
 - SPS は本編で引用しなくなったので、Talbi と同じく References の前に cite して参考文献のスライドに残す。
 - 配布資料の 1 章の新しい部品の例に PSO と GA を足した（文献 2 件を追加、8 ページのまま）。
+
+### 2026-12-03 追記: レビューの指摘 14 項目と追加 2 項目の修正（ユーザーの指示）
+
+- 39 枚目: 見出しを Functions solved and lost by combining に（Hard を外した。f12 は 3 群目、f4 は 1 群目で難しい群ではない）。注の 3 行目を「Frame where the combination beats every component, tint where any run reached it」に（淡い塗りは `hard_functions` で 1 回以上届いたセル、色は手法の色）。ノートに f21 の LSHADE-SPACMA の 2 回（部品 4 回と 3 回）と f12 の CMA-ES の強みが消えることを足した。
+- 37 枚目（`combo_results`）: 列の小見出しを More is better / More is better / Fewer is better / Lower is better に。24 関数は 1 行目の注へ（BBOB 24 functions）。ノートに EA4eig の組で CMA-ES 単独が良い理由。差は f6・f8・f9・f10・f12・f13（CMA-ES 11〜20 回、EA4eig 0〜5 回）。`ea4eig_share.py`（`core/optimizers/ea4eig.py` に 1 行のログを足して実行、BBOB instance 1、10 変数、25,000 回、seed 0〜19、手元の計算機）で、EA4eig がこれらの関数で CMA-ES の部品に回した評価は 9〜13%（`figs/data/ea4eig_cma_share.json`）。短い予算で詰め切れないという理由は推測とノートに明記。37・39 のノートの「再スタートのない素の版」を配布資料と同じ「止まると最良の点から小さなステップ幅で始め直す版、IPOP の再スタートはない」に直した。
+- 22 枚目（`shade_wheel`）: 輪の下を Repeated every generation に（⑤ の記憶の更新は世代に 1 回）。
+- 26・28 枚目（追加 A を含む）: Learned の定義を Allocation changed during the run / changed during the run に（RL-DAS は方策を実行前に学ぶが、配分は実行中に変わる）。29・30 枚目のノートの「学ぶ手法」も「実行中に配分を変える手法」に。
+- 41 枚目: 注を 3 行に（Rank among 17 variants / 15 non-empty subsets of the four components / All four with only eigen crossover, and with none）。配布資料 517 行と同じ内訳。
+- 29 枚目（`reward_rule`）: 値はもとから図と整合していた（DE 1 は 10 点中 5 点が改善で 0.50 と 5、DE 2 は 10 点中 3 点、ES は 4 点中 1 点）。改善した点のいちばん小さい丸が改善しなかった点と同じ大きさで数えにくかったので、改善した点の半径を必ず大きく（0.075 + 0.11√(g/2)、改善しない点は 0.045）。ノートに Survivors は置き換えで生き残った点＝改善した点であることを足した。
+- 25 枚目: BBOB の 2 行の注と見出しの COCO の引用を外し、ノートに残した。COCO は References の前に cite して参考文献に残す。ノートに 1 世代の点の数の理由（谷は CMA-ES の章の実走 12 点と 480 回にそろえた DE 20 点、局所解は pycma の既定 6 点と付録の DE の実行 30 点）。
+- 用語（8）: 手法全体は method、組み合わせた手法の中の手法は component、配分の単位は operator。30 枚目の列名 Algorithm → Method、付録 handover の Each algorithm’s own state → Each method’s own state、26 枚目の棒の下を Share of new points of each operator にして注で operator を定義（a way to make new points, such as a whole method or a DE variant）。30 枚目の注のセミコロンも外して 3 行に。配布資料の Table 4・5 も method に。
+- 地形の名前（9）: Elongated in a diagonal direction を Elongated valley に統一（figs.py、handout_figs.py、`figs/data/*.json` のキー）。ノートと原稿の「斜め方向に細長い地形」も「斜めに細長い谷」に。
+- 44 枚目: 1 枚目のカードの文を「Combined DE operators, not whole methods, in CEC winners after 2022」に。ノートと原稿にその傾向。42 枚目のチップは CMA-ES の青と DE の朱で既に見分けられるのでそのまま。
+- 7 枚目（`goal_problem`）: 谷の分布と点、Diagonal steps を左と同じ濃い色 #2F3A45 の太字に（灰色の意味はノートになく、使えないものに見えた）。
+- 8 枚目: 組み合わせのカードの引用を Rice から Talbi 2002 に。Rice はノートで触れ、参考文献に残す（References の前に cite）。配布資料の 1 章の文も Talbi と Rice の違いを書く形に。
+- 14 枚目: ノートに「カードの式は減衰係数を省いた簡略版」と明記（係数の話はもとからあった）。
+- 12 枚目: Old m を + の左上に（va bottom、+ の上 0.22）。枠と + から離した。
+- 27 枚目（`split_flow`）: 手順の番号を図の左上の丸の印（`_badge`、#4A4A4A）に、キャプションから数字を外した。
+- 32 枚目: 縦軸を 10⁰・10²・10⁴ と 10⁻¹⁵…10⁰ に、横軸に 0 を入れた（配布資料の Fig. 5 も同じ図）。
+- 36 枚目: 右の棒グラフにも左と同じ縦軸と目盛り。2 枚の間を 1.15 in に。
+- 34 枚目: 見出しを LSHADE-SPACMA (Mohamed et al., 2017) に固定し、Allocation over a run を小見出しに。32・34・36 の小見出しを `subhead()`（名前 subhead）にして、上下中央揃えで動かさない。`center.py` は小見出しの下から本文を中央に置く。
+- 42 枚目: 注のコロンとセミコロンを外した。IMODE の正式名はノートへ（概観には正式名を書かない規約）。RDEx の年（競技会 2025、論文 2026 の arXiv）を 30・42 のノートと原稿の想定質問に。
+- 付録 SHADE’s memory: 凡例の点を 1 つに。
+- 参考文献の番号: Talbi が 9、COCO が 34、Rice が 35、SPS が 36（右の列の最後が長いとページ番号に重なるので短い SPS を最後に）。

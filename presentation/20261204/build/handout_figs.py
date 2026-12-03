@@ -129,7 +129,7 @@ def _fcp_data():
     Q, _ = np.linalg.qr(rng.standard_normal((D, D)))
     sc = 1e4 ** (np.arange(D) / (D - 1))
     funcs = {"Many local minima": lambda x: float(10 * D + np.sum(x * x - 10 * np.cos(2 * np.pi * x))),
-             "Elongated in a diagonal direction": lambda x: float(np.sum(sc * (Q @ x) ** 2))}
+             "Elongated valley": lambda x: float(np.sum(sc * (Q @ x) ** 2))}
     grid = np.linspace(0, budget, 241)
     out = {"setup": "core/optimizers/lshade_spacma.py (the implementation behind the BBOB results), D 10, "
                     "30000 evaluations, bounds [-5, 5], seeds 1-5. fcp = mean of the FCP memory, the expected "
@@ -154,7 +154,7 @@ def spacma_fcp_handout():
     """FCP over the run on two landscapes; the part after the error fell below 1e-8 is shaded."""
     d = _fcp_data()
     grid = np.array(d["grid"])
-    names = [("Many local minima", "Rastrigin"), ("Elongated in a diagonal direction", "Rotated ellipsoid")]
+    names = [("Many local minima", "Rastrigin"), ("Elongated valley", "Rotated ellipsoid")]
     fig, axes = plt.subplots(1, 2, figsize=(FW, 2.75), sharey=True)
     for ax, (key, label) in zip(axes, names):
         S = np.array(d[key]["fcp"])

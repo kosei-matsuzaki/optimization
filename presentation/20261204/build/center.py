@@ -37,13 +37,15 @@ for k, (slide, png) in enumerate(zip(prs.slides, sorted(tmp.glob("m-*.png")))):
         continue
     srcs = [sh.top / 914400 for sh in slide.shapes if sh.name == "source"]
     bottom = min(srcs) - 0.1 if srcs else BOTTOM_NONE
+    subs = [(sh.top + sh.height) / 914400 for sh in slide.shapes if sh.name == "subhead"]
+    top = max(subs) + 0.05 if subs else TOP        # a fixed sub-heading: centre the body below it
     a = np.asarray(Image.open(png).convert("L"))
-    y0, y1 = int(TOP * DPI), int(bottom * DPI)
+    y0, y1 = int(top * DPI), int(bottom * DPI)
     rows = np.where((a[y0:y1] < 245).any(axis=1))[0]
     if len(rows) == 0:
         continue
     ink_top, ink_bot = (y0 + rows[0]) / DPI, (y0 + rows[-1]) / DPI
-    dy = round((TOP + bottom) / 2 - (ink_top + ink_bot) / 2, 3)
+    dy = round((top + bottom) / 2 - (ink_top + ink_bot) / 2, 3)
     if abs(dy) >= 0.04:
         offsets[str(k)] = dy
 (HERE / "center_offsets.json").write_text(json.dumps(offsets, indent=1))
