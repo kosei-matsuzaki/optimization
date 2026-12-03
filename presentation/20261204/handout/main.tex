@@ -86,7 +86,7 @@ Salimans らは進化戦略で，シミュレータ上の人型ロボットを�
 二つ目は部品の改良で，設計の選択肢の一つを変える．
 親の選択を変えた SPS (2015)~\cite{guo2015sps}，設定を実行中に学ぶパラメータ制御の SHADE (2013)~\cite{tanabe2013}，集団の大きさを変える L-SHADE (2014)~\cite{tanabe2014}，止まったら集団を大きくして始め直す IPOP-CMA-ES (2005)~\cite{auger2005} などがある．
 三つ目が，いくつかの手法を一つの実行の中で組み合わせる方向で，本稿の対象である．
-どの手法にどれだけ評価を配るかという問いは，Rice~\cite{rice1976} の手法選択問題にさかのぼる．
+一つの実行の中で手法を組み合わせる方法は Talbi~\cite{talbi2002} が分類している．問題ごとに手法を一つ選ぶ Rice~\cite{rice1976} の手法選択問題とは，一つの実行の中で組み合わせる点が違う．
 三つは排他的ではなく，組み合わせた手法も部品を改良している．
 
 \begin{figure}[t]
@@ -302,7 +302,7 @@ Learned & SaDE 2009~\cite{qin2009}, AMALGAM-SO 2009~\cite{vrugt2009}, MOS 2010~\
  & LSHADE-SPACMA 2017~\cite{mohamed2017} & CMA-ES learns from the shared population \\
  & IMODE 2020~\cite{sallam2020imode} & \\
  & EA4eig 2022~\cite{bujok2022} & eigen crossover in the DE components \\
- & RL-DAS 2024~\cite{guo2024rldas} & each algorithm's state saved \\
+ & RL-DAS 2024~\cite{guo2024rldas} & each method's state saved \\
  & mLSHADE-RL 2024~\cite{chauhan2024mlshaderl}, RDEx 2025~\cite{tao2026rdex} & \\
 \bottomrule
 \end{tabularx}
@@ -365,7 +365,7 @@ RL-DAS だけは規則そのものを，実行の中ではなく問題をまた�
 \label{tab:rules}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}Y@{}}
 \toprule
-Algorithm & Components & Reward & Rule and range \\
+Method & Components & Reward & Rule and range \\
 \midrule
 LSHADE-SPACMA 2017~\cite{mohamed2017} & L-SHADE, CMA-ES & summed improvement & probability matching (FCP, Eq.~\ref{eq:fcp}), 0.2 to 0.8 \\
 EBOwithCMAR 2017~\cite{kumar2017} & EBO (DE-like), CMA-ES & quality and spread of each sub-population & probability matching, 0.1 to 0.9 \\
