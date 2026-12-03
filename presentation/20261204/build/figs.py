@@ -5179,8 +5179,6 @@ def reward_rule():
     ax.add_patch(FancyArrowPatch((X[1][1] + 0.06, ys[0] + bh / 2), (xb2, ys[0] + bh / 2), arrowstyle="-",
                                  color=GRAY, lw=1.6, shrinkA=0, shrinkB=0))
     bracket(xb2)
-    ax.text((X[1][1] + xb2) / 2 - 0.09, ys[0] + bh / 2 - 0.12, "Success\nrates\n" + r"$q_k$", ha="center", va="top",
-            fontsize=18, color=GRAY, linespacing=1.0)
     _check_margin(fig, "reward_rule", right=FW, left=0)
     fig.savefig(OUT / "reward_rule.png", transparent=True, bbox_inches=None)
     plt.close(fig)
