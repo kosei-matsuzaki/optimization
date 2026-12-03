@@ -665,7 +665,7 @@ def s_aos_eq():
              "Proportional to reward"),
             ("Adaptive\npursuit", r"p_{a^*} \leftarrow p_{a^*} + \beta\,(p_{\max} - p_{a^*})",
              "Most to the current best"),
-            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + C\sqrt{\dfrac{2 \ln \Sigma_j\, n_j}{n_k}}",
+            ("UCB bandit", r"k^* = \arg\max_k\ \hat{q}_k + c\sqrt{\dfrac{\ln t}{n_k}}",
              "Bonus for rarely used")]
     top, rh = BODY_T + I(0.1), I(1.35)
     for r_, (nm, e, what) in enumerate(rows):
@@ -691,10 +691,10 @@ def s_rules():
                 "RL-DAS だけは規則の種類が違います。JDE21、MadDE、NL-SHADE-RSP という 3 つの DE を一つの集団で切り替えます。"
                 "どれに切り替えるかは、多くの問題で深層強化学習によって前もって学んだ方策が、一定の間隔ごとに決めます。報酬は最良値の下がり幅を正規化したものです。"
                 "つまり規則そのものを、実行の中ではなく、問題をまたいで学んでいます。")
-    D_, E_ = (TINT_DE, VERM), (TINT_ES, BLUE)
+    D_, E_, U_ = (TINT_DE, VERM), (TINT_ES, BLUE), (TINT_DARK, INK)   # U_: neither DE nor ES, as on the winners slide
     rows = [("LSHADE-SPACMA", "2017", "mohamed", [("L-SHADE", D_), ("CMA-ES", E_)], "Improvement",
              "Probability matching", "0.2 to 0.8"),
-            ("EBOwithCMAR", "2017", "kumar", [("DE-like", D_), ("CMA-ES", E_)], "Quality and spread",
+            ("EBOwithCMAR", "2017", "kumar", [("DE-like", U_), ("CMA-ES", E_)], "Quality and spread",
              "Probability matching", "0.1 to 0.9"),
             ("EA4eig", "2022", "bujok", [("CoBiDE", D_), ("IDEbd", D_), ("CMA-ES", E_), ("jSO", D_)],
              "Success count", "Probability matching", "Reset below 1/20"),
@@ -930,7 +930,8 @@ def s_ea4_eig():
                 "固有ベクトル交叉は、集団の良い半分の共分散の固有ベクトルを新しい座標軸にして、その座標で交叉します。"
                 "左の例のように、長方形が谷の向きに回り、u が谷に沿って置かれます。"
                 "EA4eig では DE 系の 3 つの部品、CoBiDE、IDEbd、jSO が、点ごとに確率 0.4 で使います。CMA-ES の部品は使いません。CoBiDE は単独の手法としても、世代ごとに確率 0.4 で使います。"
-                "右は実際に走らせた結果で、Best CR のスライドと同じ二つの地形と条件で、毎世代必ず固有ベクトル交叉を使う版と比べました。"
+                "右は実際に走らせた結果で、Best CR のスライドに近い条件で、F を 0.5 に固定し、毎世代必ず固有ベクトル交叉を使う版と比べました。"
+                "Best CR のスライドは CR ごとに一番良い F を選んだ 5 回の中央値、こちらは F 0.5 の 7 回の中央値なので、値は少し違います。"
                 "斜めに細長い谷では、CR が 0.1 でも 0.9 でも誤差が 10 のマイナス 10 乗ほどまで下がり、CR の選び方がほぼ問題でなくなります。"
                 "一方、変数が独立な Rastrigin 関数では、CR が 0.1 のときの強みが消え、誤差が 10 のマイナス 10 乗から 21 に悪化しました。"
                 "座標軸に沿った探し方が効く関数では、その利点を捨てることになります。"
@@ -1036,7 +1037,7 @@ def s_winners():
                 "2022 年の EA4eig は、不具合を直して計算し直すと 2 位になります。"
                 "2025 年の RDEx は、DE の 2 つの変異の式に、改善量の割合で確率を配ります。LSHADE-SPACMA と同じ種類の規則です。"
                 "CMA-ES のような手法をまるごと組み合わせた手法は 2022 年より後は勝っていません。ただし DE の中の演算子への配分は、2025 年にも上位にあります。"
-                "組み合わせることが常に有利とは言えず、組み合わせる対象は DE の演算子に移ってきています。"
+                "組み合わせることが常に有利とは言えません。2022 年より後の優勝手法は、一つの DE か、DE の演算子を組み合わせた手法です。"
                 "載せていない年は形式が違うか、優勝手法の説明が公開されていない年です。"
                 "2015 年は学習を前提にした別の問題集、2016 年は 2 つの部門で一つの優勝手法がなく、2019 年は 100-Digit Challenge という別の形式でした。"
                 "2023 年の優勝手法 ML_EA は説明が公開されていません。"
@@ -1044,7 +1045,7 @@ def s_winners():
     D_, E_, U_ = (TINT_DE, VERM), (TINT_ES, BLUE), (TINT_DARK, INK)
     one = [("Single DE", D_)]
     rows = [("2014", "L-SHADE", "tanabe2014", False, one),
-            ("2017", "EBOwithCMAR", "kumar", True, [("DE-like", D_), ("CMA-ES", E_)]),
+            ("2017", "EBOwithCMAR", "kumar", True, [("DE-like", U_), ("CMA-ES", E_)]),
             ("2018", "HSES", "zhang2018", True, [("Sampling\nper variable", U_), ("CMA-ES", E_)]),
             ("2020", "IMODE", "sallam", True, [("DE 1", D_), ("DE 2", D_), ("DE 3", D_)]),
             ("2021", "NL-SHADE-RSP", "stanovov2021", False, one),
@@ -1289,8 +1290,8 @@ def s_summary():
                 "一つ目は研究の方向です。"
                 "幅広い関数で最適解を見つけるために、研究は部品を新しく作る、改良する、組み合わせる、の三つの方向で進んでいます。"
                 "改良は、親の選択、パラメータ制御、集団の大きさ、再スタートといった設計の選択肢の一つを変えます。組み合わせはその三つ目の方向で、今日の話題です。"
-                "ただし CEC の優勝手法を見ると、2022 年より後は、CMA-ES のような手法をまるごと組み合わせた手法は勝っていません。"
-                "2025 年の RDEx のように、組み合わせる対象は DE の演算子に移ってきています。"
+                "ただし CEC の優勝手法を見ると、2022 年より後は、2024 年の L-SRTDE のような一つの DE か、2025 年の RDEx のような DE の演算子の組み合わせです。"
+                "CMA-ES のような手法をまるごと組み合わせた手法は勝っていません。"
                 "二つ目は組み合わせ方です。"
                 "評価をどの手法に配るかという配分と、手法の間で何を渡すかという協調の二つの問いがありました。"
                 "配分は実行前に決める手法と実行中に学ぶ手法があり、LSHADE-SPACMA は細長い谷で序盤に CMA-ES へ多く配りました。"
@@ -1300,7 +1301,7 @@ def s_summary():
                 "一方、CMA-ES が解く 12 番は解けなくなりました。"
                 "CEC 2022 の問題では、EA4eig の 2 つの部品の組み合わせが 4 つすべてより強くなりました。部品を足せば良くなるとは限りません。")
     cols = [("Approaches", "Three directions of research", "sum_col1.png",
-             [R("Combined DE operators, not whole methods, in CEC winners after 2022")]),
+             [R("Combination of methods, next to new and improved components")]),
             ("Combining", "Allocation and cooperation", "sum_col2.png",
              [R("Evaluations to the better method, information shared between methods")]),
             ("Effects", "BBOB and CEC 2022", "sum_col3.png",
@@ -1698,7 +1699,7 @@ def s_reward_rule():
                 "K は演算子の数、p_min は確率の下限で、ここでは 0.1 です。報酬 0.50、0.30、0.25 から、0.43、0.30、0.27 になります。"
                 "Adaptive pursuit は、いま最良の演算子の確率を上限 p_max に近づけ、他は下限に近づけます。棒は同じ報酬が続いたときに行き着く値です。"
                 "UCB bandit は確率を出しません。平均の報酬に、あまり使っていない演算子ほど大きいボーナス、斜線の部分を足して、最大の演算子を一つ選びます。ここでは使った回数の少ない ES が選ばれました。"
-                "UCB の N は全体の使用回数、n_k は演算子 k の使用回数、C はボーナスの重みで、CMA-ES の共分散とは別のものです。")
+                "UCB の t はそれまでに演算子を選んだ総回数、n_k は演算子 k を選んだ回数、c はボーナスの重みです。")
     picture_centered(s, "reward_rule.png", SW // 2, BODY_T - I(0.12), w=CW)
     source(s, ["thierens", "fialho"], "Note: Illustrative new points, lower bound 0.1, illustrative use counts for UCB",
            headline=True)

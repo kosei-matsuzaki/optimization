@@ -3156,7 +3156,7 @@ def rule_kinds(bars_only=False):
     q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
-    n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
+    n = np.array([40, 15, 3]); c = 0.35 * np.sqrt(2); bonus = c * np.sqrt(np.log(n.sum()) / n)   # t = n.sum()
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
     FW, FH = 12.0, 5.0                               # the rewards on top, GROUP_GAP clear of the blocks
     fig = plt.figure(figsize=(FW, FH))
@@ -3195,7 +3195,7 @@ def rule_kinds(bars_only=False):
               r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}"),
              ("Adaptive pursuit", ap, 0, None, r"p_{\mathrm{best}} \rightarrow p_{\max}"),
              ("UCB bandit", q, int(np.argmax(q + bonus)), bonus,
-              r"k^* = \arg\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
+              r"k^* = \arg\max_k\ \hat{q}_k + c \sqrt{\ln t / n_k}")]
     for k, (name, vals, hi, extra, eq) in enumerate(specs):
         bx = k * (bw + gap)
         ax.add_patch(FancyBboxPatch((bx, 0), bw, bh, boxstyle="round,pad=0,rounding_size=0.12", fc=PANEL,
@@ -4025,7 +4025,7 @@ def _save_page(fig, name):
 
 def spacma_page(stage):
     """LSHADE-SPACMA. 'intro': the population coloured by the method each point goes to; 'fcp': the points
-    that improved and each method's total gain, beside the FCP rule."""
+    that improved and each method's total improvement, beside the FCP rule."""
     S = _spacma_setup()
     f, pop, to_de, fit, best, m, C, trials, samples = S
     fig, ax0 = _canvas()
@@ -4125,10 +4125,11 @@ def spacma_page(stage):
             b.spines[sp].set_visible(False)
         for i, v in enumerate([3, 1]):
             b.text(i, v + 0.08, M(v), ha="center", va="bottom", fontsize=20, color=DARK)
-        ax0.text(bxl + 0.7, WFH - 0.04, "Total gain", ha="center", va="top", fontsize=19, color=DARK)
-        area = _card_step(ax0, HYB, "FCP update by the gains",
+        ax0.text(bxl + 0.7, WFH - 0.04, "Total\nimprovement", ha="center", va="top", fontsize=19, color=DARK,
+                 linespacing=1.0)                    # two lines: one would run into the card
+        area = _card_step(ax0, HYB, "FCP update by the improvements",
                           r"\mathrm{FCP} \leftarrow 0.8\, \mathrm{FCP} + 0.2\, \dfrac{\Delta_1}{\Delta_1 + \Delta_2}",
-                          [(r"\Delta_1", "Gain made by L-SHADE"), (r"\Delta_2", "Gain made by CMA-ES")],
+                          [(r"\Delta_1", "Improvement by L-SHADE"), (r"\Delta_2", "Improvement by CMA-ES")],
                           r"Example of $\Delta_1 = 3$ and $\Delta_2 = 1$")
         x0, y0, x1, y1 = area
         bx0, bw = x0 + 1.0, x1 - x0 - 1.0
@@ -5153,10 +5154,10 @@ def reward_rule():
     q = np.array([0.5, 0.3, 0.25]); K, pmin = 3, 0.1
     pm = pmin + (1 - K * pmin) * q / q.sum()
     pmax = 1 - (K - 1) * pmin; ap = np.array([pmax, pmin, pmin])
-    n = np.array([40, 15, 3]); C = 0.35; bonus = C * np.sqrt(2 * np.log(n.sum()) / n)
+    n = np.array([40, 15, 3]); c = 0.35 * np.sqrt(2); bonus = c * np.sqrt(np.log(n.sum()) / n)   # t = n.sum()
     specs = [("Probability matching", pm, 0, None, r"p_k = p_{\min} + (1 - K p_{\min})\,\dfrac{q_k}{\Sigma_j\, q_j}"),
              ("Adaptive pursuit", ap, 0, None, r"p_{\mathrm{best}} \rightarrow p_{\max}"),
-             ("UCB bandit", q, int(np.argmax(q + bonus)), bonus, r"k^* = \arg\max_k\ \hat{q}_k + C \sqrt{\ln N / n_k}")]
+             ("UCB bandit", q, int(np.argmax(q + bonus)), bonus, r"k^* = \arg\max_k\ \hat{q}_k + c \sqrt{\ln t / n_k}")]
     bwid = 1.95
     for k, (name, vals, hi, extra, eq) in enumerate(specs):
         block(2, k, name)

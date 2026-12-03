@@ -571,3 +571,11 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 42 枚目: 注のコロンとセミコロンを外した。IMODE の正式名はノートへ（概観には正式名を書かない規約）。RDEx の年（競技会 2025、論文 2026 の arXiv）を 30・42 のノートと原稿の想定質問に。
 - 付録 SHADE’s memory: 凡例の点を 1 つに。
 - 参考文献の番号: Talbi が 9、COCO が 34、Rice が 35、SPS が 36（右の列の最後が長いとページ番号に重なるので短い SPS を最後に）。
+
+### 2026-12-03 追記 2: 続けての 5 点（ユーザーの承認済みの指示）
+
+- 44 枚目: 1 枚目のカードの文を前の「Combination of methods, next to new and improved components」に戻した。CEC の傾向はノートと原稿だけに、「2022 年より後の優勝手法は一つの DE（2024 年 L-SRTDE）か DE の演算子の組み合わせ（2025 年 RDEx）で、CMA-ES のような手法をまるごと組み合わせた手法は勝っていない」の形で。42 枚目のノートと原稿の「組み合わせる対象は DE の演算子に移った」も同じ形に直した。
+- 36 枚目のノートと原稿: 「Best CR のスライドと同じ条件」を「近い条件で、F を 0.5 に固定して」に。21 枚目は CR ごとに最良の F の 5 回の中央値、36 枚目は F 0.5 の 7 回の中央値で値が違う（Rastrigin の CR 0.1 は 10⁻¹² と 10⁻¹⁰、谷の CR 0.1 は 162 と 252）ことを添えた。
+- 29 枚目（`reward_rule`）: UCB の式を k* = argmax q̂_k + c √(ln t / n_k) に（C と N は共分散と集団の大きさと重なる）。値は変えないよう c = 0.35√2（前の C = 0.35 と √(2 ln N) と同じ）。ノートに t と c の意味、「C は共分散とは別」の断りは削除。配布資料の式 (12) と記号表と Table 4 のキャプションも c と t に。
+- 33 枚目（`spacma_page("fcp")`）: Total gain → Total improvement（2 行、1 行ではカードにかかる）、FCP update by the gains → FCP update by the improvements、Δ の説明を Improvement by L-SHADE / CMA-ES に。配布資料の記号表の gains も improvements に。
+- 30・42 枚目: EBOwithCMAR の DE-like のチップを HSES の Sampling per variable と同じ中立の灰色（TINT_DARK、文字 INK）に。配布資料の表は色分けがないので変更なし。
