@@ -5092,7 +5092,7 @@ def reward_rule():
     cols = [c for _, c in OPS3]; names = [nm for nm, _ in OPS3]
     FW, FH = 12.0, 4.68
     head, bh, bg = 0.45, 1.33, 0.11                   # column titles, block height, gap between blocks
-    X = [(0.0, 2.0), (2.55, 5.0), (6.25, 11.95)]     # the three columns
+    X = [(0.0, 2.0), (2.55, 5.35), (5.9, 11.95)]     # the three columns, the same gap between each pair
     ys = [FH - head - (k + 1) * bh - k * bg for k in range(3)]   # block bottoms, top to bottom
     fig = plt.figure(figsize=(FW, FH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(0, FH); ax.axis("off")
