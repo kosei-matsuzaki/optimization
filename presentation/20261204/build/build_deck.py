@@ -481,14 +481,14 @@ def s_toc(current=0):
             ("CMA-ES", "Covariance learning of a normal distribution", BLUE),
             ("DE", "New points from differences, and its improvements", VERM),
             ("Combination", "Allocation and cooperation among methods", INK),
-            ("Effects of combining", "Components removed and competition results", INK),
+            ("Effects of combining", "Components removed, solved and lost functions, CEC winners", INK),
             ("Summary", "Main points", INK)]
     if current == 0:
         note = ("今日の内容です。背景では、ブラックボックス最適化と進化計算の仕組みを見たあと、この分野の目的と難しさ、"
                 "それに対する研究の三つの方向を見ます。今日の話題はそのうちの組み合わせです。"
                 "そのあと、部品になる CMA-ES と DE をそれぞれ説明します。"
                 "次に二つを一つの実行の中で組み合わせる方法を、評価の配分と情報のやり取りの二つの面から見ます。"
-                "そのあと、組み合わせた部品が本当に効いているかを確かめた研究と、競技会の結果を紹介します。"
+                "そのあと、組み合わせた部品が本当に効いているかを確かめた研究、関数ごとに解けた関数と落とした関数、競技会の結果を紹介します。"
                 "最後にまとめです。まず背景から始めます。")
     else:
         note = {1: "ここから部品になる一つ目の手法、CMA-ES です。"
@@ -501,10 +501,11 @@ def s_toc(current=0):
                 3: "ここから本題の組み合わせ方です。"
                    "まず二つの手法の得意な地形を比べ、配分と協調という二つの問いを示します。"
                    "どの手法にも共通する配分の仕組みを見たあと、LSHADE-SPACMA と EA4eig を手法ごとに詳しく見て、それぞれの協調の工夫も見ます。"
-                   "最後に BBOB での結果を見ます。",
-                4: "組み合わせることの効果を、二つの面から見ます。"
+                   "最後に、テスト関数群 BBOB を紹介し、二つの組み合わせを部品と比べた結果を見ます。",
+                4: "組み合わせることの効果を、三つの面から見ます。"
                    "一つ目は、前の章で見た EA4eig の部品を一つずつ外して比べた研究です。"
-                   "二つ目は、競技会の優勝手法の移り変わりです。",
+                   "二つ目は、私たちの BBOB の測定で、組み合わせると解けた関数と落とした関数です。"
+                   "三つ目は、競技会の優勝手法の移り変わりです。",
                 5: "最後に、背景で立てた問いへの答えをまとめます。"}[current]
     s.notes_slide.notes_text_frame.text = note
     top, rh, gap = BODY_T + I(0.05), I(0.68), I(0.1)
@@ -760,7 +761,7 @@ def s_shares():
 def s_combo_results():
     s = content("Results of the two combinations",
                 "ここまでの 2 つの組み合わせを、部品の手法と同じ条件で走らせて比べました。"
-                "私たちの実装で、手法を比べる標準のテスト関数群 BBOB の 24 関数を 10 変数にし、評価回数 25,000 回で 20 回ずつ走らせています。"
+                "私たちの実装で、前のスライドの BBOB の 24 関数を 10 変数にし、評価回数 25,000 回で 20 回ずつ走らせています。"
                 "上が LSHADE-SPACMA と 2 つの部品、下が EA4eig と 4 つの部品で、淡い帯の行が組み合わせです。"
                 "Solved は、20 回の半分以上で誤差が 10 のマイナス 8 乗を下回った関数の数です。"
                 "Best と Worst は、そのブロックの中で平均誤差が一番小さい関数と一番大きい関数の数です。"
@@ -783,7 +784,7 @@ def s_combo_results():
                 "CoBiDE は元の論文のとおりに作った単独の版で、EA4eig の中の CoBiDE とは細部が違います。"
                 "部品の CMA-ES は、止まると最良の点から小さなステップ幅で始め直す版で、IPOP のように集団を大きくする再スタートは持ちません。"
                 "正準環境ではない手元の計算機で回した結果です。"
-                "次のスライドで BBOB の 24 関数がどんな関数かを見てから、どの関数で増えて、どの関数で減ったかを見ます。")
+                "どの関数で解けて、どの関数で落としたかは、次の章で見ます。")
     picture_centered(s, "combo_results.png", SW // 2, BODY_T + I(0.05), w=I(11.4))
     source(s, "Setup: Our implementations, BBOB 24 functions, 10 variables, 25,000 evaluations, 20 runs | "
               "Solved: error below 10^-8 in at least half the runs | "
@@ -936,7 +937,7 @@ def s_ea4_eig():
                 "一方、変数が独立な Rastrigin 関数では、CR が 0.1 のときの強みが消え、誤差が 10 のマイナス 10 乗から 21 に悪化しました。"
                 "座標軸に沿った探し方が効く関数では、その利点を捨てることになります。"
                 "そのため実際の手法は、確率で普通の交叉と使い分けています。"
-                "次に、この二つの組み合わせを部品と比べた結果を見ます。")
+                "次に、この二つの組み合わせを部品と比べるのに使うテスト関数群 BBOB を見ます。")
     method_head(s, "EA4eig", "Bujok & Kolenovský, 2022", HYB)
     keys = ["guo2015eig", "wang2014cobide"]
     subhead(s, [B("Eigen crossover in the DE components", HYB), R(" " + mark(keys), MUTED, size=14, base=30000)])
@@ -987,7 +988,7 @@ def s_ea4_both():
 
 def s_hard_solved():
     s = content("Functions solved and lost by combining",
-                "前のスライドと同じ実行から、関数ごとに、20 回のうち誤差 10 のマイナス 8 乗に届いた回数を数えました。"
+                "前の章の Results of the two combinations と同じ実行から、関数ごとに、20 回のうち誤差 10 のマイナス 8 乗に届いた回数を数えました。"
                 "左の 3 列は、二つの組み合わせのどちらかが、自分の部品のどれよりも多く届いた関数です。枠は、組み合わせがすべての部品を上回ったところです。"
                 "淡い塗りは、1 回でも届いたセルです。色はその手法の色です。"
                 "17 番の Schaffer F7 では、LSHADE-SPACMA が 20 回中 15 回届き、L-SHADE も CMA-ES も一度も届きませんでした。"
@@ -1002,7 +1003,8 @@ def s_hard_solved():
                 "4 番の Büche-Rastrigin では L-SHADE が 5 回届きますが、LSHADE-SPACMA は 0 回です。"
                 "組み合わせると難しい関数が解けることがありますが、部品が得意な関数を落とすこともあります。"
                 "部品の CMA-ES は、止まると最良の点から小さなステップ幅で始め直す版で、IPOP のように集団を大きくする再スタートは持ちません。"
-                "正準環境ではない手元の計算機での結果です。")
+                "正準環境ではない手元の計算機での結果です。"
+                "最後に、競技会の優勝手法の移り変わりを見ます。")
     picture_centered(s, "hard_functions.png", SW // 2, BODY_T - I(0.05), w=CW)
     source(s, "Setup: Our implementations, BBOB, 10 variables, 25,000 evaluations, 20 runs | "
               "Count of runs with a final error of 10^-8 or less | "
@@ -1019,7 +1021,8 @@ def s_biedrzycki():
                 "部品を足せば良くなるとは限らず、どの部品を組み合わせるかが結果を左右します。"
                 "CoBiDE は共通の枠組みに合わせて改変されているので、単独の得点が低くても CoBiDE 自体が弱いとは言えないと、著者は断っています。"
                 "得点は比べる相手の組で決まるので、別の表の得点とは比べられません。"
-                "私たちの BBOB の測定で IDEbd と jSO の 2 つだけの版も回すと、4 部品の EA4eig の方が良い関数が 9、2 部品の方が良い関数が 2 でした。問題集によって結論は変わりえます。")
+                "私たちの BBOB の測定で IDEbd と jSO の 2 つだけの版も回すと、4 部品の EA4eig の方が良い関数が 9、2 部品の方が良い関数が 2 でした。問題集によって結論は変わりえます。"
+                "次は私たちの BBOB の測定に戻り、関数ごとに、組み合わせると解けた関数と落とした関数を見ます。")
     picture_centered(s, "biedrzycki.png", SW // 2, BODY_T - I(0.05), w=I(8.6))
     source(s, ["biedrzycki"], "Data: Rank among 17 variants | "
                               "15 non-empty subsets of the four components | "
@@ -1515,7 +1518,7 @@ def s_bbob():
                 "四つ目と五つ目は局所解の多い多峰の関数です。"
                 "四つ目は全体として一つの大きな谷の形があり、五つ目はその形が弱く、どこに最適解があるかの手がかりが少ない関数です。"
                 "例えば 17 番は Schaffer の F7、20 番は Schwefel、21 番は 101 個の山を重ねた Gallagher の関数です。"
-                "背景の目的で言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しく、次のスライドで、組み合わせた手法がこの中のどれを解いたかを見ます。")
+                "背景の目的で言った幅広い関数とは、こうした 24 個の関数のことです。特に四つ目と五つ目の群が難しい関数です。次のスライドで、この 24 関数で二つの組み合わせを部品と比べます。")
     picture_centered(s, "bbob_groups.png", SW // 2, BODY_T - I(0.05), w=I(11.6))
     source(s, ["hansen2009bbob"], "Note: Each function drawn in 2 variables, darker for lower values | "
                                   "Star at the optimum, functions from the ioh package used in our runs")
@@ -2059,8 +2062,8 @@ s_de_flow(); s_de_mut(); s_de_cx(); s_de_sel(); s_de_tuning(); s_shade_draw(); s
 s_dependence(); s_alloc_coop()
 s_loop(); s_map(); s_reward_rule(); s_rules()
 s_spacma_flow(); s_spacma_shared(); s_spacma_eq(); s_spacma_run(); s_ea4_both(); s_ea4_eig()
-s_combo_results(); s_bbob(); s_hard_solved()
-s_biedrzycki(); s_winners()
+s_bbob(); s_combo_results()
+s_biedrzycki(); s_hard_solved(); s_winners()
 s_summary()
 for k_ in ("coco", "rice", "guo2015sps"):     # named only in the notes: still on the References slide
     cite(k_)

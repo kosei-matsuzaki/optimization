@@ -579,3 +579,9 @@ Direction decided (2026-11-17): the talk narrows to combining algorithms within 
 - 29 枚目（`reward_rule`）: UCB の式を k* = argmax q̂_k + c √(ln t / n_k) に（C と N は共分散と集団の大きさと重なる）。値は変えないよう c = 0.35√2（前の C = 0.35 と √(2 ln N) と同じ）。ノートに t と c の意味、「C は共分散とは別」の断りは削除。配布資料の式 (12) と記号表と Table 4 のキャプションも c と t に。
 - 33 枚目（`spacma_page("fcp")`）: Total gain → Total improvement（2 行、1 行ではカードにかかる）、FCP update by the gains → FCP update by the improvements、Δ の説明を Improvement by L-SHADE / CMA-ES に。配布資料の記号表の gains も improvements に。
 - 30・42 枚目: EBOwithCMAR の DE-like のチップを HSES の Sampling per variable と同じ中立の灰色（TINT_DARK、文字 INK）に。配布資料の表は色分けがないので変更なし。
+
+### 2026-12-04 追記: 結果の章の並べ替え（ユーザーの指示「p39 の内容は 5 章で説明したいので、p41 の後に持ってきて。また p37 と p38 は入れ替えて」）
+
+- 本編の順: … EA4eig の協調 → BBOB benchmark（37）→ Results of the two combinations（38）→ Contents（5 章、39）→ Two of EA4eig’s components versus all four（40）→ Functions solved and lost by combining（41、上部の目次は Effects of combining）→ CEC winners（42）。本編は 45 枚のまま。
+- 5 章の Contents の説明を Components removed, solved and lost functions, CEC winners に。最初と 4 章・5 章の Contents のノート、EA4eig の協調・BBOB・Results・Biedrzycki・Functions solved and lost のノートのつなぎを新しい順に（Functions solved and lost は「前の章の Results of the two combinations と同じ実行」と書く）。
+- 発表原稿の節の順と番号、時間の表（Combination 24–38 で約 16.1 分、Effects of combining 39–42 で約 4.1 分）を合わせた。配布資料はスライドの順に依存しないので変えていない。
