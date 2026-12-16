@@ -1,0 +1,65 @@
+{
+ "run": "runs/20261013_145739_allmethods3_d10_quick",
+ "blocks": [
+  [
+   {
+    "method": "LSHADE-SPACMA",
+    "solved": 13,
+    "rank": 1.625,
+    "worst": 1,
+    "best": 11
+   },
+   {
+    "method": "L-SHADE",
+    "solved": 10,
+    "rank": 2.0208333333333335,
+    "worst": 4,
+    "best": 4
+   },
+   {
+    "method": "CMA-ES",
+    "solved": 11,
+    "rank": 2.3541666666666665,
+    "worst": 13,
+    "best": 5
+   }
+  ],
+  [
+   {
+    "method": "EA4eig",
+    "solved": 7,
+    "rank": 2.2916666666666665,
+    "worst": 0,
+    "best": 9
+   },
+   {
+    "method": "CoBiDE",
+    "solved": 2,
+    "rank": 4.25,
+    "worst": 11,
+    "best": 0
+   },
+   {
+    "method": "EA4eig-Simpl",
+    "solved": 3,
+    "rank": 3.1458333333333335,
+    "worst": 4,
+    "best": 4
+   },
+   {
+    "method": "CMA-ES",
+    "solved": 11,
+    "rank": 2.9375,
+    "worst": 7,
+    "best": 10
+   },
+   {
+    "method": "jSO",
+    "solved": 10,
+    "rank": 2.375,
+    "worst": 1,
+    "best": 11
+   }
+  ]
+ ]
+}

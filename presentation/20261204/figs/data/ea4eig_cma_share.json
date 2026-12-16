@@ -1,0 +1,77 @@
+{
+ "setup": "core/optimizers/ea4eig.py, BBOB instance 1, D 10, 25000 evaluations, seeds 0-19 (local machine, not the canonical environment); share_of_evals = mean over runs of the evaluations spent in generations run by each component; reached = runs with a final error <= 1e-8",
+ "functions": {
+  "1": {
+   "share_of_evals": {
+    "cobide": 0.334256,
+    "idebd": 0.359454,
+    "cmaes": 0.079944,
+    "jso": 0.222346
+   },
+   "reached": 20
+  },
+  "6": {
+   "share_of_evals": {
+    "cobide": 0.266906,
+    "idebd": 0.333702,
+    "cmaes": 0.09153,
+    "jso": 0.303862
+   },
+   "reached": 6
+  },
+  "8": {
+   "share_of_evals": {
+    "cobide": 0.27268400000000004,
+    "idebd": 0.339426,
+    "cmaes": 0.12468,
+    "jso": 0.25921
+   },
+   "reached": 0
+  },
+  "9": {
+   "share_of_evals": {
+    "cobide": 0.24427400000000002,
+    "idebd": 0.3354,
+    "cmaes": 0.10792,
+    "jso": 0.30840599999999996
+   },
+   "reached": 0
+  },
+  "10": {
+   "share_of_evals": {
+    "cobide": 0.247108,
+    "idebd": 0.28721599999999997,
+    "cmaes": 0.12553,
+    "jso": 0.336146
+   },
+   "reached": 4
+  },
+  "12": {
+   "share_of_evals": {
+    "cobide": 0.283476,
+    "idebd": 0.309062,
+    "cmaes": 0.115126,
+    "jso": 0.288336
+   },
+   "reached": 0
+  },
+  "13": {
+   "share_of_evals": {
+    "cobide": 0.268958,
+    "idebd": 0.323166,
+    "cmaes": 0.090928,
+    "jso": 0.312948
+   },
+   "reached": 0
+  },
+  "21": {
+   "share_of_evals": {
+    "cobide": 0.292216,
+    "idebd": 0.34508199999999994,
+    "cmaes": 0.123274,
+    "jso": 0.235428
+   },
+   "reached": 6
+  }
+ }
+}
