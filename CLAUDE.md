@@ -42,7 +42,7 @@ MC-ESO（提案手法）と既存最適化手法を BBOB 等のベンチマー�
 
 ## Claude の構成（`.claude/`）
 
-`.claude/agents/` と `.claude/commands/` は**版管理下にある**（`.claude/` 配下の他はローカル状態なので ignore）。エージェントやコマンドを足したら commit すること。
+`.claude/agents/`・`.claude/commands/`・`.claude/skills/` は**版管理下にある**（`.claude/` 配下の他はローカル状態なので ignore）。エージェントやコマンドを足したら commit すること。
 
 | コマンド | 中身 | 使いどき |
 |---|---|---|
@@ -52,6 +52,9 @@ MC-ESO（提案手法）と既存最適化手法を BBOB 等のベンチマー�
 | `/tidy` | `curator` エージェント | `scripts/` や `analysis/` が散らかったとき、路線を畳んだ直後、マージ前 |
 | `/docs-check` | `docs-keeper` エージェント | コード変更後、マージ前、記述が古い疑いがあるとき |
 | `/merge-loop` | `research-loop` → `main` | 1 日 1 回を目安 |
+| `/slides` | `slide-designer` エージェント | スライド（`presentation/`）を作る・直す・レビューするとき |
+
+**スライドの作成・修正は `.claude/skills/slide-design/SKILL.md` の規約に従う**（ユーザーの指示を整理したもの。デッキ固有の数値は各デッキの `build/DESIGN.md`）。デザイン・構成・文章について今後のスライド全般に当てはまる指示を受けたら、その都度 SKILL.md を更新して commit する。
 
 エージェントの役割は意図的に分けてある。`professor` は**判断する**（意義・新規性・弱点）、`librarian` は**記述するだけ**（推奨も順位づけもしない）、`curator` は**片付ける**、`docs-keeper` は**記述とコードを一致させる**。判断と記述を同じ担当に混ぜると、記録が主張に寄って読めなくなる。
 

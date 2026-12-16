@@ -1,0 +1,588 @@
+% 輪講 配布資料（A4、図表込みで 8 ページ）。latexmk main.tex で 261204_A_266441_KoseiMatsuzaki.pdf ができる（latexmkrc で名前と lualatex を指定）。
+% 図はスライドと共有する（../build/figs）。スライドの図やラベルを変えたらキャプションも直す。
+% 2026-12-01: 教員のレビューを受けたスライドの再構成（研究の三つの方向、配分と協調、手法ごとの協調、BBOB の結果）に合わせて書き直した。
+% 2026-12-01: 点検の指摘を反映。Fig. 2・3・6 は配布資料用に描いた版（../build/handout_figs.py）。Fig. 6 は BBOB の測定と同じ
+%   core/optimizers/lshade_spacma.py で描き直した（スライドは簡略版 spacma.py のまま）。Table 2 は Table 6 と同じ 7 回（../figs/data/de_tuning_7runs.json）。
+\documentclass[a4paper,10pt,twocolumn]{ltjsarticle}
+\usepackage[margin=18mm,top=16mm,bottom=18mm,columnsep=7mm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+% キャプションは英語なので "Fig." / "Table" を使う
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\DeclareCaptionLabelFormat{sp}{#1~#2}
+\captionsetup{labelformat=sp,labelsep=period}
+\renewcommand{\refname}{参考文献}
+\usepackage{etoolbox}
+\AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\linespread{0.92}\selectfont}
+
+\raggedbottom
+\linespread{0.95}   % slightly tighter lines (ltjsarticle's default is loose) so the text fits on eight pages
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}   % keep figure gaps tight so the text fits on eight pages
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\exhyphenpenalty=10000   % keep method names such as IPOP-CMA-ES and LSHADE-SPACMA on one line
+\makeatletter   % \bstctlcite as defined in IEEEtran.cls, for the IEEEtran bibliography style
+\def\bstctlcite{\@ifnextchar[{\@bstctlcite}{\@bstctlcite[@auxout]}}
+\def\@bstctlcite[#1]#2{\@bsphack\@for\@citeb:=#2\do{\edef\@citeb{\expandafter\@firstofone\@citeb}%
+  \if@filesw\immediate\write\csname #1\endcsname{\string\citation{\@citeb}}\fi}\@esphack}
+\makeatother
+\renewcommand{\headfont}{\gtfamily\rmfamily\bfseries}   % Latin letters in headings in the body's roman (bold), as in the Abstract heading; Japanese stays gothic
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\xx}{\bm{x}}
+\newcommand{\m}{\bm{m}}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}   % write repeated author names in full instead of a dash
+
+\twocolumn[{%
+\noindent\fbox{\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule}
+\vspace{2pt}
+電子情報学輪講資料 \hfill 2026 年 12 月 4 日\\[4pt]
+\centering
+{\LARGE ブラックボックス最適化における\\[2pt]進化計算手法の実行中の組合せに関する調査}\\[4pt]
+{\large\bfseries A Survey of Combining Evolutionary Algorithms within One Run\\for Black-Box Optimization}\\[6pt]
+\raggedright
+伊庭研究室 \hfill 電子情報学専攻 修士課程 1 年 \quad 48-266441 \quad 松崎 光成
+\vspace{2pt}
+\end{minipage}}
+\vspace{10pt}
+}]
+{\noindent\Large\bfseries\rmfamily Abstract\par}\vspace{6pt}
+\noindent Research on evolutionary algorithms for black-box optimization follows three directions: new components, improved components, and the combination of methods.
+This survey covers the third, combining methods within one run.
+A combination has two parts. Allocation, which decides how many evaluations each method gets, is common to every combined method. Cooperation, which decides what information passes between methods, differs from method to method.
+We first explain the two usual building blocks, CMA-ES and differential evolution (DE) with SHADE and L-SHADE.
+We then sort the allocation rules by how they measure reward and turn it into a choice, and look at two methods in detail: LSHADE-SPACMA, whose CMA-ES learns from a shared population, and EA4eig, whose DE components cross over in eigenvector coordinates. Our runs measure both mechanisms, taken out of the methods, on a rotated ellipsoid.
+On the 24 BBOB functions with a small budget, the combinations solve hard functions their components do not, but also lose some.
+A component analysis of EA4eig and the CEC winners up to 2025 show that combining is not always better.
+
+% ======================================================================
+\section{はじめに}
+
+連続ブラックボックス最適化は，式も勾配も使えず点 $\xx \in \R^D$ を渡すと値 $f(\xx)$ だけが返る関数を，限られた評価回数で最小化する問題である．
+ニューラルネットの学習率などの設定は，学習させて検証誤差を見るまで良し悪しが分からない．Loshchilov と Hutter は CMA-ES でこの調整を行った~\cite{loshchilov2016}．
+NASA の ST5 衛星には，進化計算で形を決めたアンテナが 2006 年に搭載された~\cite{hornby2011}．
+Salimans らは進化戦略で，シミュレータ上の人型ロボットを歩かせる方策を学習した~\cite{salimans2017}．
+
+進化計算は点の集まり，つまり集団で探す．
+1 世代は，新しい点の元にする点を選ぶ\textbf{親の選択}，選んだ点から新しい点を作る\textbf{新しい点の生成}，元の点と新しい点から次の世代に残す点を選ぶ\textbf{生存者の選択}の三つの段階からなる（Fig.~\ref{fig:design}）．
+この分野の目的は，幅広い関数で最適解を見つけられる探し方を作ることである．
+ノーフリーランチ定理~\cite{wolpert1997} が示すとおり，すべての関数で一番良い探し方は存在しない．
+実際にも，局所解の多い地形では点を広く散らす探し方が，斜めに細長い谷ではその向きに沿って進む探し方が要り，新しい問題がどちらかは事前に分からない．
+
+この問題に対して，研究は三つの方向で進んできた．
+一つ目は新しい部品，つまり新しい点の作り方を作る方向で，正規分布から点を引く CMA-ES (2001)~\cite{hansen2001}，2 点の差を足す DE (1997)~\cite{storn1997}，速度を持つ点が自分と群れの最良点に引き寄せられる粒子群最適化 PSO (1995)~\cite{kennedy1995}，親どうしの交叉で子を作る遺伝的アルゴリズム GA~\cite{holland1975} などがある．
+二つ目は部品の改良で，設計の選択肢の一つを変える．
+親の選択を変えた SPS (2015)~\cite{guo2015sps}，設定を実行中に学ぶパラメータ制御の SHADE (2013)~\cite{tanabe2013}，集団の大きさを変える L-SHADE (2014)~\cite{tanabe2014}，止まったら集団を大きくして始め直す IPOP-CMA-ES (2005)~\cite{auger2005} などがある．
+三つ目が，いくつかの手法を一つの実行の中で組み合わせる方向で，本稿の対象である．
+一つの実行の中で手法を組み合わせる方法は Talbi~\cite{talbi2002} が分類している．問題ごとに手法を一つ選ぶ Rice~\cite{rice1976} の手法選択問題とは，一つの実行の中で組み合わせる点が違う．
+三つは排他的ではなく，組み合わせた手法も部品を改良している．
+
+\begin{figure}[t]
+\centering\small
+\begin{tikzpicture}[node distance=3mm and 4mm, every node/.style={font=\footnotesize},
+  box/.style={draw=black!55, rounded corners=2pt, align=center, minimum height=11mm, text width=21mm, inner sep=2pt},
+  >={Stealth[length=2mm]}]
+\node[box] (p) {(1) parent\\selection\\{\scriptsize SPS 2015}};
+\node[box, right=of p, text width=23mm] (g) {(2) new-point\\generation\\{\scriptsize CMA-ES 2001, DE 1997}};
+\node[box, right=of g] (s) {(3) survivor\\selection\\{\scriptsize one-to-one, best $\mu$ of $\lambda$}};
+\draw[->] (p) -- (g); \draw[->] (g) -- (s);
+\draw[->] (s.north) -- ++(0,3mm) -| (p.north);
+\node[box, text width=76mm, minimum height=7mm, below=4mm of g] (run) {over the run: parameter control {\scriptsize SHADE 2013},\\population size {\scriptsize L-SHADE 2014}, restart {\scriptsize IPOP-CMA-ES 2005}};
+\end{tikzpicture}
+\caption{The three steps of one generation of an evolutionary algorithm and the choices made over the whole run, each with an example of an improved or new component. The examples under survivor selection are DE's one-to-one replacement and CMA-ES's best $\mu$ of $\lambda$ new points.}
+\label{fig:design}
+\end{figure}
+
+第 2 章で部品となる CMA-ES と DE，その改良の SHADE と L-SHADE を説明する．
+第 3 章で組合せの手法を，評価の配分と部品の間の協調という二つの問いで整理し，二つの手法を詳しく見て，BBOB での結果を示す．
+第 4 章で部品の寄与を検証した研究と競技会の優勝手法の移り変わりを紹介する．
+本稿で使う記号を Table~\ref{tab:symbols} にまとめる．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Symbols used in this survey.}
+\label{tab:symbols}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$f$, $D$ & objective to minimize, number of variables \\
+$\lambda$, $\mu$ & new points per generation, good points kept (CMA-ES) \\
+$\m$, $\sigma$, $\bm{C}$ & mean, step size and covariance of the normal distribution (CMA-ES) \\
+$w_i$, $\bm{y}_k$ & weight of the $i$-th best point, step of a new point divided by $\sigma$ (CMA-ES) \\
+$\bm{p}_c$, $\bm{p}_\sigma$ & accumulated paths of the mean, for $\bm{C}$ and for $\sigma$ (CMA-ES) \\
+$c_1$, $c_\mu$, $c_\sigma$, $d_\sigma$ & learning rates and damping of the updates (CMA-ES) \\
+$N$, $\xx_i$ & population size, the $i$-th point of the population (DE) \\
+$r_1, r_2, r_3$ & indices of other points of the population (DE) \\
+$\bm{v}$, $\bm{u}$ & mutant and trial point (DE) \\
+$F$, $CR$ & scale factor and crossover rate (DE) \\
+$\rho_j$, $j_{\mathrm{rand}}$ & uniform random number of coordinate $j$, the coordinate always taken from $\bm{v}$ (DE) \\
+$M_F$, $M_{CR}$, $H$ & memories of successful $F$ and $CR$, their number of slots (SHADE) \\
+$\ell$, $t$ & slot read for a point, slot written next (SHADE) \\
+$\xx_{\mathrm{pbest}}$ & one of the best points of the population (SHADE) \\
+$\Delta f_k$, $\omega_k$ & improvement made by trial $k$, its weight in the memory update (SHADE) \\
+$\mathit{nfe}$, $\mathit{nfe}_{\max}$ & evaluations used, evaluation budget (L-SHADE) \\
+$N_{\mathrm{init}}$, $N_{\min}$ & first and last population size (L-SHADE) \\
+$q_k$, $p_k$ & reward and selection probability of component or operator $k$ \\
+$K$, $p_{\min}$, $p_{\max}$ & number of operators, lowest and highest probability \\
+$a^*$, $\beta$ & best operator, step size (adaptive pursuit) \\
+$\hat{q}_k$, $n_k$, $t$, $c$ & mean reward, number of uses, total number of choices, weight of the bonus (UCB bandit) \\
+FCP, $\Delta_1$, $\Delta_2$ & share of points for L-SHADE, improvements by the two components (LSHADE-SPACMA) \\
+$\bm{H}$ & Hessian of the ellipsoid, the shape of its valley \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ======================================================================
+\section{CMA-ES と DE}
+
+\subsection{CMA-ES}
+\textbf{CMA-ES}~\cite{hansen2001,hansen2016} は平均 $\m$，ステップ幅 $\sigma$，共分散 $\bm{C}$ の正規分布から $\lambda$ 点を生成し，良い $\mu$ 点を使って分布を更新する．
+\begin{align}
+  \xx_k &= \m + \sigma\, \bm{y}_k, \quad \bm{y}_k \sim \N(\bm{0}, \bm{C}), \\
+  \m &\leftarrow \textstyle\sum_{i=1}^{\mu} w_i\, \xx_{i:\lambda}, \\
+  \bm{C} &\leftarrow (1 - c_1 - c_\mu)\,\bm{C} + c_1\, \bm{p}_c \bm{p}_c^\top \notag \\
+  &\qquad + c_\mu \textstyle\sum_{i=1}^{\mu} w_i\, \bm{y}_{i:\lambda} \bm{y}_{i:\lambda}^\top
+\end{align}
+$\xx_{i:\lambda}$ は $i$ 番目に良い点，$w_i$ は良い点ほど大きく合計が 1 になる重みで，$\mu = 6$ なら 0.40 から 0.02 まで下がる．$\bm{y}_{i:\lambda} = (\xx_{i:\lambda} - \m)/\sigma$ は更新前の平均からその点へのステップである．
+$\bm{p}_c$ は平均が世代をまたいで進んだ向きの累積で，$c_1$ と $c_\mu$ は学習率である．
+ステップ幅 $\sigma$ は，同じように累積した経路 $\bm{p}_\sigma$ の長さで調整する．
+\begin{equation}
+  \sigma \leftarrow \sigma \exp\Bigl(\frac{c_\sigma}{d_\sigma}\Bigl(\frac{\|\bm{p}_\sigma\|}{E\|\N(\bm{0},\bm{I})\|} - 1\Bigr)\Bigr)
+\end{equation}
+何世代も同じ向きに進んでいれば $\sigma$ を大きくし，行ったり来たりしていれば小さくする．
+繰り返すと分布の形が谷の形に近づくので，変数どうしが絡んだ細長い谷に強い．
+Fig.~\ref{fig:cmaiso} は同じ谷で，分布を円のまま大きさだけ調整する場合と比べたものである．
+円のままでは歩幅が谷の幅で決まり，ゆっくりしか進めない．CMA-ES は 4 世代目には分布が谷の向きに伸び，18 世代目には最適解に着いている．
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../build/figs/cma_vs_iso_strip_handout.png}
+  \caption{Two runs of pycma~\cite{hansen2019pycma} on an elongated valley in 2 variables, 10 points per generation and the same seed, at generations $g$. In the top row, Circle only, covariance learning is switched off. The bottom row is CMA-ES. The line is the path of the mean.}
+  \label{fig:cmaiso}
+\end{figure}
+
+\subsection{DE}
+\textbf{DE}~\cite{storn1997} は $N$ 点の集団を持ち，各点 $\xx_i$ について互いに異なる 3 点から変異点 $\bm{v}$ を作り，その座標を元の点と混ぜて試行点 $\bm{u}$ を作り，良い方を残す．
+\begin{align}
+  \bm{v} &= \xx_{r_1} + F\,(\xx_{r_2} - \xx_{r_3}), \\
+  u_j &= \begin{cases} v_j & \text{if } \rho_j < CR \text{ or } j = j_{\mathrm{rand}}, \\ x_{i,j} & \text{otherwise,} \end{cases} \\
+  \xx_i &\leftarrow \bm{u} \quad \text{if } f(\bm{u}) \le f(\xx_i)
+\end{align}
+$F$ は差の倍率，$CR$ は変異点から受け継ぐ座標の割合，$\rho_j$ は座標ごとの $[0,1]$ の一様乱数で，座標 $j_{\mathrm{rand}}$ は必ず変異点から取る．
+差を使うので，集団が広がっているうちは大きく，集まると小さく動く．
+集団全体の情報を使うので局所解に閉じ込められにくい．
+Fig.~\ref{fig:derun} は 2 変数の Rastrigin 関数で DE と CMA-ES を同じ評価回数だけ走らせた例である．100 回ずつ走らせると，930 回の評価までに最良の点が最適解の谷（最適解から 0.5 以内）に入ったのは，30 点の DE が 96 回，既定の 6 点の CMA-ES が 28 回，30 点の CMA-ES が 74 回だった．
+一方，Table~\ref{tab:tuning} のとおり良い $CR$ は問題で逆になる．
+変数分離可能な Rastrigin 関数では，座標を一つずつ変える $CR = 0.1$ が良い．
+回転した楕円体関数では変数が絡むので，座標をまとめて変える $CR = 0.9$ が良く，$CR = 0.1$ では誤差が 230 以上に残った．
+座標ごとの交叉は座標系に依存するためで，この点は \ref{sec:ea4} 節の固有ベクトル交叉で扱う．
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../build/figs/de_run_strip_handout.png}
+  \caption{Basic DE with 30 points, $F = 0.5$ and $CR = 0.9$, and pycma with its default 6 points per generation, on the Rastrigin function in 2 variables. Columns are the evaluations used. For CMA-ES the ellipse marks one standard deviation of the distribution and the line is the path of its mean. The counts above each row are the runs out of 100 whose best point came within 0.5 of the optimum after 930 evaluations.}
+  \label{fig:derun}
+\end{figure}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Error of basic DE (DE/rand/1/bin) after 20,000 evaluations, $D=10$, 50 points, median of 7 runs of our implementation. The rotated ellipsoid has condition number $10^4$. Bold marks the best of each function.}
+\label{tab:tuning}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}c rrr @{\hspace{10pt}} rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Rastrigin} & \multicolumn{3}{c}{Rotated ellipsoid} \\
+\cmidrule(r{6pt}){2-4}\cmidrule{5-7}
+$F$ \textbackslash{} $CR$ & 0.1 & 0.5 & 0.9 & 0.1 & 0.5 & 0.9 \\
+\midrule
+0.3 & $\bm{2{\times}10^{-12}}$ & 7.3 & 3.2 & 230 & 52 & 8.0 \\
+0.5 & $7{\times}10^{-10}$ & 7.6 & 23 & 250 & 140 & $\bm{2{\times}10^{-5}}$ \\
+0.9 & $3{\times}10^{-6}$ & 9.2 & 37 & 340 & 520 & 45 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{改良した部品の例 SHADE と L-SHADE}
+\textbf{SHADE}~\cite{tanabe2013} はパラメータ制御を改良した DE で，$F$ と $CR$ を固定せず，うまくいった値を $H$ 個ためる記憶 $M_F, M_{CR}$ から点ごとに引く．
+点ごとに記憶の席 $\ell$ を選び，$F_i \sim \mathrm{Cauchy}(M_{F,\ell}, 0.1)$，$CR_i \sim \N(M_{CR,\ell}, 0.1)$ とする．
+変異は上位の点の一つ $\xx_{\mathrm{pbest}}$ に向かう形 $\bm{v} = \xx_i + F_i(\xx_{\mathrm{pbest}} - \xx_i) + F_i(\xx_{r_1} - \xx_{r_2})$ に変える．$\xx_{r_2}$ は集団と，置き換えられた親をためたアーカイブから選ぶ．
+世代の終わりに，親より良くなった試行点で使った値を改善量 $\Delta f_k$ に比例する重み $\omega_k$ で平均し，記憶の次の席 $t$ に書き込む．
+\begin{equation}
+  M_{F,t} \leftarrow \frac{\sum_k \omega_k F_k^2}{\sum_k \omega_k F_k}, \qquad M_{CR,t} \leftarrow \sum_k \omega_k\, CR_k
+\end{equation}
+筆者の再実装（10 変数，100 点，記憶 6 席，各 5 回）では，$M_{CR}$ の平均は回転楕円体関数で 5,500〜9,300 回の評価で 0.9 を超え，Rastrigin 関数では 1〜1.7 万回の評価で 0.05 前後まで下がり，Table~\ref{tab:tuning} の最良の固定値に近づいた．
+Rastrigin 関数では後半に再び上がり，誤差が $10^{-8}$ を下回る 4.2〜4.5 万回の評価では 0.49〜0.59 だった．重み $\omega_k$ を等しくすると，この時点でも 0.16 以下にとどまった．谷の中では大きな $CR$ ほど一度に大きく改善するためと考えられる．
+
+\textbf{L-SHADE}~\cite{tanabe2014} は集団の大きさを改良し，評価回数 $\mathit{nfe}$ に比例して集団を $N_{\mathrm{init}} = 18D$ 点から $N_{\min} = 4$ 点まで線形に小さくする．
+\begin{equation}
+  N = \mathrm{round}\Bigl(N_{\mathrm{init}} + (N_{\min} - N_{\mathrm{init}})\,\frac{\mathit{nfe}}{\mathit{nfe}_{\max}}\Bigr)
+\end{equation}
+筆者の再実装で回転した Rastrigin 関数を 10 変数，10 万回の評価で 7 回ずつ解くと，誤差の中央値は 180 点固定で 7.8，20 点固定で 7.0，180 点から 4 点まで減らす L-SHADE で 4.0 だった．
+L-SHADE は進化計算の国際会議 IEEE CEC の競技会で 2014 年に優勝し，その後の DE 系の手法の多くがこれを土台にしている．
+
+% ======================================================================
+\section{一つの実行の中での組合せ}
+
+\subsection{配分と協調}
+CMA-ES と DE は得意な地形が異なる．
+BBOB の 24 関数を 10 変数で比べた COCO~\cite{hansen2021coco} の公開データでは，誤差 $10^{-8}$ に届くまでの評価回数で，IPOP-CMA-ES~\cite{ros2010ipop} が 18 関数，再スタート付きの L-SHADE~\cite{tanabe2015bbob} が 5 関数で速く，1 関数（$f_{24}$）はどちらも届かなかった（各 15 回）．
+L-SHADE が速い 5 関数は，変数分離可能な多峰の $f_3$, $f_4$ と，全体の構造が弱い多峰の $f_{20}$, $f_{22}$, $f_{23}$ である（関数の群は \ref{sec:bbob} 節）．
+そこで両方を一つの実行の中で使う手法が出てきた．
+以下，組み合わされる手法を\textbf{部品}，部品の中の新しい点の作り方を\textbf{演算子}と呼ぶ．
+本稿は組合せを二つの問いで整理する．
+一つ目は\textbf{配分}，どの部品や演算子にどれだけ評価を配るかである．新しい点を各部品に作らせる割合を持つことはどの手法にも共通で，違いは割合を実行前に決めるか実行中に学ぶかにある．
+二つ目は\textbf{協調}，部品の間で何を渡すかである．こちらは手法ごとに工夫が違うので，手法ごとに見る．
+Talbi~\cite{talbi2002} は組合せ方を，部品をまるごと組み合わせる high-level とある部品の一つの働きを置き換える low-level，順に使う relay と同時に協力させる teamwork の二軸で分類している．
+筆者の読みでは，本稿の HSES は high-level の relay，PAP・EA4eig・RL-DAS は high-level の teamwork，LSHADE-SPACMA の共有の集団や IMODE の演算子，固有ベクトル交叉は low-level の teamwork にあたる．
+本稿はこの二軸ではなく，どの手法にも共通する配分と手法ごとに違う協調の二つで整理する．
+
+\subsection{共通のループ}
+配分は Fig.~\ref{fig:loop} の繰り返しで書ける．
+一つの集団の各点を選択確率 $p_k$ に応じて演算子 $k$ に割り当て (1)，各演算子が新しい点を作り (2)，次の世代に残す点を選ぶ (3)．多くの手法は DE と同じく，元の点より良ければ置き換える．
+各演算子の報酬 $q_k$ を測り (4)，次の選択確率に変換する．部品を単位に配る手法では，演算子を部品と読み替える．
+配分を固定する手法は (4) から戻る矢印がない場合にあたる．
+
+\begin{figure}[t]
+\centering\small
+\begin{tikzpicture}[node distance=4mm and 5mm, every node/.style={font=\small},
+  box/.style={draw=black!55, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+  >={Stealth[length=2mm]}]
+\node[box] (a) {(1) operator\\assignment};
+\node[box, right=5mm of a] (g) {(2) new\\points};
+\node[box, below=5mm of g] (s) {(3) survivor\\selection};
+\node[box, left=5mm of s] (r) {(4) reward $q_k$\\per operator};
+\path (a.north) -- (g.north) coordinate[midway] (mid);
+\node[box, minimum width=34mm, above=6mm of mid] (p) {probabilities $p_k$};
+\draw[->] (a.north |- p.south) -- (a.north);
+\draw[->] (a) -- (g); \draw[->] (g) -- (s); \draw[->] (s) -- (r);
+\draw[->] (r.west) -- ++(-5mm,0) |- node[pos=0.25, left, align=right, font=\footnotesize] {learned\\methods} (p.west);
+\end{tikzpicture}
+\caption{The loop shared by methods that combine operators within one run. Fixed methods never change $p_k$. Learned methods differ in the reward $q_k$ and in the rule that turns it into $p_k$.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{実行前の固定と実行中の学習}
+Table~\ref{tab:map} に本稿の手法を並べる．
+配分を固定する手法には三つの考え方がある．
+\textbf{PAP}~\cite{peng2010} は手法ごとに別の集団と評価回数の予算を持たせて並列に走らせ，一定の世代ごとに他の集団の良い点を受け取って自分の悪い点と入れ替える．これが PAP の協調である．
+\textbf{CoDE}~\cite{wang2011code} は各点について 3 種類の変異戦略で 1 つずつ試行点を作り，最も良いものを親と競わせる．
+CEC 2018 で優勝した \textbf{HSES}~\cite{zhang2018hses} は，変数ごとの探索，CMA-ES，再び変数ごとの探索という段階を決まった順に行い，各段階は前の段階の集団から始める．
+実行中に学ぶ手法は，成功した演算子に多く配る．
+本稿の手法のうち 2019 年以降のものはすべてこちらにある．
+\textbf{RL-DAS}~\cite{guo2024rldas} はこの二分の間にある．三つの DE（JDE21~\cite{brest2021j21}，MadDE~\cite{biswas2021madde}，NL-SHADE-RSP~\cite{stanovov2021}）で一つの集団を進め，どれに切り替えるかの方策を多くの問題で前もって深層強化学習で学ぶ．方策は実行の中では変わらないが，実行中の集団の状態に応じて切り替えるので，Table~\ref{tab:map} では学習の側に置いた．切り替えるときに各 DE の記憶や成功の履歴を保存し，戻るときに戻す．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{The combining methods of this survey, by how the allocation is decided, in order of year. The last column is what each method passes between its components, where the text describes it. RL-DAS learns its policy before the run, across problems, and applies it to the state of the run.}
+\label{tab:map}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lY>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+ & Methods & Cooperation \\
+\midrule
+Fixed & PAP 2010~\cite{peng2010} & best points exchanged \\
+ & CoDE 2011~\cite{wang2011code} & \\
+ & HSES 2018~\cite{zhang2018hses} & each stage starts from the last population \\
+\midrule
+Learned & SaDE 2009~\cite{qin2009}, AMALGAM-SO 2009~\cite{vrugt2009}, MOS 2010~\cite{latorre2010mos}, EBOwithCMAR 2017~\cite{kumar2017} & \\
+ & LSHADE-SPACMA 2017~\cite{mohamed2017} & CMA-ES learns from the shared population \\
+ & IMODE 2020~\cite{sallam2020imode} & \\
+ & EA4eig 2022~\cite{bujok2022} & eigen crossover in the DE components \\
+ & RL-DAS 2024~\cite{guo2024rldas} & each method's state saved \\
+ & mLSHADE-RL 2024~\cite{chauhan2024mlshaderl}, RDEx 2025~\cite{tao2026rdex} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{報酬と選び方}
+学ぶ手法の違いは，報酬を何で測るかと，報酬を選び方に変える規則にある．
+報酬の測り方は三つに分かれる．
+\textbf{成功率や成功回数}では，SaDE~\cite{qin2009} が直近の 50 世代（学習期間）で戦略の試行点が親を置き換えた割合に確率を比例させ，EA4eig は成功回数を数える．
+\textbf{生き残った点の数}では，AMALGAM-SO~\cite{vrugt2009} が CMA-ES などの点を一つの集団に混ぜて選択し，残った点の数で配分を決める．
+\textbf{改善量}では，MOS~\cite{latorre2010mos}，LSHADE-SPACMA~\cite{mohamed2017}，IMODE~\cite{sallam2020imode} が改善量に応じて配る．
+Table~\ref{tab:reward} の上半分は同じ 1 世代の新しい点を三つの測り方で数えた例で，成功率と生き残りの数では小さな改善を何度もした DE 1 が，改善量の合計では一度だけ大きく改善した ES が一番になる．
+
+報酬を選び方に変える規則は，適応的演算子選択として研究されてきた~\cite{fialho2010}．
+\textbf{Probability matching} は確率を報酬に比例させ，下限 $p_{\min}$ を置く．$K$ は演算子の数である．
+\begin{equation}
+  p_k = p_{\min} + (1 - K p_{\min})\, \frac{q_k}{\sum_j q_j}
+\end{equation}
+\textbf{Adaptive pursuit}~\cite{thierens2005} は，最良の演算子 $a^*$ の確率を上限 $p_{\max} = 1-(K-1)p_{\min}$ に，他を $p_{\min}$ に向けて $\beta$ ずつ動かす．
+\begin{equation}
+  p_{a^*} \leftarrow p_{a^*} + \beta (p_{\max} - p_{a^*}), \quad p_a \leftarrow p_a + \beta (p_{\min} - p_a)
+\end{equation}
+\textbf{UCB bandit}~\cite{dacosta2008dmab,fialho2010} は，平均報酬 $\hat{q}_k$ に使用回数 $n_k$ が少ないほど大きいボーナスを足した値が最大の演算子を一つ選ぶ．
+\begin{equation}
+  k^* = \arg\max_k \Bigl( \hat{q}_k + c \sqrt{\frac{\ln t}{n_k}} \Bigr)
+\end{equation}
+Table~\ref{tab:reward} の下半分は，成功率 $q = (0.50, 0.30, 0.25)$ を三つの規則に通した結果である．
+Probability matching はどの演算子にも点を配り，adaptive pursuit は最良に集め，UCB は使用回数の少ない ES を選ぶ．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{One illustrative generation of three operators, scored three ways (top), and the success rates turned into a choice by three rules with $p_{\min} = 0.1$ (bottom). Adaptive pursuit is shown after many steps with the same rewards. For UCB the use counts are 40, 15 and 3, and $c = 0.35\sqrt{2} \approx 0.49$.}
+\label{tab:reward}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & DE 1 & DE 2 & ES \\
+\midrule
+New points, improved & 10, 5 & 10, 3 & 4, 1 \\
+Success rate & \textbf{0.50} & 0.30 & 0.25 \\
+Survivors & \textbf{5} & 3 & 1 \\
+Summed improvement & 0.7 & 1.2 & \textbf{2.0} \\
+\midrule
+Probability matching & 0.43 & 0.30 & 0.27 \\
+Adaptive pursuit & 0.80 & 0.10 & 0.10 \\
+UCB, $\hat{q}_k$ + bonus & 0.66 & 0.56 & \textbf{0.83} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{手法ごとの報酬と規則}
+Table~\ref{tab:rules} は学ぶ手法を報酬と規則で並べたものである．
+RL-DAS 以外は規則がどれも probability matching で，違いはほぼ報酬の測り方にある．
+どの部品の確率も 0 にならないよう，範囲で挟むか，初期値に戻す．EA4eig は確率が下限を下回ったとき，RDEx は一方の改善量が 0 で確率が 0 になるときに戻す．
+RL-DAS だけは規則そのものを，実行の中ではなく問題をまたいで学んでいる．
+
+\begin{table*}[t]
+\centering\footnotesize
+\caption{Reward and rule of each learned method, read from the papers and, where available, the authors' code. The range or the reset keeps every component's probability above zero.}
+\label{tab:rules}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}Y@{}}
+\toprule
+Method & Components & Reward & Rule and range \\
+\midrule
+LSHADE-SPACMA 2017~\cite{mohamed2017} & L-SHADE, CMA-ES & summed improvement & probability matching (FCP, Eq.~\ref{eq:fcp}), 0.2 to 0.8 \\
+EBOwithCMAR 2017~\cite{kumar2017} & EBO (DE-like), CMA-ES & quality and spread of each sub-population & probability matching, 0.1 to 0.9 \\
+EA4eig 2022~\cite{bujok2022} & CoBiDE, IDEbd, CMA-ES, jSO & success count & probability matching, counts reset if a probability falls below 1/20 \\
+mLSHADE-RL 2024~\cite{chauhan2024mlshaderl} & three DE mutation strategies & relative improvement & probability matching, 0.1 to 0.9 \\
+RL-DAS 2024~\cite{guo2024rldas} & JDE21, MadDE, NL-SHADE-RSP & drop in the best value & policy trained by deep reinforcement learning before the run \\
+RDEx 2025~\cite{tao2026rdex} & two DE mutation strategies & improvement & probability matching without smoothing, starting at 0.7, reset to 0.7 if a strategy improves nothing \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{LSHADE-SPACMA}
+\textbf{LSHADE-SPACMA}~\cite{mohamed2017} は L-SHADE と CMA-ES が一つの集団を共有する．
+FCP の値は SHADE と同じく 5 席の記憶に置き，各点は記憶の席を一つ選んで，その FCP の確率で L-SHADE の変異に，残りは CMA-ES の分布からの生成に割り当てられる．
+どちらの変異点も親との二項交叉を経て，良ければ親を置き換える．
+1 世代に二つの部品がもたらした改善量の合計を $\Delta_1$, $\Delta_2$ として，記憶の席を
+\begin{equation}
+  \mathrm{FCP} \leftarrow 0.8\,\mathrm{FCP} + 0.2\,\frac{\Delta_1}{\Delta_1 + \Delta_2}
+  \label{eq:fcp}
+\end{equation}
+と更新し，$[0.2, 0.8]$ に収める（著者の公開コードによる）．例えば $\Delta_1 = 3$, $\Delta_2 = 1$ なら FCP は 0.5 から 0.55 になる．
+集団は L-SHADE と同じく線形に縮める．
+名前の SPA (semi-parameter adaptation) は，評価回数の前半は $F$ を $[0.45, 0.55]$ の一様分布から引いて $CR$ だけを学び，後半は $F$ も SHADE と同じく記憶から引くことを指す．
+
+協調の工夫は，CMA-ES が自分の標本だけでなく，L-SHADE が作った点も含めた共有の集団の上位から平均と共分散を学ぶことである．
+これを，LSHADE-SPACMA そのものではなく，この違いだけを取り出した筆者の組合せで確かめた（Fig.~\ref{fig:shared}）．
+60 点の半分を L-SHADE，半分を CMA-ES に固定し，CMA-ES のステップ幅は両方とも標準の CSA の規則とし，違いは $\m$ と $\bm{C}$ を何から学ぶかだけにした．
+回転した楕円体関数で，$\bm{C}$ の形と谷の形のずれ，つまり楕円体のヘッセ行列 $\bm{H}$ に対する $\bm{C}^{1/2}\bm{H}\bm{C}^{1/2}$ の条件数は，約 3,800 回の評価で集団全体から学ぶと 4.3，自分の標本だけだと 120 だった．
+約 7,600 回の評価での誤差は，それぞれ $3.4 \times 10^{-10}$ と $1.1 \times 10^{-3}$ だった．
+測ったのはこの 1 関数だけで，局所解の多い関数では確かめていない．
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{../build/figs/shared_population.png}
+  \caption{CMA-ES learning $\bm{m}$ and $\bm{C}$ from its own samples (Own) or from the best half of the whole population (All), in our hybrid with 60 points, half to L-SHADE and half to CMA-ES, fixed. Left, an illustrative generation on an elongated valley. Middle and right, the condition number of $\bm{C}^{1/2}\bm{H}\bm{C}^{1/2}$, where $\bm{H}$ is the Hessian of the ellipsoid, which is 1 when the shape of $\bm{C}$ matches the valley, and the error, on a rotated ellipsoid with $D = 10$ and condition number $10^4$, median of 7 runs. Both use the standard step-size rule (CSA).}
+  \label{fig:shared}
+\end{figure*}
+
+Fig.~\ref{fig:fcp} は，BBOB の測定（\ref{sec:bbob} 節）にも使った筆者の実装で 10 変数を解いたときの FCP の推移である．
+多峰の Rastrigin 関数では，前半は FCP が 0.35〜0.5 で両方に配り，2 万回の評価のあたりで上限の 0.8 近くまで上がり，誤差が小さくなる終盤に下限の 0.2 へ下がる．
+斜めに細長い回転楕円体関数では 1 万回の評価までに下限の 0.2 まで下がり，解き終わるまで CMA-ES が新しい点の 8 割を作る．
+FCP は改善量の合計で決まるので，その段階で大きく進める部品に多く配られる．
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../build/figs/spacma_fcp_handout.png}
+  \caption{FCP, the expected share of new points made by L-SHADE (orange; CMA-ES makes the rest, blue), in our implementation of LSHADE-SPACMA, $D=10$, 30,000 evaluations, mean of the FCP memory and of 5 runs. Dashed lines are the limits 0.2 and 0.8. The pale part comes after the error fell below $10^{-8}$ (median over the runs). Right, rotated ellipsoid with condition number $10^4$.}
+  \label{fig:fcp}
+\end{figure}
+
+\subsection{EA4eig}\label{sec:ea4}
+\textbf{EA4eig}~\cite{bujok2022} は CoBiDE~\cite{wang2014cobide}，IDEbd~\cite{bujok2017idebd}，CMA-ES，jSO~\cite{brest2017} の 4 つの部品が一つの集団を進める．
+毎世代，初期値 2 の成功回数 $q_k$ に比例した確率 $p_k = q_k / \sum_j q_j$ でルーレットを回し，選ばれた一つの部品がその世代を進める．
+DE の部品は試行点が親に勝つたびに，CMA-ES は生成した点が集団の最悪の点に勝つたびに成功と数える．
+どれかの $p_k$ が $1/20$ を下回ると，全員の成功回数を初期値に戻す．
+
+協調の工夫は，名前の eig にあたる固有ベクトル交叉~\cite{guo2015} である．
+集団の良い半分の共分散の固有ベクトルを新しい座標軸にして，その座標で二項交叉を行う．
+試行点を作る長方形が谷の向きに回るので，交叉が回転に依存しなくなる．CMA-ES の考え方を DE の部品の中に入れたものと言える．
+EA4eig では CoBiDE，IDEbd，jSO の 3 つの DE 系の部品が，自分の番の世代ごとに確率 0.4 で固有ベクトル交叉を使い，それ以外の世代は普通の二項交叉を使う．CMA-ES の部品は使わない．CoBiDE 単独でも，世代ごとに確率 0.4 で使う~\cite{wang2014cobide}．
+Table~\ref{tab:eig} は Table~\ref{tab:tuning} と同じ条件・同じ 7 回で，毎世代必ず固有ベクトル交叉を使う版と比べた結果である．
+回転楕円体関数では $CR$ によらず誤差が $10^{-10}$ ほどまで下がり，$CR$ の選び方がほぼ問題でなくなる．
+一方 Rastrigin 関数では，$CR = 0.1$ の強みが消える．
+座標軸に沿った探し方が効く関数ではその利点を捨てるので，実際の手法は確率で普通の交叉と使い分けている．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Error of basic DE and of the same DE with eigen crossover in every generation (eigenvectors of the best half of the population), $F = 0.5$, $D = 10$, 50 points, 20,000 evaluations, median of 7 runs of our implementation. Basic DE is the same runs as Table~\ref{tab:tuning}.}
+\label{tab:eig}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Function & $CR$ & Basic DE & Eigen crossover \\
+\midrule
+Rotated ellipsoid & 0.1 & $2.5{\times}10^{2}$ & $\bm{1.2{\times}10^{-10}}$ \\
+ & 0.9 & $1.8{\times}10^{-5}$ & $\bm{9.6{\times}10^{-11}}$ \\
+Rastrigin & 0.1 & $\bm{7.1{\times}10^{-10}}$ & 21 \\
+ & 0.9 & \textbf{23} & 36 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{BBOB での結果}\label{sec:bbob}
+BBOB~\cite{hansen2009bbob} の 24 関数は，変数分離可能な関数 ($f_1$--$f_5$)，条件数が中程度の関数 ($f_6$--$f_9$)，条件数が大きい単峰の関数 ($f_{10}$--$f_{14}$)，全体の構造がある多峰の関数 ($f_{15}$--$f_{19}$)，全体の構造が弱い多峰の関数 ($f_{20}$--$f_{24}$) の五つの群に分かれ，後の二つの群が難しい．
+二つの組合せを部品と同じ条件で走らせた（Table~\ref{tab:results}）．
+筆者の実装で，10 変数，25,000 回 ($2500D$) の評価，20 回ずつである．
+CMA-ES は pycma で，止まると最良の点から小さなステップ幅で始め直すが，IPOP-CMA-ES のように集団を大きくして広く探し直すことはしない．
+CoBiDE は元の論文どおりの単独の版である．
+EA4eig は Biedrzycki~\cite{biedrzycki2026} が報告した三つの不具合（第 4 章）を直した版で，CMA-ES の共分散の条件数が $10^{14}$ を超えると実行全体を止める公開コードの処理も外した．
+IDEbd$^\ddagger$ は同じ論文の最終的な簡略版で，IDEbd だけを残して不具合を直し，変異を簡単にしたものである．集団の線形な縮小と確率 0.4 の固有ベクトル交叉は持つ．
+LSHADE-SPACMA は 13 関数を解き，二つの部品より多かった．
+EA4eig は一番悪い関数が一つもなく平均順位も最良だが，解いた関数は 7 で，CMA-ES や jSO より少ない．
+Table~\ref{tab:hard} は関数ごとに誤差 $10^{-8}$ に届いた回数である．
+難しい群の $f_{17}$ で LSHADE-SPACMA は 20 回中 15 回届き，部品はどちらも一度も届かなかった．$f_{18}$ と $f_{20}$ でも LSHADE-SPACMA だけが届いた．
+$f_{21}$ では EA4eig が 12 回で，部品で一番多い CoBiDE の 8 回を上回った．
+一方 $f_{12}$ は CMA-ES が 20 回すべて届くが，二つの組合せはどちらも届かず，$f_4$ でも L-SHADE の 5 回に対し LSHADE-SPACMA は 0 回だった．
+ただし部品の CMA-ES は大域的な再スタートを持たず，予算も $2500D$ と小さい．COCO の公開データでは，IPOP-CMA-ES はより大きな予算で $f_{17}$, $f_{18}$, $f_{20}$ を 15 回すべて解いている（$f_{17}$ では 1 回に最大 4.2 万回の評価）．このような強い基準手法と同じ予算で比べれば，組合せだけが解ける関数は減る可能性がある．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{The two combinations and their components on the 24 BBOB functions, $D = 10$, 25,000 evaluations, 20 runs of our implementations. Solved: median error below $10^{-8}$. Best and worst: functions where the method has the lowest or highest mean error in its block, with errors below $10^{-8}$ counted as $10^{-8}$; a tie counts for every tied method, and functions where the whole block ties are left out. Rank: mean rank by mean error in the block, ties sharing the mean rank. $^\ddagger$IDEbd is Biedrzycki's final simplification (see text).}
+\label{tab:results}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Solved & Best & Worst & Rank \\
+\midrule
+\textbf{LSHADE-SPACMA} & \textbf{13} & \textbf{11} & \textbf{1} & \textbf{1.62} \\
+L-SHADE & 10 & 4 & 4 & 2.02 \\
+CMA-ES & 11 & 5 & 13 & 2.35 \\
+\midrule
+\textbf{EA4eig} & 7 & 9 & \textbf{0} & \textbf{2.29} \\
+CoBiDE & 2 & 0 & 11 & 4.25 \\
+IDEbd$^\ddagger$ & 3 & 4 & 4 & 3.15 \\
+CMA-ES & \textbf{11} & 10 & 7 & 2.94 \\
+jSO & 10 & \textbf{11} & 1 & 2.38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Runs out of 20 that reached an error of $10^{-8}$ on the hard functions where a combination beats its components ($f_{17}$, $f_{18}$, $f_{20}$, $f_{21}$) and on the functions it loses ($f_{12}$, $f_4$). Same runs as Table~\ref{tab:results}; CMA-ES is repeated in the second block as there.}
+\label{tab:hard}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & $f_{17}$ & $f_{18}$ & $f_{20}$ & $f_{21}$ & $f_{12}$ & $f_4$ \\
+\midrule
+\textbf{LSHADE-SPACMA} & \textbf{15} & \textbf{5} & \textbf{3} & 2 & 0 & 0 \\
+L-SHADE & 0 & 0 & 0 & 4 & 0 & 5 \\
+CMA-ES & 0 & 0 & 0 & 3 & 20 & 0 \\
+\midrule
+\textbf{EA4eig} & 1 & 0 & 0 & \textbf{12} & 0 & 0 \\
+CoBiDE & 0 & 0 & 0 & 8 & 0 & 0 \\
+IDEbd$^\ddagger$ & 0 & 0 & 0 & 5 & 0 & 0 \\
+CMA-ES & 0 & 0 & 0 & 3 & 20 & 0 \\
+jSO & 0 & 0 & 0 & 6 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+\section{組合せの効果}
+
+部品の多い組合せの手法では，どの部品が性能に寄与しているかが分かりにくい．
+Biedrzycki~\cite{biedrzycki2026} は CEC 2022 の優勝手法 EA4eig を詳しく分析した．
+EA4eig には，jSO を固有ベクトル交叉で使う経路で試行点を範囲内に戻さず，範囲外の点を評価する不具合があった．修正して CEC 2022 の順位を計算し直すと，EA4eig は NL-SHADE-LBC~\cite{stanovov2022lbc} に次ぐ 2 位になる．
+この修正の後で構成 17 通り（4 部品の空でない組合せ 15 通りと，4 部品で固有ベクトル交叉だけを使う版・使わない版）を比べると，4 つすべてを使う既定の構成は 15 位で，IDEbd と jSO の 2 つだけの構成が 1 位だった（Table~\ref{tab:biedr}）．
+IDEbd 自身にも，反復数の上限 $t_{\max}$ と点の番号 $r_1$ に関する不具合があり，他の部品が評価回数を消費していたので隠れていた．修正後に比べると IDEbd 単独が最も良かった．
+CoBiDE は共通の枠組みに合わせて改変されており，単独の得点が低くても CoBiDE 自体が弱いとは言えない．
+得点は比べる相手の組で決まるので，別の表の得点とは比べられない．
+筆者の BBOB の測定（\ref{sec:bbob} 節と同じ条件）で IDEbd と jSO の 2 つだけの版も回し，関数ごとに Mann--Whitney の U 検定（有意水準 0.05）で比べると，4 部品の EA4eig が有意に良い関数が 9，2 部品の方が良い関数が 2（$f_6$, $f_{23}$），有意差のない関数が 13 だった．
+ただしこの 2 部品の版は Biedrzycki のコードに合わせて IDEbd の二つの不具合を残しており，修正済みの 4 部品の版とは IDEbd の扱いも違う．問題集や版によって結論は変わりうる．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{CEC 2022 scores of three EA4eig configurations in 10-D and 20-D over 30 runs, from Table 2 of Biedrzycki~\cite{biedrzycki2026}, after the bound-handling fix and before the IDEbd fixes. Higher is better. The rank is among the 17 configurations compared there: the 15 non-empty subsets of the four components, and all four with only eigen crossover (5th) or none (16th).}
+\label{tab:biedr}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Configuration & Score & Rank \\
+\midrule
+IDEbd + jSO only & 221,912 & 1 \\
+All four components & 159,090 & 15 \\
+CoBiDE alone & 97,200 & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+競技会でも，組み合わせた手法が毎年勝つわけではない（Table~\ref{tab:winners}）．
+2017 年から 2020 年は組み合わせた手法が勝ち，2021 年の NL-SHADE-RSP~\cite{stanovov2021} と 2024 年の L-SRTDE~\cite{stanovov2024} は L-SHADE を改良した一つの DE だった．
+2025 年の RDEx~\cite{tao2026rdex}（論文は 2026 年の arXiv）は DE の二つの変異の式に改善量の割合で確率を配り，LSHADE-SPACMA と同じ種類の規則を持つ．
+CMA-ES のような手法をまるごと組み合わせた手法は 2022 年より後は勝っていないが，DE の演算子への配分は上位に残っている．
+なお 2024 年と 2025 年の競技会は CEC 2017 の関数を 30 変数で使い，U-score で順位を付けている．
+CEC 2022 の順位が順位付けの方法とパラメータ調整で入れ替わることも示されている~\cite{biedrzycki2024ranking}．
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Winners of the IEEE CEC single-objective bound-constrained competitions in the years discussed here.}
+\label{tab:winners}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}lllY@{}}
+\toprule
+Year & Winner & Type & Components \\
+\midrule
+2014 & L-SHADE~\cite{tanabe2014} & single DE & \\
+2017 & EBOwithCMAR~\cite{kumar2017} & combined & DE-like, CMA-ES \\
+2018 & HSES~\cite{zhang2018hses} & combined & sampling per variable, CMA-ES \\
+2020 & IMODE~\cite{sallam2020imode} & combined & three DE operators \\
+2021 & NL-SHADE-RSP~\cite{stanovov2021} & single DE & \\
+2022 & EA4eig~\cite{bujok2022}$^\dagger$ & combined & 3 DEs, CMA-ES \\
+2024 & L-SRTDE~\cite{stanovov2024} & single DE & \\
+2025 & RDEx~\cite{tao2026rdex} & combined & two DE operators \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\raggedright\footnotesize $^\dagger$ 2nd in the CEC 2022 ranking recomputed after a bug fix~\cite{biedrzycki2026}. Years with a different format or no published winner are left out: 2015 (a learning-based track), 2016 (two tracks), 2019 (the 100-Digit Challenge) and 2023 (no published description of the winner).
+\end{table}
+
+% ======================================================================
+\section{おわりに}
+
+進化計算の研究には，新しい部品を作る，部品を改良する，手法を組み合わせる，の三つの方向がある．
+本稿は組合せを，どの手法にも共通する配分と，手法ごとに違う協調の二つで整理した．
+配分は実行前に決めるか実行中の報酬から学び，報酬の測り方と規則で多く配られる部品が変わる．
+協調では，LSHADE-SPACMA の共有の集団と EA4eig の固有ベクトル交叉にあたる仕組みを取り出して測ると，回転した楕円体関数でそれぞれ谷の形の学習と回転への強さに効いた．手法そのものでの効果や，他の関数での効果は確かめていない．
+BBOB では，再スタートの弱い部品と同じ予算で比べると，組合せが部品の解けない難しい関数を解いた一方，部品が得意な関数を落とすこともあった．
+EA4eig では CEC 2022 で 2 つの部品の組合せが 4 つすべてより強く，部品を足せば良くなるとは限らない．
+部品を一つずつ外した比較と，同じ予算で調整した強い基準手法との比較が，組合せの効果を確かめる手段になる．
+
+\section*{生成 AI の利用}
+本稿の作成では，文献の整理と構成の検討，本文の下書き，図を作るスクリプトの作成，参考文献の書誌情報の照合に，Anthropic 社の生成 AI である Claude を使った．
+本文の内容と数値は筆者が原典，COCO の公開データ，筆者の実験の記録に照らして確認しており，内容の責任は筆者にある．
+
+% ======================================================================
+\scriptsize   % eight pages in all: the reference list fills the last page
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

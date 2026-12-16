@@ -20,6 +20,15 @@ presentation/
         └── render/         # 検証用 pptx→pdf→png（soffice ＋ PyMuPDF、png/ は使い捨て）
 ```
 
+## 20261204/（輪講・サーベイ発表、2026-12-04）
+
+```
+20261204/
+├── handout/main.tex      # 配布資料（A4・8 ページ、LuaLaTeX: latexmk -lualatex main.tex）
+├── handout/references.bib
+└── figs/make_figs.py     # 図（配布資料・スライド共通、英語ラベル）。図 5 は runs/ の allmethods3 d10 を読む
+```
+
 ## ビルド手順（20260714/build/ で実行）
 
 ```sh

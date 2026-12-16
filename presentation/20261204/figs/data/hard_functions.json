@@ -1,0 +1,223 @@
+{
+ "run": "runs/20261013_145739_allmethods3_d10_quick",
+ "threshold": 1e-08,
+ "counts": {
+  "1": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 20,
+   "CMA-ES": 20,
+   "EA4eig": 20,
+   "CoBiDE": 20,
+   "EA4eig-Simpl": 20,
+   "jSO": 20
+  },
+  "2": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 20,
+   "CMA-ES": 20,
+   "EA4eig": 20,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 20,
+   "jSO": 20
+  },
+  "3": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 14,
+   "CMA-ES": 0,
+   "EA4eig": 2,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 8,
+   "jSO": 0
+  },
+  "4": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 5,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "5": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 20,
+   "CMA-ES": 20,
+   "EA4eig": 20,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 1,
+   "jSO": 20
+  },
+  "6": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 20,
+   "CMA-ES": 20,
+   "EA4eig": 3,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 20
+  },
+  "7": {
+   "LSHADE-SPACMA": 19,
+   "L-SHADE": 20,
+   "CMA-ES": 0,
+   "EA4eig": 20,
+   "CoBiDE": 19,
+   "EA4eig-Simpl": 20,
+   "jSO": 20
+  },
+  "8": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 18,
+   "CMA-ES": 17,
+   "EA4eig": 1,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 18
+  },
+  "9": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 10,
+   "CMA-ES": 19,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 12
+  },
+  "10": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 19,
+   "CMA-ES": 20,
+   "EA4eig": 5,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 19
+  },
+  "11": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 20,
+   "CMA-ES": 20,
+   "EA4eig": 20,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 20
+  },
+  "12": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 20,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "13": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 0,
+   "CMA-ES": 11,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "14": {
+   "LSHADE-SPACMA": 20,
+   "L-SHADE": 20,
+   "CMA-ES": 20,
+   "EA4eig": 14,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 20
+  },
+  "15": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "16": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "17": {
+   "LSHADE-SPACMA": 15,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 1,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "18": {
+   "LSHADE-SPACMA": 5,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "19": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "20": {
+   "LSHADE-SPACMA": 3,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "21": {
+   "LSHADE-SPACMA": 2,
+   "L-SHADE": 4,
+   "CMA-ES": 3,
+   "EA4eig": 12,
+   "CoBiDE": 8,
+   "EA4eig-Simpl": 5,
+   "jSO": 6
+  },
+  "22": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 1,
+   "EA4eig-Simpl": 1,
+   "jSO": 0
+  },
+  "23": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  },
+  "24": {
+   "LSHADE-SPACMA": 0,
+   "L-SHADE": 0,
+   "CMA-ES": 0,
+   "EA4eig": 0,
+   "CoBiDE": 0,
+   "EA4eig-Simpl": 0,
+   "jSO": 0
+  }
+ },
+ "n_runs": 20
+}
