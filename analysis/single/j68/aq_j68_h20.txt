@@ -1,0 +1,114 @@
+==============================================================================
+QUICK EVALUATION REPORT   dim=20   ref=MC-ESO
+run: 20261221_183126_j68_h20_quick
+meta: n_runs=20 max_evals=50000 set=all-d20 commit=0aff1da
+functions: 24   methods: LSHADE-SPACMA, EBOwithCMAR, RCMAES, ELSHADE-SPACMA, IPOP-CMA-ES, L-SHADE, MC-ESO, v6_sf5
+==============================================================================
+
+[1] OVERALL (mean over all functions)
+  method          SR@1e-10  SR@1e-7  SR@1e-4  SR@1e-2  evals_mean  Wins/Loss*
+  --------------------------------------------------------------------------
+  LSHADE-SPACMA     30.8%   34.6%   42.7%   51.7%       30254       11/10
+  EBOwithCMAR       25.0%   30.2%   46.2%   55.2%       37607        11/8
+  RCMAES            46.9%   47.5%   50.2%   55.8%       13973        8/14
+  ELSHADE-SPACMA    16.7%   22.5%   35.0%   48.8%       39459        14/6
+  IPOP-CMA-ES       48.1%   50.4%   56.2%   59.4%       15737        10/9
+  L-SHADE           16.7%   19.0%   32.1%   46.7%       36564        14/5
+  MC-ESO            44.2%   47.9%   51.5%   53.8%       26341            
+  v6_sf5            44.4%   48.1%   51.7%   54.2%       27313         1/1
+  * Wins/Loss = #functions where MC-ESO is Wilcoxon-significant better/worse (p<0.05, two-sided, by A12 direction).
+
+[3] PER-FUNCTION  MC-ESO vs best baseline on sr_1e-10
+  function               MC-ESO SR@1e-10            best base      evals(ref/base)
+  --------------------------------------------------------------------------
+  F01-Sphere                      100%   LSHADE-SPACMA 100%          12465/19282
+  F02-EllipsoidalSep               95%   LSHADE-SPACMA 100%          21975/28723  <-- ref behind
+  F03-RastriginSep                100%          v6_sf5 100%          16267/16267
+  F04-BucheRastrigin               40%           v6_sf5 40%          16058/16058
+  F05-LinearSlope                 100%   LSHADE-SPACMA 100%          20879/22410
+  F06-AttractiveSector             55%          RCMAES 100%          27413/14263  <-- ref behind
+  F07-StepEllipsoidal               0%  ELSHADE-SPACMA 100%                    -  <-- ref behind
+  F08-Rosenbrock                   70%     EBOwithCMAR 100%          38054/42156  <-- ref behind
+  F09-RosenbrockRot                75%          RCMAES 100%          40790/26621  <-- ref behind
+  F10-EllipsoidalRot              100%          RCMAES 100%          19423/15094
+  F11-Discus                      100%   LSHADE-SPACMA 100%          17618/26304
+  F12-BentCigar                    75%          RCMAES 100%          38678/24505  <-- ref behind
+  F13-SharpRidge                   20%           RCMAES 95%          38525/18068  <-- ref behind
+  F14-DiffPowers                  100%          RCMAES 100%           17695/8161
+  F15-RastriginRot                  0%     LSHADE-SPACMA 0%                    -
+  F16-Weierstrass                   0%           RCMAES 25%                    -  <-- ref behind
+  F17-SchafferF7                    0%           RCMAES 45%          37750/10717  <-- ref behind
+  F18-SchafferF7ill                 0%     LSHADE-SPACMA 0%                    -
+  F19-GriewankRosenbrock            0%     LSHADE-SPACMA 0%                    -
+  F20-Schwefel                      0%     LSHADE-SPACMA 0%                    -
+  F21-Gallagher101                 30%      IPOP-CMA-ES 40%          31529/11243  <-- ref behind
+  F22-Gallagher21                   0%            v6_sf5 5%                    -  <-- ref behind
+  F23-Katsuura                      0%     LSHADE-SPACMA 0%                    -
+  F24-LunacekRastrigin              0%     LSHADE-SPACMA 0%                    -
+
+[4] WILCOXON: functions where a baseline significantly beats MC-ESO
+  (p_two<0.05 and A12<0.5 => baseline better)
+  F01-Sphere             vs EBOwithCMAR    p=0.0021 A12=0.22 (large)
+  F01-Sphere             vs ELSHADE-SPACMA p=0.000593 A12=0.18 (large)
+  F01-Sphere             vs LSHADE-SPACMA  p=0.000582 A12=0.12 (large)
+  F01-Sphere             vs RCMAES         p=0.000582 A12=0.12 (large)
+  F02-EllipsoidalSep     vs LSHADE-SPACMA  p=0.0422 A12=0.38 (small)
+  F02-EllipsoidalSep     vs RCMAES         p=0.0422 A12=0.38 (small)
+  F06-AttractiveSector   vs IPOP-CMA-ES    p=3.62e-05 A12=0.10 (large)
+  F06-AttractiveSector   vs LSHADE-SPACMA  p=0.0215 A12=0.38 (small)
+  F06-AttractiveSector   vs RCMAES         p=8.81e-05 A12=0.00 (large)
+  F07-StepEllipsoidal    vs EBOwithCMAR    p=1.91e-06 A12=0.00 (large)
+  F07-StepEllipsoidal    vs ELSHADE-SPACMA p=1.91e-06 A12=0.00 (large)
+  F07-StepEllipsoidal    vs IPOP-CMA-ES    p=1.91e-06 A12=0.00 (large)
+  F07-StepEllipsoidal    vs L-SHADE        p=1.91e-06 A12=0.00 (large)
+  F07-StepEllipsoidal    vs LSHADE-SPACMA  p=1.33e-05 A12=0.03 (large)
+  F07-StepEllipsoidal    vs RCMAES         p=0.00102 A12=0.11 (large)
+  F07-StepEllipsoidal    vs v6_sf5         p=0.0125 A12=0.34 (medium)
+  F08-Rosenbrock         vs RCMAES         p=0.00333 A12=0.23 (large)
+  F09-RosenbrockRot      vs RCMAES         p=0.0117 A12=0.30 (medium)
+  F12-BentCigar          vs IPOP-CMA-ES    p=0.0346 A12=0.46 (negligible)
+  F12-BentCigar          vs RCMAES         p=0.000653 A12=0.15 (large)
+  F13-SharpRidge         vs IPOP-CMA-ES    p=0.00121 A12=0.30 (medium)
+  F13-SharpRidge         vs RCMAES         p=3.81e-06 A12=0.07 (large)
+  F15-RastriginRot       vs EBOwithCMAR    p=1.91e-06 A12=0.03 (large)
+  F15-RastriginRot       vs ELSHADE-SPACMA p=9.54e-06 A12=0.05 (large)
+  F15-RastriginRot       vs IPOP-CMA-ES    p=1.91e-06 A12=0.00 (large)
+  F15-RastriginRot       vs L-SHADE        p=0.000261 A12=0.23 (large)
+  F15-RastriginRot       vs LSHADE-SPACMA  p=1.91e-06 A12=0.00 (large)
+  F15-RastriginRot       vs RCMAES         p=1.91e-06 A12=0.00 (large)
+  F16-Weierstrass        vs RCMAES         p=2.67e-05 A12=0.01 (large)
+  F17-SchafferF7         vs EBOwithCMAR    p=4.77e-05 A12=0.17 (large)
+  F17-SchafferF7         vs ELSHADE-SPACMA p=5.72e-06 A12=0.07 (large)
+  F17-SchafferF7         vs IPOP-CMA-ES    p=3.81e-06 A12=0.04 (large)
+  F17-SchafferF7         vs L-SHADE        p=5.72e-06 A12=0.09 (large)
+  F17-SchafferF7         vs LSHADE-SPACMA  p=1.91e-06 A12=0.00 (large)
+  F17-SchafferF7         vs RCMAES         p=1.91e-06 A12=0.01 (large)
+  F18-SchafferF7ill      vs EBOwithCMAR    p=1.91e-06 A12=0.01 (large)
+  F18-SchafferF7ill      vs ELSHADE-SPACMA p=1.91e-06 A12=0.00 (large)
+  F18-SchafferF7ill      vs IPOP-CMA-ES    p=1.91e-05 A12=0.04 (large)
+  F18-SchafferF7ill      vs L-SHADE        p=1.91e-06 A12=0.00 (large)
+  F18-SchafferF7ill      vs LSHADE-SPACMA  p=1.91e-06 A12=0.00 (large)
+  F18-SchafferF7ill      vs RCMAES         p=1.91e-06 A12=0.00 (large)
+  F19-GriewankRosenbrock vs EBOwithCMAR    p=5.72e-06 A12=0.06 (large)
+  F19-GriewankRosenbrock vs IPOP-CMA-ES    p=9.54e-06 A12=0.07 (large)
+  F19-GriewankRosenbrock vs LSHADE-SPACMA  p=0.00944 A12=0.22 (large)
+  F19-GriewankRosenbrock vs RCMAES         p=1.91e-06 A12=0.03 (large)
+  F20-Schwefel           vs EBOwithCMAR    p=0.044 A12=0.30 (medium)
+  F20-Schwefel           vs ELSHADE-SPACMA p=0.000851 A12=0.17 (large)
+  F20-Schwefel           vs L-SHADE        p=0.000851 A12=0.16 (large)
+  F20-Schwefel           vs LSHADE-SPACMA  p=0.000133 A12=0.12 (large)
+  F24-LunacekRastrigin   vs EBOwithCMAR    p=6.29e-05 A12=0.08 (large)
+  F24-LunacekRastrigin   vs IPOP-CMA-ES    p=0.000168 A12=0.22 (large)
+  F24-LunacekRastrigin   vs LSHADE-SPACMA  p=0.000586 A12=0.21 (large)
+  F24-LunacekRastrigin   vs RCMAES         p=0.000483 A12=0.05 (large)
+
+[5] CEC MEAN-ERROR RANK (per-run error < 1e-8 counted as 0; lower = better)
+   1. IPOP-CMA-ES            mean rank   3.77   best on 11/24
+   2. RCMAES                 mean rank   3.90   best on 13/24
+   3. LSHADE-SPACMA          mean rank   4.00   best on 11/24
+   4. v6_sf5                 mean rank   4.38   best on 10/24
+   5. EBOwithCMAR            mean rank   4.50   best on  6/24
+   6. MC-ESO                 mean rank   4.50   best on  8/24  <- ref
+   7. L-SHADE                mean rank   5.33   best on  5/24
+   8. ELSHADE-SPACMA         mean rank   5.62   best on  4/24
+

@@ -1,0 +1,10 @@
+MC-ESO: own evals_succ_mean over its 15 successful functions = 26341.3
+
+paired vs MC-ESO (functions where BOTH have successes):
+  v6_sf5           n=15  MC-ESO   26341.3  vs  v6_sf5   26320.0   delta     -21.3
+  RCMAES           n=12  MC-ESO   28492.9  vs  RCMAES   14786.4   delta  -13706.5
+  IPOP-CMA-ES      n=13  MC-ESO   27907.2  vs  IPOP-CMA-ES   13044.5   delta  -14862.8
+  LSHADE-SPACMA    n=11  MC-ESO   24426.2  vs  LSHADE-SPACMA   31142.3   delta   +6716.1
+  EBOwithCMAR      n=11  MC-ESO   26047.2  vs  EBOwithCMAR   37719.4   delta  +11672.2
+  L-SHADE          n= 8  MC-ESO   24290.0  vs  L-SHADE   37224.9   delta  +12934.9
+  ELSHADE-SPACMA   n= 9  MC-ESO   21276.1  vs  ELSHADE-SPACMA   40465.8   delta  +19189.7

@@ -1,0 +1,123 @@
+{
+ "runs": [
+  "results/20261221_183126_j68_h20_quick/dim20"
+ ],
+ "blocks": [
+  [
+   {
+    "method": "MC-ESO",
+    "solved": 11,
+    "best": 8,
+    "worst": 4,
+    "rank": 3.9375,
+    "n_funcs": 24
+   },
+   {
+    "method": "RCMAES",
+    "solved": 11,
+    "best": 11,
+    "worst": 4,
+    "rank": 3.4791666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "LSHADE-SPACMA",
+    "solved": 8,
+    "best": 9,
+    "worst": 0,
+    "rank": 3.5208333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "IPOP-CMA-ES",
+    "solved": 12,
+    "best": 9,
+    "worst": 2,
+    "rank": 3.375,
+    "n_funcs": 24
+   },
+   {
+    "method": "EBOwithCMAR",
+    "solved": 6,
+    "best": 4,
+    "worst": 2,
+    "rank": 4.020833333333333,
+    "n_funcs": 24
+   },
+   {
+    "method": "L-SHADE",
+    "solved": 4,
+    "best": 3,
+    "worst": 3,
+    "rank": 4.6875,
+    "n_funcs": 24
+   },
+   {
+    "method": "ELSHADE-SPACMA",
+    "solved": 5,
+    "best": 2,
+    "worst": 7,
+    "rank": 4.979166666666667,
+    "n_funcs": 24
+   }
+  ],
+  [
+   {
+    "method": "v6_sf5",
+    "solved": 11,
+    "best": 8,
+    "worst": 4,
+    "rank": 3.9375,
+    "n_funcs": 24
+   },
+   {
+    "method": "RCMAES",
+    "solved": 11,
+    "best": 11,
+    "worst": 4,
+    "rank": 3.4791666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "LSHADE-SPACMA",
+    "solved": 8,
+    "best": 9,
+    "worst": 0,
+    "rank": 3.5208333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "IPOP-CMA-ES",
+    "solved": 12,
+    "best": 9,
+    "worst": 2,
+    "rank": 3.375,
+    "n_funcs": 24
+   },
+   {
+    "method": "EBOwithCMAR",
+    "solved": 6,
+    "best": 4,
+    "worst": 2,
+    "rank": 4.020833333333333,
+    "n_funcs": 24
+   },
+   {
+    "method": "L-SHADE",
+    "solved": 4,
+    "best": 3,
+    "worst": 3,
+    "rank": 4.6875,
+    "n_funcs": 24
+   },
+   {
+    "method": "ELSHADE-SPACMA",
+    "solved": 5,
+    "best": 2,
+    "worst": 7,
+    "rank": 4.979166666666667,
+    "n_funcs": 24
+   }
+  ]
+ ]
+}

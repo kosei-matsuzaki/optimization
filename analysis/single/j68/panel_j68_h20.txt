@@ -1,0 +1,20 @@
+block (24 functions): MC-ESO, RCMAES, LSHADE-SPACMA, IPOP-CMA-ES, EBOwithCMAR, L-SHADE, ELSHADE-SPACMA
+  method           Solved  Best  Worst   Rank
+  MC-ESO               11     8      4   3.94
+  RCMAES               11    11      4   3.48
+  LSHADE-SPACMA         8     9      0   3.52
+  IPOP-CMA-ES          12     9      2   3.38
+  EBOwithCMAR           6     4      2   4.02
+  L-SHADE               4     3      3   4.69
+  ELSHADE-SPACMA        5     2      7   4.98
+
+block (24 functions): v6_sf5, RCMAES, LSHADE-SPACMA, IPOP-CMA-ES, EBOwithCMAR, L-SHADE, ELSHADE-SPACMA
+  method           Solved  Best  Worst   Rank
+  v6_sf5               11     8      4   3.94
+  RCMAES               11    11      4   3.48
+  LSHADE-SPACMA         8     9      0   3.52
+  IPOP-CMA-ES          12     9      2   3.38
+  EBOwithCMAR           6     4      2   4.02
+  L-SHADE               4     3      3   4.69
+  ELSHADE-SPACMA        5     2      7   4.98
+
