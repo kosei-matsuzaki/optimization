@@ -256,6 +256,7 @@ CI 経由で取得（`analysis/mmo2024/e134/refs/fieldsend2014_nmmso_cec.txt.gz`
 - **GECCO'2024 競技の参加 3 手法の論文**（問題ごとの公表値がこれらにしか無い。競技の結果資料は D 別の平均しか載せない）: RR-CMA-ES = de Nobel+ 2024 *Avoiding redundant restarts in multimodal global optimization*、TRDE-LR = Wang+ 2024、N-DAM-CMA-ES = Karunarathne+ 2024（[arXiv 2407.00939](https://arxiv.org/pdf/2407.00939)）
 - RS-CMSA-ESII 本文（taboo 距離の適応則）、HillVallEA の core search 選択則
 - Robust Peak Ratio の定義
+- （単一解テーマ）2026 年の CMA-ES 変種・ハイブリッド総説 `10.1007/s11831-026-10557-z`、Biedrzycki 2024 / 2026・de Nobel+ 2021・RL-DAS の本文（クラウド環境から読めない。status.md の判断 (3)）。下の「組み合わせ手法の整理」は輪講の配布資料の記述による
 
 ## 単一解テーマ: 多手法の併用と地形特徴による選択（2026-10-06 調査）
 
@@ -279,6 +280,46 @@ CI 経由で取得（`analysis/mmo2024/e134/refs/fieldsend2014_nmmso_cec.txt.gz`
 - 混成でない最新の DE: jSO（CEC2017 2 位）、L-SRTDE（CEC2024 1 位）。minionpy / pyade に実装。
 - COCO アーカイブにある混成: DE-PSO、EDA-PSO、MA-LS-CHAIN（2009）、MOS（2010）、HCMA、BIPOP-aCMA-STEP、MEMPSODE、OQNLP（2013）、cocopf ポートフォリオ（2014）。EA4eig・LSHADE-SPACMA・IMODE・jSO は見当たらない。COCO の最細目標は 1e-8、15 インスタンス × 1 回なので、SR@1e-10 の主指標とは直接比べられない（補助比較のみ）。
 - CEC の年別上位は [arXiv 2603.24140](https://arxiv.org/html/2603.24140v1) の表による（公式ランキングとは未照合）。
+
+## 単一解テーマ: 組み合わせ手法の整理（輪講 2026-12-04 の文献を統合、2026-12-22）
+
+出典は輪講の配布資料 `presentation/20261204/handout/main.tex` と、その文献 `references.bib`（91 件。2026-11-10〜12-03 に Crossref・arXiv・出版社のページで書誌を照合済み）。**以下の中身は配布資料の記述の要約で、このセッションで原典を読み直したものではない**（クラウド環境からは本文を読めない。status.md の判断 (3)）。「題名のみ」と書いたものは配布資料でも本文を引いていない。
+
+**整理の軸（配布資料）**: 組み合わせを**配分**（どの部品・演算子に評価を何割配るか。実行前に固定するか、実行中の報酬から学ぶか）と**協調**（部品の間で何を渡すか）の 2 つで見る。Talbi 2002（*J. Heuristics* 8(5)）の分類は「high-level（部品をまるごと）／low-level（部品の 1 つの働きを置き換える）」×「relay（順に使う）／teamwork（同時に協力させる）」で、配布資料の読みは HSES ＝ high-level relay、PAP・EA4eig・RL-DAS ＝ high-level teamwork、LSHADE-SPACMA の共有集団・IMODE の演算子・固有ベクトル交叉 ＝ low-level teamwork。
+
+**配分の決め方**（配布資料の Table 2・4。報酬 → 規則。RL-DAS 以外の規則はどれも probability matching で、確率は範囲で挟むかリセットして 0 にしない）
+
+| 区分 | 手法 | 報酬 / 決め方 | 協調 |
+|---|---|---|---|
+| 固定 | PAP 2010（Peng+, TEVC） | 部品ごとに別の集団と予算で並走 | 一定世代ごとに良い点を交換 |
+| 固定 | CoDE 2011（Wang+, TEVC） | 3 つの変異戦略で 1 点ずつ作り最良を親と競わせる | — |
+| 固定 | HSES 2018（Zhang & Shi, CEC 優勝） | 変数ごとの探索 → CMA-ES → 変数ごとの探索を決まった順に | 各段階は前段の集団から始める |
+| 学習 | SaDE 2009 | 直近 50 世代の成功率 | — |
+| 学習 | AMALGAM-SO 2009 | 1 つの集団に混ぜて選択し、生き残った点の数 | — |
+| 学習 | MOS 2010・IMODE 2020 | 改善量 | — |
+| 学習 | LSHADE-SPACMA 2017 | 改善量の合計（FCP、0.2〜0.8） | CMA-ES が共有集団から学ぶ |
+| 学習 | EBOwithCMAR 2017 | 部分集団の質と広がり（0.1〜0.9） | — |
+| 学習 | EA4eig 2022 | 成功回数（1/20 を割ったらリセット） | DE 部品で確率 0.4 の固有ベクトル交叉（Guo & Yang 2015） |
+| 学習 | mLSHADE-RL 2024（arXiv 2409.15994） | 相対改善量（0.1〜0.9）、DE の 3 変異 | — |
+| 学習 | RDEx 2025（arXiv 2603.27089、CEC 2025 優勝） | 改善量、DE の 2 変異、平滑化なし | — |
+| 間 | RL-DAS 2024（Guo+, IEEE TSMC） | JDE21・MadDE・NL-SHADE-RSP の切替方策を問題をまたいで深層強化学習で事前学習し、実行中の状態に当てる | 切替時に各 DE の記憶を保存・復元 |
+
+- 報酬を確率に変える規則（適応的演算子選択）: Fialho+ 2010（総説的分析）、adaptive pursuit（Thierens 2005）、動的バンディット（Da Costa+ 2008）、極値ベースの報酬（Fialho+ 2008、題名のみ）。
+- 実行の前・途中での手法選択: Rice 1976（問題設定）、Kerschke+ 2019（総説）・Kerschke & Trautmann 2019、ELA（Mersmann+ 2011）、pflacco（Prager & Trautmann 2024）、深層学習と ELA の比較（Prager+ 2022）、Deep-ELA（Seiler+ 2025）、実行中の切替（Vermetten+ 2020、Kostovska+ 2022）。後の 2 つは上の「地形特徴による手法の選択」と同じもの。
+- 学習で設計する側（meta-BBO・LLM、題名のみ）: Ma+ 2026 の総説（TEVC 30(2)）、MetaBox 2023、DE-DDQN 2019、LDE 2021、GLEET 2024、FunSearch 2024、EoH 2024、ReEvo 2024、LLaMEA 2025、Code Evolution Graphs 2025、Zhang+ 2024。
+- モジュール化した手法の枠組み（題名のみ）: modular CMA-ES（van Rijn+ 2016）、modular DE（Vermetten+ 2023）、**新しい部品の価値は調整済みの既存モジュールと組ませて測るべき、という立場の de Nobel+ 2021**（*Tuning as a Means of Assessing the Benefits of New Ideas in Interplay with Existing Algorithmic Modules*）。
+
+**組み合わせの効果の測り方（MC-ESO の弱点に直接かかるもの）**
+- **Biedrzycki 2026**（*Evol. Comput.* 34(2)。上の「比較手法の候補」で触れた採録版と同じ）: EA4eig には jSO を固有ベクトル交叉で使う経路で範囲外の点を評価する不具合があり、直して CEC2022 を計算し直すと NL-SHADE-LBC に次ぐ 2 位。構成 17 通りを比べると 4 部品すべての既定は **15 位**、IDEbd ＋ jSO の 2 部品が 1 位。IDEbd 自身の不具合は他の部品が評価を食っていたので隠れていて、直すと IDEbd 単独が最良。**部品を足せば良くなるとは限らず、部品が予算を分け合うと各部品の欠陥が見えなくなる。** 配布資料の BBOB 10D の自前測定では逆に 4 部品が 2 部品より有意に良い関数が 9 対 2（Mann-Whitney、残り 13 は差なし）で、問題集と版で結論が変わりうる。
+- **Biedrzycki 2024**（*Swarm Evol. Comput.* 89）: **CEC2022 の順位は、順位付けの方法とパラメータ調整で入れ替わる。** `v6_sf5` の採用論拠で雑音の目安 0.15 を超えるのは CEC2022 のパネル順位だけなので、この留保がそのままかかる（status.md の判断 (1)）。
+- 競技の優勝（配布資料の Table 7）: 組み合わせが 2017（EBOwithCMAR）・2018（HSES）・2020（IMODE）・2022（EA4eig、修正後は 2 位）・2025（RDEx）、単一の DE が 2014（L-SHADE）・2021（NL-SHADE-RSP）・2024（L-SRTDE）。**CMA-ES のような手法をまるごと組み合わせた手法は 2022 年より後は勝っておらず、残っているのは DE の演算子への配分。** 2024・2025 は CEC2017 の関数を 30D で使い U-score で順位付け。
+- COCO の公開データ（BBOB 10D、各 15 回）: 誤差 1e-8 への評価回数で IPOP-CMA-ES（Ros 2010）が 18 関数、再スタート付き L-SHADE（Tanabe & Fukunaga 2015）が 5 関数（F03・F04・F20・F22・F23）で速く、F24 はどちらも届かない。IPOP-CMA-ES は大きな予算で F17・F18・F20 を 15 回すべて解く（F17 で 1 回最大 4.2 万評価）。
+- 配布資料の結び: 「**部品を一つずつ外した比較と、同じ予算で調整した強い基準手法との比較が、組合せの効果を確かめる手段になる**」。MC-ESO にはこの 2 つが無い。前者は j68 (a10)/(a20) で測る（腕 `v6_noscan`・`v6_nowave`・`v6_core` と対照 `ctl_sepipop`・`IPOP-CMA-ES`）。後者は未着手（比較手法はすべて既定のパラメータ）。
+
+**MC-ESO の位置（対話セッションの読み。原典の照合は判断 (3) が開くまで保留）**
+- 配分は、成功率や改善量から学ぶのではなく、実行中の集団の特徴（共分散の条件数・軸整列・座標分離性）に固定の閾値をかけて 1 回決める（上の 2026-10-06 調査の記述）。配布資料の 2 分では「固定」の側にあり、なおかつ実行中の状態で決まる点で RL-DAS と同じ「間」に入る。ただし RL-DAS は方策を問題をまたいで学ぶのに対し、MC-ESO は学習しない。本体が停滞したときに走査（分離可能なら）や停滞の波へ移る部分は HSES 型の relay に近い。
+- したがって主張の候補は依然として組み合わせ方（学習しない状態依存の配分と、停滞時に限った relay）だけで、部品の新しさではない。Biedrzycki 2026 の結果は、この主張を「組み合わせが部品の和より強い」ことを部品を外した測定で示さない限り成立しない、という方向に働く。
+- 実装済みで比較できるもの（`quick_check.py`）: AMALGAM-SO・HSES・IMODE・L-SRTDE・NL-SHADE-RSP・ARRDE・EA4eig・EA4eig-Simpl（IDEbd）・CoBiDE・jSO。未実装: RDEx、mLSHADE-RL、RL-DAS、NL-SHADE-LBC、SaDE、CoDE、PAP。
 
 ## 再集合の掃引と加法性の検査の先行研究（2026-10-12 簡易調査）
 

@@ -637,6 +637,13 @@ _OPTIMIZERS = {
     "v6_sf4":         (MultiChannelEpidemicOptimizer, {"switch_floor_after": 4}),
     "v6_sf6":         (MultiChannelEpidemicOptimizer, {"switch_floor_after": 6}),
     "v6_bq4":         (MultiChannelEpidemicOptimizer, {"basin_switch_quality_rel_floor": 1e-4}),
+    # 2026-12-22 (j68): take the default apart against ctl_sepipop (scan → IPOP-CMA-ES)
+    # and IPOP-CMA-ES. noscan: the separability test still runs but no coordinate
+    # scan follows; nowave: no stall waves and so no containment hand-over either
+    # (as v4_native, but on the current default); core: neither.
+    "v6_noscan":      (MultiChannelEpidemicOptimizer, {"reassort_scan": None}),
+    "v6_nowave":      (MultiChannelEpidemicOptimizer, {"hd_wave_lambda": None}),
+    "v6_core":        (MultiChannelEpidemicOptimizer, {"reassort_scan": None, "hd_wave_lambda": None}),
     # the two arms of j61 that never lost (bit-identical in most settings)
     "v5_cp":          (MultiChannelEpidemicOptimizer, {"chain_trace": True, "chain_route": True, "pace_max": 3.0}),
     "v5_cpl":         (MultiChannelEpidemicOptimizer, {"chain_trace": True, "chain_route": True, "pace_max": 3.0,
