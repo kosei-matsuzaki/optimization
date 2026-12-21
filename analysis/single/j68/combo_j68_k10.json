@@ -1,0 +1,110 @@
+{
+ "runs": [
+  "runs/20261221_165456_j68_a10_quick/dim10",
+  "runs/20261221_193148_j68_k10_quick/dim10"
+ ],
+ "blocks": [
+  [
+   {
+    "method": "LSHADE-SPACMA",
+    "solved": 13,
+    "best": 10,
+    "worst": 1,
+    "rank": 1.6458333333333333,
+    "n_funcs": 24
+   },
+   {
+    "method": "L-SHADE",
+    "solved": 12,
+    "best": 5,
+    "worst": 6,
+    "rank": 2.0416666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "CMA-ES",
+    "solved": 11,
+    "best": 4,
+    "worst": 11,
+    "rank": 2.3125,
+    "n_funcs": 24
+   }
+  ],
+  [
+   {
+    "method": "EA4eig",
+    "solved": 7,
+    "best": 7,
+    "worst": 0,
+    "rank": 2.2708333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "jSO",
+    "solved": 11,
+    "best": 12,
+    "worst": 1,
+    "rank": 2.3958333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "CMA-ES",
+    "solved": 11,
+    "best": 11,
+    "worst": 7,
+    "rank": 2.8958333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "EA4eig-Simpl",
+    "solved": 4,
+    "best": 2,
+    "worst": 4,
+    "rank": 3.2708333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "CoBiDE",
+    "solved": 3,
+    "best": 2,
+    "worst": 11,
+    "rank": 4.166666666666667,
+    "n_funcs": 24
+   }
+  ],
+  [
+   {
+    "method": "MC-ESO",
+    "solved": 16,
+    "best": 11,
+    "worst": 1,
+    "rank": 2.0625,
+    "n_funcs": 24
+   },
+   {
+    "method": "v6_core",
+    "solved": 13,
+    "best": 2,
+    "worst": 9,
+    "rank": 2.9166666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "ctl_sepipop",
+    "solved": 14,
+    "best": 7,
+    "worst": 2,
+    "rank": 2.3333333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "IPOP-CMA-ES",
+    "solved": 12,
+    "best": 5,
+    "worst": 5,
+    "rank": 2.6875,
+    "n_funcs": 24
+   }
+  ]
+ ]
+}

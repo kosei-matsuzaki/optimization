@@ -1,0 +1,39 @@
+SR@1e-10 per function — lecture run 20261013_145739_allmethods3_d10 (Windows local, instance 1)
+                        -> canonical j68_k10 (instance 1-5).  dim10, n=20, 25000 evals, 7 methods
+
+function                    LSHADE-SPACMA          L-SHADE           CMA-ES           EA4eig              jSO     EA4eig-Simpl           CoBiDE
+F01-Sphere                       100->100         100->100         100->100         100->100         100->100         100->100          15->5 *
+F02-EllipsoidalSep               100->100         100->100         100->100         100->100         100->100         100->100             0->0
+F03-RastriginSep                 100->100          15->5 *             0->0             0->0             0->0          5->15 *             0->0
+F04-BucheRastrigin                   0->0             0->0             0->0             0->0             0->0             0->0             0->0
+F05-LinearSlope                  100->100         100->100         100->100         40->30 *         100->100             0->0             0->0
+F06-AttractiveSector             100->100         90->85 *         100->100           0->5 *         100->100             0->0             0->0
+F07-StepEllipsoidal              95->90 *         100->100          0->10 *         100->100         100->100         100->100         95->85 *
+F08-Rosenbrock                   100->100         50->45 *         85->75 *           5->0 *         50->65 *             0->0             0->0
+F09-RosenbrockRot                100->100         15->10 *         95->90 *             0->0         10->20 *             0->0             0->0
+F10-EllipsoidalRot               100->100         35->30 *         100->100         15->20 *         55->40 *             0->0             0->0
+F11-Discus                       100->100         95->85 *         100->100         15->25 *           95->95             0->0             0->0
+F12-BentCigar                     0->25 *             0->0         100->100             0->0             0->0             0->0             0->0
+F13-SharpRidge                     95->95             0->0          15->5 *             0->0             0->0             0->0             0->0
+F14-DiffPowers                   100->100         80->75 *         100->100          5->15 *         60->75 *             0->0             0->0
+F15-RastriginRot                  0->10 *             0->0             0->0             0->0             0->0             0->0             0->0
+F16-Weierstrass                      0->0             0->0             0->0             0->0             0->0             0->0             0->0
+F17-SchafferF7                   60->45 *             0->0             0->0             0->0             0->0             0->0             0->0
+F18-SchafferF7ill                15->10 *             0->0             0->0             0->0             0->0             0->0             0->0
+F19-GriewankRosenbrock               0->0             0->0             0->0             0->0             0->0             0->0             0->0
+F20-Schwefel                     15->20 *             0->0             0->0             0->0             0->0             0->0             0->0
+F21-Gallagher101                 10->30 *         20->60 *          15->0 *           60->60         30->55 *         20->55 *         25->50 *
+F22-Gallagher21                      0->0           0->5 *             0->0           0->5 *             0->0           5->0 *           0->5 *
+F23-Katsuura                         0->0             0->0             0->0             0->0             0->0             0->0             0->0
+F24-LunacekRastrigin                 0->0             0->0             0->0             0->0             0->0             0->0             0->0
+
+MEAN(24 funcs)                 53.8->55.2       33.3->33.3       42.1->40.8       18.3->19.2       33.3->35.4       13.8->15.4         5.6->6.0
+
+* = changed between the two runs.  changed-function count per method:
+   LSHADE-SPACMA    7/24
+   L-SHADE          9/24
+   CMA-ES           5/24
+   EA4eig           7/24
+   jSO              5/24
+   EA4eig-Simpl     3/24
+   CoBiDE           4/24

@@ -1,0 +1,30 @@
+Paired Wilcoxon (two-sided, alpha=0.05) + A12, reference = MC-ESO (the default) from j68 (a10).
+Computed post hoc with core.runner.wilcoxon_vs_reference in quick_check's own argument order
+(candidate = MC-ESO, reference = the method), so A12 > 0.5 means MC-ESO is better.
+Why post hoc: quick_check wrote no wilcoxon.csv for j68 (k10) because the job's --methods list
+has no MC-ESO (_append_wilcoxon returns early). (a10) and (k10) share instances 1-5, seeds,
+dim 10, n=20 and 25000 evals, which is why the job says the two runs can be bundled.
+
+LSHADE-SPACMA     MC-ESO  8 win /  4 loss
+    MC-ESO better: F04 A12=0.97 large, F09 A12=0.68 medium, F12 A12=0.95 large, F16 A12=1.0 large, F19 A12=0.82 large, F21 A12=0.72 large, F22 A12=0.89 large, F23 A12=1.0 large
+    method better: F14 A12=0.1 large, F15 A12=0.01 large, F17 A12=0.25 large, F20 A12=0.03 large
+L-SHADE           MC-ESO 16 win /  2 loss
+    MC-ESO better: F02 A12=0.8 large, F03 A12=1.0 large, F06 A12=0.99 large, F08 A12=1.0 large, F09 A12=1.0 large, F10 A12=1.0 large, F11 A12=1.0 large, F12 A12=1.0 large, F13 A12=1.0 large, F14 A12=1.0 large, F16 A12=1.0 large, F18 A12=0.9 large, F19 A12=0.99 large, F22 A12=0.82 large, F23 A12=1.0 large, F24 A12=0.9 large
+    method better: F15 A12=0.2 large, F20 A12=0.09 large
+CMA-ES            MC-ESO 19 win /  1 loss
+    MC-ESO better: F02 A12=0.93 large, F03 A12=1.0 large, F04 A12=1.0 large, F07 A12=0.92 large, F08 A12=0.89 large, F09 A12=1.0 large, F10 A12=0.85 large, F11 A12=0.93 large, F12 A12=0.88 large, F13 A12=1.0 large, F14 A12=1.0 large, F15 A12=0.83 large, F16 A12=0.85 large, F18 A12=0.95 large, F19 A12=0.84 large, F20 A12=0.95 large, F21 A12=1.0 large, F22 A12=0.93 large, F23 A12=0.85 large
+    method better: F06 A12=0.36 medium
+EA4eig            MC-ESO 17 win /  2 loss
+    MC-ESO better: F03 A12=1.0 large, F04 A12=0.84 large, F05 A12=1.0 large, F06 A12=1.0 large, F08 A12=1.0 large, F09 A12=1.0 large, F10 A12=0.93 large, F11 A12=0.97 large, F12 A12=1.0 large, F13 A12=1.0 large, F14 A12=1.0 large, F16 A12=1.0 large, F18 A12=0.86 large, F19 A12=0.95 large, F22 A12=0.83 large, F23 A12=1.0 large, F24 A12=0.86 large
+    method better: F15 A12=0.24 large, F20 A12=0.18 large
+jSO               MC-ESO 16 win /  0 loss
+    MC-ESO better: F03 A12=1.0 large, F04 A12=0.9 large, F06 A12=0.99 large, F08 A12=0.99 large, F09 A12=1.0 large, F10 A12=1.0 large, F11 A12=1.0 large, F12 A12=1.0 large, F13 A12=1.0 large, F14 A12=1.0 large, F16 A12=1.0 large, F18 A12=0.9 large, F19 A12=1.0 large, F22 A12=0.84 large, F23 A12=1.0 large, F24 A12=1.0 large
+    method better: none
+EA4eig-Simpl      MC-ESO 17 win /  1 loss
+    MC-ESO better: F03 A12=1.0 large, F04 A12=1.0 large, F05 A12=1.0 large, F06 A12=1.0 large, F08 A12=1.0 large, F09 A12=1.0 large, F10 A12=1.0 large, F11 A12=1.0 large, F12 A12=1.0 large, F13 A12=1.0 large, F14 A12=1.0 large, F16 A12=0.98 large, F18 A12=0.9 large, F19 A12=0.99 large, F22 A12=0.84 large, F23 A12=1.0 large, F24 A12=0.89 large
+    method better: F20 A12=0.3 medium
+CoBiDE            MC-ESO 22 win /  0 loss
+    MC-ESO better: F01 A12=1.0 large, F02 A12=1.0 large, F03 A12=1.0 large, F04 A12=1.0 large, F05 A12=1.0 large, F06 A12=1.0 large, F08 A12=1.0 large, F09 A12=1.0 large, F10 A12=1.0 large, F11 A12=1.0 large, F12 A12=1.0 large, F13 A12=1.0 large, F14 A12=1.0 large, F15 A12=1.0 large, F16 A12=1.0 large, F17 A12=0.96 large, F18 A12=0.97 large, F19 A12=1.0 large, F20 A12=0.69 medium, F22 A12=0.79 large, F23 A12=1.0 large, F24 A12=1.0 large
+    method better: none
+
+summary (MC-ESO win/loss): {'LSHADE-SPACMA': '8/4', 'L-SHADE': '16/2', 'CMA-ES': '19/1', 'EA4eig': '17/2', 'jSO': '16/0', 'EA4eig-Simpl': '17/1', 'CoBiDE': '22/0'}

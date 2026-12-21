@@ -1,0 +1,21 @@
+block (24 functions): LSHADE-SPACMA, L-SHADE, CMA-ES
+  method           Solved  Best  Worst   Rank
+  LSHADE-SPACMA        13    10      1   1.65
+  L-SHADE              12     5      6   2.04
+  CMA-ES               11     4     11   2.31
+
+block (24 functions): EA4eig, jSO, CMA-ES, EA4eig-Simpl, CoBiDE
+  method           Solved  Best  Worst   Rank
+  EA4eig                7     7      0   2.27
+  jSO                  11    12      1   2.40
+  CMA-ES               11    11      7   2.90
+  EA4eig-Simpl          4     2      4   3.27
+  CoBiDE                3     2     11   4.17
+
+block (24 functions): MC-ESO, v6_core, ctl_sepipop, IPOP-CMA-ES
+  method           Solved  Best  Worst   Rank
+  MC-ESO               16    11      1   2.06
+  v6_core              13     2      9   2.92
+  ctl_sepipop          14     7      2   2.33
+  IPOP-CMA-ES          12     5      5   2.69
+

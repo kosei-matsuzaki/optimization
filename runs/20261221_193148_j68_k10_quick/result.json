@@ -1,0 +1,14 @@
+{
+  "type": "quick",
+  "created_at": "2026-12-21T19:31:48",
+  "commit": "ca1b5bd",
+  "n_runs": 20,
+  "max_evals": 25000,
+  "set": "all-d10",
+  "dim": 10,
+  "methods": "LSHADE-SPACMA,L-SHADE,CMA-ES,EA4eig,jSO,EA4eig-Simpl,CoBiDE",
+  "status": "done",
+  "published_at": "2026-12-21T20:05:56",
+  "published_from": "vm",
+  "source_dir": "20261221_193148_j68_k10_quick"
+}

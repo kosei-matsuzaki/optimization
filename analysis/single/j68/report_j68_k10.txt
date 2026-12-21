@@ -1,0 +1,60 @@
+==============================================================================
+QUICK EVALUATION REPORT   dim=10   ref=LSHADE-SPACMA
+run: 20261221_193148_j68_k10_quick
+meta: n_runs=20 max_evals=25000 set=all-d10 commit=ca1b5bd
+functions: 24   methods: EA4eig, EA4eig-Simpl, LSHADE-SPACMA, jSO, CoBiDE, CMA-ES, L-SHADE
+==============================================================================
+
+[1] OVERALL (mean over all functions)
+  method          SR@1e-10  SR@1e-7  SR@1e-4  SR@1e-2  evals_mean  Wins/Loss*
+  --------------------------------------------------------------------------
+  EA4eig            19.2%   33.5%   48.3%   60.4%       17849         0/0
+  EA4eig-Simpl      15.4%   17.9%   30.6%   47.3%       13383         0/0
+  LSHADE-SPACMA     55.2%   56.7%   63.5%   65.4%       13440            
+  jSO               35.4%   43.8%   57.1%   63.3%       18567         0/0
+  CoBiDE             6.0%   12.1%   26.2%   28.5%       18191         0/0
+  CMA-ES            40.8%   44.0%   44.6%   47.5%        3589         0/0
+  L-SHADE           33.3%   50.2%   61.0%   68.5%       18726         0/0
+  * Wins/Loss = #functions where LSHADE-SPACMA is Wilcoxon-significant better/worse (p<0.05, two-sided, by A12 direction).
+
+[3] PER-FUNCTION  LSHADE-SPACMA vs best baseline on sr_1e-10
+  function               LSHADE-SPACMA SR@1e-10            best base      evals(ref/base)
+  --------------------------------------------------------------------------
+  F01-Sphere                      100%          EA4eig 100%            6582/8979
+  F02-EllipsoidalSep              100%          EA4eig 100%           9841/13940
+  F03-RastriginSep                100%     EA4eig-Simpl 15%          21530/16719
+  F04-BucheRastrigin                0%            EA4eig 0%                    -
+  F05-LinearSlope                 100%             jSO 100%           9006/11575
+  F06-AttractiveSector            100%             jSO 100%          12540/17918
+  F07-StepEllipsoidal              90%          EA4eig 100%           7135/12260  <-- ref behind
+  F08-Rosenbrock                  100%           CMA-ES 75%           18050/4798
+  F09-RosenbrockRot               100%           CMA-ES 90%           17924/4790
+  F10-EllipsoidalRot              100%          CMA-ES 100%           11669/4772
+  F11-Discus                      100%          CMA-ES 100%            9500/4492
+  F12-BentCigar                    25%          CMA-ES 100%           17661/7785  <-- ref behind
+  F13-SharpRidge                   95%            CMA-ES 5%           13160/5065
+  F14-DiffPowers                  100%          CMA-ES 100%            7645/1779
+  F15-RastriginRot                 10%            EA4eig 0%                    -
+  F16-Weierstrass                   0%            EA4eig 0%                    -
+  F17-SchafferF7                   45%            EA4eig 0%          11860/23288
+  F18-SchafferF7ill                10%            EA4eig 0%          13368/18787
+  F19-GriewankRosenbrock            0%            EA4eig 0%                    -
+  F20-Schwefel                     20%            EA4eig 0%                    -
+  F21-Gallagher101                 30%           EA4eig 60%            5839/9712  <-- ref behind
+  F22-Gallagher21                   0%            EA4eig 5%                    -  <-- ref behind
+  F23-Katsuura                      0%            EA4eig 0%                    -
+  F24-LunacekRastrigin              0%            EA4eig 0%                    -
+
+[4] WILCOXON: functions where a baseline significantly beats LSHADE-SPACMA
+  (p_two<0.05 and A12<0.5 => baseline better)
+  none — LSHADE-SPACMA is never significantly beaten.
+
+[5] CEC MEAN-ERROR RANK (per-run error < 1e-8 counted as 0; lower = better)
+   1. LSHADE-SPACMA          mean rank   2.62   best on 16/24  <- ref
+   2. L-SHADE                mean rank   2.83   best on  8/24
+   3. jSO                    mean rank   3.69   best on  9/24
+   4. EA4eig                 mean rank   3.81   best on  4/24
+   5. CMA-ES                 mean rank   4.21   best on 10/24
+   6. EA4eig-Simpl           mean rank   4.92   best on  3/24
+   7. CoBiDE                 mean rank   5.92   best on  3/24
+
