@@ -1,0 +1,14 @@
+block (24 functions): MC-ESO, v6_core, ctl_sepipop, IPOP-CMA-ES
+  method           Solved  Best  Worst   Rank
+  MC-ESO               16    11      1   2.06
+  v6_core              13     2      9   2.92
+  ctl_sepipop          14     7      2   2.33
+  IPOP-CMA-ES          12     5      5   2.69
+
+block (24 functions): MC-ESO, v6_noscan, v6_nowave, v6_core
+  method           Solved  Best  Worst   Rank
+  MC-ESO               16    10      1   2.00
+  v6_noscan            14     6      5   2.48
+  v6_nowave            15     5      5   2.48
+  v6_core              13     1     11   3.04
+

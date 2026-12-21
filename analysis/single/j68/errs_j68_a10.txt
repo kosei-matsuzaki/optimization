@@ -1,0 +1,28 @@
+=== [D] CEC mean error per function (per-run error < 1e-8 counted as 0) and winner ===
+function                          MC-ESO     v6_noscan     v6_nowave       v6_core   ctl_sepipop   IPOP-CMA-ES   winner
+F01-Sphere                    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F02-EllipsoidalSep            0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F03-RastriginSep              0.0000e+00    1.8407e+00    0.0000e+00    1.8407e+00    0.0000e+00    6.0326e+00   tie:MC-ESO/v6_nowave/ctl_sepipop
+F04-BucheRastrigin            3.4824e-01    5.4741e+00    3.4824e-01    5.4741e+00    3.9798e-01    8.7644e+00   tie:MC-ESO/v6_nowave
+F05-LinearSlope               0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F06-AttractiveSector          0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F07-StepEllipsoidal           7.4437e-02    9.1103e-02    7.8584e-02    9.1625e-02    0.0000e+00    0.0000e+00   tie:ctl_sepipop/IPOP-CMA-ES
+F08-Rosenbrock                0.0000e+00    1.9933e-01    1.0208e-06    1.9933e-01    0.0000e+00    0.0000e+00   tie:MC-ESO/ctl_sepipop/IPOP-CMA-ES
+F09-RosenbrockRot             0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F10-EllipsoidalRot            0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F11-Discus                    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F12-BentCigar                 0.0000e+00    0.0000e+00    2.6896e-03    2.6896e-03    0.0000e+00    0.0000e+00   tie:MC-ESO/v6_noscan/ctl_sepipop/IPOP-CMA-ES
+F13-SharpRidge                0.0000e+00    0.0000e+00    2.4414e-03    2.4414e-03    0.0000e+00    0.0000e+00   tie:MC-ESO/v6_noscan/ctl_sepipop/IPOP-CMA-ES
+F14-DiffPowers                0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F15-RastriginRot              6.3731e+00    6.5721e+00    6.3731e+00    6.5721e+00    3.7944e+00    3.7446e+00   IPOP-CMA-ES
+F16-Weierstrass               6.3314e-02    6.5463e-02    7.3587e-02    7.5736e-02    8.5148e-02    1.1953e-01   MC-ESO
+F17-SchafferF7                6.9490e-03    6.9490e-03    9.1111e-03    9.1109e-03    1.8238e-04    2.2751e-04   ctl_sepipop
+F18-SchafferF7ill             1.4040e-02    1.2178e-02    1.9153e-02    1.9153e-02    1.5532e-02    1.6714e-02   v6_noscan
+F19-GriewankRosenbrock        2.5040e-01    2.7476e-01    2.2550e-01    2.6706e-01    5.7744e-01    4.3497e-01   v6_nowave
+F20-Schwefel                  8.4291e-01    1.2465e+00    8.0928e-01    1.2781e+00    1.0599e+00    1.0627e+00   v6_nowave
+F21-Gallagher101              2.3730e-01    2.3730e-01    2.3730e-01    2.3730e-01    1.2820e+00    1.2116e+00   tie:MC-ESO/v6_noscan/v6_nowave/v6_core
+F22-Gallagher21               5.9306e-01    3.6892e-01    5.9306e-01    3.6892e-01    2.4030e+00    2.6057e+00   tie:v6_noscan/v6_core
+F23-Katsuura                  4.6975e-02    4.6975e-02    6.2621e-02    6.2621e-02    8.0960e-01    1.0377e+00   tie:MC-ESO/v6_noscan
+F24-LunacekRastrigin          1.5535e+01    1.5535e+01    1.5535e+01    1.5535e+01    1.3426e+01    1.4366e+01   ctl_sepipop
+
+mean CEC rank in this run (6 methods): MC-ESO 2.81  v6_noscan 3.48  v6_nowave 3.50  v6_core 4.21  ctl_sepipop 3.27  IPOP-CMA-ES 3.73

@@ -1,0 +1,9 @@
+=== [F] reproduction: this run's MC-ESO (new default) vs j67 (a10), all columns except mean_time_s ===
+== j68_a10 MC-ESO vs j67 (summary_j67_a10_dim10_all24.csv)
+funcs_compared=24  1080/1080 cells identical  differing=0
+
+=== first attempt on this container's DEFAULT interpreter (python 3.13.18 / numpy 2.5.5 / cma 4.6.0) ===
+run 20261221_163134_j68_a10_quick, same command: 907/1080 cells identical, differing=173.
+SR@1e-10 moved on 5 of 24 functions: F07 80->85, F16 10->30, F18 0->5, F21 75->70, F22 55->50.
+That run was DISCARDED. All numbers recorded for j68 (a10) come from the pinned stack
+(python 3.11.18 / numpy 2.4.6 / cma 4.5.0 / scipy 1.17.1) in a .venv, which reproduces j67 bit for bit.

@@ -1,0 +1,14 @@
+{
+  "type": "quick",
+  "created_at": "2026-12-21T16:54:56",
+  "commit": "40158ce",
+  "n_runs": 20,
+  "max_evals": 25000,
+  "set": "all-d10",
+  "dim": 10,
+  "methods": "MC-ESO,v6_noscan,v6_nowave,v6_core,ctl_sepipop,IPOP-CMA-ES",
+  "status": "done",
+  "published_at": "2026-12-21T17:18:02",
+  "published_from": "vm",
+  "source_dir": "20261221_165456_j68_a10_quick"
+}

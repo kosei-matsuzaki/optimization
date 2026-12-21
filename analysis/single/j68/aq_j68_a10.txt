@@ -1,0 +1,59 @@
+==============================================================================
+QUICK EVALUATION REPORT   dim=10   ref=MC-ESO
+run: 20261221_165456_j68_a10_quick
+meta: n_runs=20 max_evals=25000 set=all-d10 commit=40158ce
+functions: 24   methods: IPOP-CMA-ES, MC-ESO, ctl_sepipop, v6_noscan, v6_nowave, v6_core
+==============================================================================
+
+[1] OVERALL (mean over all functions)
+  method          SR@1e-10  SR@1e-7  SR@1e-4  SR@1e-2  evals_mean  Wins/Loss*
+  --------------------------------------------------------------------------
+  IPOP-CMA-ES       47.9%   51.5%   57.9%   60.0%        6429        18/1
+  MC-ESO            63.5%   64.8%   69.6%   71.0%       10541            
+  ctl_sepipop       54.4%   58.5%   64.4%   66.5%        6057        16/1
+  v6_noscan         56.9%   58.1%   63.1%   64.8%       11085         3/0
+  v6_nowave         55.4%   58.1%   60.2%   66.3%       10231        10/0
+  v6_core           49.4%   52.1%   54.0%   60.2%       10807        13/0
+  * Wins/Loss = #functions where MC-ESO is Wilcoxon-significant better/worse (p<0.05, two-sided, by A12 direction).
+
+[3] PER-FUNCTION  MC-ESO vs best baseline on sr_1e-10
+  function               MC-ESO SR@1e-10            best base      evals(ref/base)
+  --------------------------------------------------------------------------
+  F01-Sphere                      100%     IPOP-CMA-ES 100%             4985/997
+  F02-EllipsoidalSep              100%     IPOP-CMA-ES 100%            7022/3616
+  F03-RastriginSep                100%     ctl_sepipop 100%            9338/2565
+  F04-BucheRastrigin               65%        v6_nowave 65%            9419/9419
+  F05-LinearSlope                 100%     IPOP-CMA-ES 100%            7741/1206
+  F06-AttractiveSector            100%     IPOP-CMA-ES 100%           10558/2562
+  F07-StepEllipsoidal              80%     IPOP-CMA-ES 100%            6148/5219  <-- ref behind
+  F08-Rosenbrock                  100%     IPOP-CMA-ES 100%           13422/5586
+  F09-RosenbrockRot               100%     IPOP-CMA-ES 100%           13203/5885
+  F10-EllipsoidalRot              100%     IPOP-CMA-ES 100%            6984/5687
+  F11-Discus                      100%     IPOP-CMA-ES 100%            6398/4708
+  F12-BentCigar                   100%     IPOP-CMA-ES 100%           12266/7687
+  F13-SharpRidge                   95%        v6_noscan 95%            9402/9402
+  F14-DiffPowers                  100%     IPOP-CMA-ES 100%            5956/1806
+  F15-RastriginRot                  0%       IPOP-CMA-ES 0%                    -
+  F16-Weierstrass                  10%      IPOP-CMA-ES 10%          18748/19052
+  F17-SchafferF7                   30%        v6_noscan 30%          15170/15170
+  F18-SchafferF7ill                 0%       IPOP-CMA-ES 0%          19801/19522
+  F19-GriewankRosenbrock            0%       IPOP-CMA-ES 0%                    -
+  F20-Schwefel                      0%       IPOP-CMA-ES 0%                    -
+  F21-Gallagher101                 75%        v6_noscan 75%          12002/11495
+  F22-Gallagher21                  55%        v6_noscan 60%           9279/10416  <-- ref behind
+  F23-Katsuura                     15%        v6_noscan 15%          12973/12973
+  F24-LunacekRastrigin              0%       IPOP-CMA-ES 0%                    -
+
+[4] WILCOXON: functions where a baseline significantly beats MC-ESO
+  (p_two<0.05 and A12<0.5 => baseline better)
+  F15-RastriginRot       vs IPOP-CMA-ES    p=0.000586 A12=0.13 (large)
+  F15-RastriginRot       vs ctl_sepipop    p=0.000851 A12=0.15 (large)
+
+[5] CEC MEAN-ERROR RANK (per-run error < 1e-8 counted as 0; lower = better)
+   1. MC-ESO                 mean rank   2.81   best on 16/24  <- ref
+   2. ctl_sepipop            mean rank   3.27   best on 15/24
+   3. v6_noscan              mean rank   3.48   best on 14/24
+   4. v6_nowave              mean rank   3.50   best on 13/24
+   5. IPOP-CMA-ES            mean rank   3.73   best on 13/24
+   6. v6_core                mean rank   4.21   best on 10/24
+

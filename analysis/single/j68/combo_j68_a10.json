@@ -1,0 +1,75 @@
+{
+ "runs": [
+  "runs/20261221_165456_j68_a10_quick/dim10"
+ ],
+ "blocks": [
+  [
+   {
+    "method": "MC-ESO",
+    "solved": 16,
+    "best": 11,
+    "worst": 1,
+    "rank": 2.0625,
+    "n_funcs": 24
+   },
+   {
+    "method": "v6_core",
+    "solved": 13,
+    "best": 2,
+    "worst": 9,
+    "rank": 2.9166666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "ctl_sepipop",
+    "solved": 14,
+    "best": 7,
+    "worst": 2,
+    "rank": 2.3333333333333335,
+    "n_funcs": 24
+   },
+   {
+    "method": "IPOP-CMA-ES",
+    "solved": 12,
+    "best": 5,
+    "worst": 5,
+    "rank": 2.6875,
+    "n_funcs": 24
+   }
+  ],
+  [
+   {
+    "method": "MC-ESO",
+    "solved": 16,
+    "best": 10,
+    "worst": 1,
+    "rank": 2.0,
+    "n_funcs": 24
+   },
+   {
+    "method": "v6_noscan",
+    "solved": 14,
+    "best": 6,
+    "worst": 5,
+    "rank": 2.4791666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "v6_nowave",
+    "solved": 15,
+    "best": 5,
+    "worst": 5,
+    "rank": 2.4791666666666665,
+    "n_funcs": 24
+   },
+   {
+    "method": "v6_core",
+    "solved": 13,
+    "best": 1,
+    "worst": 11,
+    "rank": 3.0416666666666665,
+    "n_funcs": 24
+   }
+  ]
+ ]
+}
