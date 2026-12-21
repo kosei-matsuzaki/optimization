@@ -1,0 +1,36 @@
+=== [C] evals_succ_mean, paired over the functions where BOTH have successes ===
+method         evals_succ_mean   diff vs ref  n_funcs   ref on same set
+v6_noscan              25466.5        +144.3       13   25322.2
+v6_nowave              24223.5       +3336.2       11   20887.3
+v6_core                27190.0       +4218.0       11   22972.0
+ctl_sepipop            12527.0      -13089.7       13   25616.7
+IPOP-CMA-ES            12813.8      -13556.8       12   26370.7
+
+ref (MC-ESO) over its own 15 successful functions: 24852.1
+
+=== per-function evals_succ_mean (— = no success) ===
+function                          MC-ESO     v6_noscan     v6_nowave       v6_core   ctl_sepipop   IPOP-CMA-ES
+F01-Sphere                         12536         12536         12536         12536          5105          1904
+F02-EllipsoidalSep                 21098         21098         20933         20933          5178         12340
+F03-RastriginSep                   16569             —         16569             —          5166             —
+F04-BucheRastrigin                 27025             —             —             —             —             —
+F05-LinearSlope                    20464         20464         21725         21725          5070          2610
+F06-AttractiveSector               27027         27027         31605         31605          6466          6409
+F07-StepEllipsoidal                    —             —             —             —         23139         23025
+F08-Rosenbrock                     38760         41986             —             —         28784         17482
+F09-RosenbrockRot                  39501         39416             —         49882         18557         19069
+F10-EllipsoidalRot                 20964         20964         42434         42434         17198         16695
+F11-Discus                         17222         17222         14918         14905         12122         11831
+F12-BentCigar                      36061         36061         44405         44405         15881         16606
+F13-SharpRidge                     37736         37139             —             —         24154         25201
+F14-DiffPowers                     18166         18166         21680         21680          4740          4802
+F15-RastriginRot                       —             —             —             —             —             —
+F16-Weierstrass                        —             —             —             —             —             —
+F17-SchafferF7                         —             —             —             —         34659         34679
+F18-SchafferF7ill                      —             —             —             —         23361         23249
+F19-GriewankRosenbrock                 —             —             —             —             —             —
+F20-Schwefel                           —             —             —             —             —             —
+F21-Gallagher101                   26913         26245         26913         26245         14430         18817
+F22-Gallagher21                    12740         12740         12740         12740             —             —
+F23-Katsuura                           —             —             —             —             —             —
+F24-LunacekRastrigin                   —             —             —             —             —             —

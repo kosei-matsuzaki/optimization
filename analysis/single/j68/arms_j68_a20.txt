@@ -1,0 +1,37 @@
+=== [A] OVERALL (24-function means) ===
+method         SR@1e-10    1e-7    1e-4    1e-2   evals_succ_mean(paired vs ref)
+MC-ESO           43.5%   47.3%   49.0%   51.7%   -
+v6_noscan        40.6%   45.0%   46.5%   49.2%       25466.5 (   +144.3, 13 funcs; ref 25322.2)
+v6_nowave        24.2%   28.3%   32.3%   36.5%       24223.5 (  +3336.2, 11 funcs; ref 20887.3)
+v6_core          20.0%   24.2%   28.3%   32.7%       27190.0 (  +4218.0, 11 funcs; ref 22972.0)
+ctl_sepipop      50.8%   53.8%   58.1%   61.0%       12527.0 ( -13089.7, 13 funcs; ref 25616.7)
+IPOP-CMA-ES      47.1%   49.8%   53.3%   56.9%       12813.8 ( -13556.8, 12 funcs; ref 26370.7)
+
+=== [B] PER-FUNCTION SR@1e-10 (ref vs arms); changes marked ===
+function                       ref     v6_noscan     v6_nowave       v6_core   ctl_sepipop   IPOP-CMA-ES
+F01-Sphere                    100%          100%          100%          100%          100%          100%
+F02-EllipsoidalSep             95%           95%          100%          100%          100%          100%  <-- changed
+F03-RastriginSep              100%            0%          100%            0%          100%            0%  <-- changed
+F04-BucheRastrigin              5%            0%            0%            0%            0%            0%  <-- changed
+F05-LinearSlope               100%          100%          100%          100%          100%          100%
+F06-AttractiveSector           55%           55%           30%           30%          100%          100%  <-- changed
+F07-StepEllipsoidal             0%            0%            0%            0%          100%          100%  <-- changed
+F08-Rosenbrock                 50%           80%            0%            0%           85%          100%  <-- changed
+F09-RosenbrockRot              85%           90%            0%            0%          100%          100%  <-- changed
+F10-EllipsoidalRot            100%          100%            0%            0%          100%          100%  <-- changed
+F11-Discus                    100%          100%          100%          100%          100%          100%
+F12-BentCigar                  80%           80%            0%            0%          100%          100%  <-- changed
+F13-SharpRidge                 25%           25%            0%            0%           15%           15%  <-- changed
+F14-DiffPowers                100%          100%            0%            0%          100%          100%  <-- changed
+F15-RastriginRot                0%            0%            0%            0%            0%            0%
+F16-Weierstrass                 0%            0%            0%            0%            0%            0%
+F17-SchafferF7                  0%            0%            0%            0%            0%            0%
+F18-SchafferF7ill               0%            0%            0%            0%            0%            0%
+F19-GriewankRosenbrock          0%            0%            0%            0%            0%            0%
+F20-Schwefel                    0%            0%            0%            0%            0%            0%
+F21-Gallagher101               45%           45%           45%           45%           20%           15%  <-- changed
+F22-Gallagher21                 5%            5%            5%            5%            0%            0%  <-- changed
+F23-Katsuura                    0%            0%            0%            0%            0%            0%
+F24-LunacekRastrigin            0%            0%            0%            0%            0%            0%
+
+functions where at least one arm differs from ref on SR@1e-10: 13/24

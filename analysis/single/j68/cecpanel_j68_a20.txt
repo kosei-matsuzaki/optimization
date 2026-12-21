@@ -1,0 +1,16 @@
+######## j68_a20 (dim 20, panel analysis/single/j47) ########
+# IPOP-CMA-ES の行はパネルの同名手法の再走なので参考
+dim 20: 24 functions, panel = MC-ESO + EBOwithCMAR, ELSHADE-SPACMA, IPOP-CMA-ES, L-SHADE, LSHADE-SPACMA, RCMAES, v4_pace
+  MC-ESO                 mean rank  5.81
+  IPOP-CMA-ES            mean rank  4.00   mean error below base on 15, above on 6
+      rank moved: F02 7.5->4, F03 1.5->7.5, F04 2.5->6.5, F06 7.5->2.5, F07 7.5->3, F08 7.5->2.5, F09 6.5->2, F10 5.5->2.5, F11 7.5->2.5, F12 7.5->2, F13 7.5->2.5, F15 8->3.5, F16 4->2.5, F17 8->6.5, F18 8->6.5, F19 8->3.5, F20 5.5->6.5, F21 2->3.5, F22 2->2.5, F23 6->7.5, F24 8->4.5
+  ctl_sepipop            mean rank  3.73   mean error below base on 15, above on 5
+      rank moved: F02 7.5->4, F04 2.5->3, F06 7.5->2.5, F07 7.5->3, F08 7.5->4, F09 6.5->2, F10 5.5->2.5, F11 7.5->2.5, F12 7.5->2, F13 7.5->2, F15 8->4, F16 4->2, F17 8->6, F18 8->5, F19 8->4, F20 5.5->7, F21 2->4, F22 2->4, F23 6->8, F24 8->5
+  newdef_MC-ESO          mean rank  4.15   mean error below base on 17, above on 3
+      rank moved: F02 7.5->4, F04 2.5->2, F06 7.5->2.5, F07 7.5->8, F08 7.5->5, F09 6.5->4, F10 5.5->2.5, F11 7.5->2.5, F12 7.5->4, F13 7.5->4, F16 4->3, F17 8->7, F18 8->7, F19 8->5, F20 5.5->6, F23 6->1, F24 8->7
+  v6_core                mean rank  5.44   mean error below base on 14, above on 8
+      rank moved: F02 7.5->4, F03 1.5->6, F04 2.5->5, F06 7.5->2.5, F07 7.5->8, F08 7.5->8, F09 6.5->5, F10 5.5->8, F11 7.5->2.5, F12 7.5->7, F13 7.5->7, F14 3->8, F16 4->3, F19 8->5, F20 5.5->7, F23 6->1, F24 8->7
+  v6_noscan              mean rank  4.48   mean error below base on 16, above on 5
+      rank moved: F02 7.5->4, F03 1.5->6, F04 2.5->5, F06 7.5->2.5, F07 7.5->8, F08 7.5->5, F09 6.5->3.5, F10 5.5->2.5, F11 7.5->2.5, F12 7.5->4, F13 7.5->4, F16 4->3, F17 8->7, F18 8->7, F19 8->5, F20 5.5->7, F23 6->1, F24 8->7
+  v6_nowave              mean rank  5.08   mean error below base on 15, above on 6
+      rank moved: F02 7.5->4, F04 2.5->3, F06 7.5->2.5, F07 7.5->8, F08 7.5->8, F09 6.5->5, F10 5.5->8, F11 7.5->2.5, F12 7.5->7, F13 7.5->7, F14 3->8, F16 4->3, F19 8->5, F20 5.5->5, F23 6->1, F24 8->7

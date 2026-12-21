@@ -1,0 +1,33 @@
+=== [D] CEC mean error per function (per-run error < 1e-8 counted as 0) and winner ===
+function                          MC-ESO     v6_noscan     v6_nowave       v6_core   ctl_sepipop   IPOP-CMA-ES   winner
+F01-Sphere                    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F02-EllipsoidalSep            0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F03-RastriginSep              0.0000e+00    5.9249e+00    0.0000e+00    5.9249e+00    0.0000e+00    1.4884e+01   tie:MC-ESO/v6_nowave/ctl_sepipop
+F04-BucheRastrigin            1.0945e+00    1.4237e+01    1.0945e+00    1.4237e+01    1.2437e+00    1.9381e+01   MC-ESO
+F05-LinearSlope               0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F06-AttractiveSector          0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F07-StepEllipsoidal           1.3872e+00    1.3687e+00    1.3678e+00    1.3431e+00    0.0000e+00    0.0000e+00   tie:ctl_sepipop/IPOP-CMA-ES
+F08-Rosenbrock                4.6811e-01    3.9866e-01    1.1445e+01    8.9527e+00    2.0743e-06    0.0000e+00   IPOP-CMA-ES
+F09-RosenbrockRot             2.0402e-01    1.9933e-01    5.6973e+00    4.5178e+00    0.0000e+00    0.0000e+00   tie:ctl_sepipop/IPOP-CMA-ES
+F10-EllipsoidalRot            0.0000e+00    0.0000e+00    7.0997e+00    7.0997e+00    0.0000e+00    0.0000e+00   tie:MC-ESO/v6_noscan/ctl_sepipop/IPOP-CMA-ES
+F11-Discus                    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00    0.0000e+00   tie-all
+F12-BentCigar                 6.1704e-03    6.1704e-03    1.9530e+00    1.9455e+00    0.0000e+00    0.0000e+00   tie:ctl_sepipop/IPOP-CMA-ES
+F13-SharpRidge                1.2082e-04    1.2078e-04    5.8507e-02    2.2821e-02    6.6594e-07    4.8104e-06   ctl_sepipop
+F14-DiffPowers                0.0000e+00    0.0000e+00    4.7039e-06    4.7039e-06    0.0000e+00    0.0000e+00   tie:MC-ESO/v6_noscan/ctl_sepipop/IPOP-CMA-ES
+F15-RastriginRot              2.2216e+01    2.2216e+01    2.2216e+01    2.2216e+01    7.9099e+00    7.9099e+00   IPOP-CMA-ES
+F16-Weierstrass               3.8975e-01    3.8975e-01    3.9738e-01    3.9738e-01    3.5619e-01    3.5624e-01   ctl_sepipop
+F17-SchafferF7                2.3773e-02    2.3773e-02    3.6785e-02    3.6785e-02    1.2104e-03    1.2949e-03   ctl_sepipop
+F18-SchafferF7ill             1.2824e-01    1.2824e-01    1.6543e-01    1.6543e-01    1.6653e-02    5.6971e-02   ctl_sepipop
+F19-GriewankRosenbrock        2.5109e+00    2.5485e+00    2.5103e+00    2.5479e+00    8.8023e-01    6.5294e-01   IPOP-CMA-ES
+F20-Schwefel                  1.1099e+00    1.6908e+00    9.4903e-01    1.4904e+00    1.3340e+00    1.3147e+00   v6_nowave
+F21-Gallagher101              6.1327e-01    6.6306e-01    6.1327e-01    6.6306e-01    2.2203e+00    2.1219e+00   tie:MC-ESO/v6_nowave
+F22-Gallagher21               1.2903e+00    1.0245e+00    1.2903e+00    1.0245e+00    3.2213e+00    2.4711e+00   tie:v6_noscan/v6_core
+F23-Katsuura                  2.3426e-01    2.3375e-01    2.6696e-01    2.6645e-01    2.0578e+00    2.0305e+00   v6_noscan
+F24-LunacekRastrigin          5.9682e+01    6.0189e+01    5.9682e+01    6.0189e+01    4.6374e+01    4.5608e+01   IPOP-CMA-ES
+
+=== mean error moved vs ref (down = better) ===
+v6_noscan: 12 funcs  down 6 [F07, F08, F09, F13, F22, F23]  up 6 [F03, F04, F19, F20, F21, F24]
+v6_nowave: 14 funcs  down 3 [F07, F19, F20]  up 11 [F04, F08, F09, F10, F12, F13, F14, F16, F17, F18, F23]
+v6_core: 18 funcs  down 2 [F07, F22]  up 16 [F03, F04, F08, F09, F10, F12, F13, F14, F16, F17, F18, F19, F20, F21, F23, F24]
+ctl_sepipop: 16 funcs  down 11 [F07, F08, F09, F12, F13, F15, F16, F17, F18, F19, F24]  up 5 [F04, F20, F21, F22, F23]
+IPOP-CMA-ES: 17 funcs  down 11 [F07, F08, F09, F12, F13, F15, F16, F17, F18, F19, F24]  up 6 [F03, F04, F20, F21, F22, F23]

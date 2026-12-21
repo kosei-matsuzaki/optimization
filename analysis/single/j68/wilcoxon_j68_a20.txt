@@ -1,0 +1,75 @@
+=== Wilcoxon (ref = MC-ESO, alpha=0.05, two-sided; A12>0.5 = MC-ESO better) ===
+
+v6_noscan: MC-ESO better on 3, worse on 0 (of 24)
+    F03-RastriginSep         p=1.907e-06  A12=1.00    -> MC-ESO better
+    F04-BucheRastrigin       p=1.907e-06  A12=1.00    -> MC-ESO better
+    F20-Schwefel             p=0.0002931  A12=0.88    -> MC-ESO better
+
+v6_nowave: MC-ESO better on 13, worse on 1 (of 24)
+    F01-Sphere               p=0.003116  A12=0.74    -> MC-ESO better
+    F03-RastriginSep         p=0.003314  A12=0.78    -> MC-ESO better
+    F06-AttractiveSector     p=0.04311  A12=0.66    -> MC-ESO better
+    F08-Rosenbrock           p=1.907e-06  A12=1.00    -> MC-ESO better
+    F09-RosenbrockRot        p=1.907e-06  A12=0.98    -> MC-ESO better
+    F10-EllipsoidalRot       p=1.907e-06  A12=1.00    -> MC-ESO better
+    F12-BentCigar            p=1.907e-06  A12=0.96    -> MC-ESO better
+    F13-SharpRidge           p=1.907e-06  A12=0.99    -> MC-ESO better
+    F14-DiffPowers           p=1.907e-06  A12=1.00    -> MC-ESO better
+    F16-Weierstrass          p=0.02771  A12=0.52    -> MC-ESO better
+    F17-SchafferF7           p=1.907e-06  A12=0.67    -> MC-ESO better
+    F18-SchafferF7ill        p=1.907e-06  A12=0.60    -> MC-ESO better
+    F20-Schwefel             p=0.04405  A12=0.34    -> v6_nowave better
+    F23-Katsuura             p=0.007686  A12=0.57    -> MC-ESO better
+
+v6_core: MC-ESO better on 15, worse on 0 (of 24)
+    F01-Sphere               p=0.003116  A12=0.74    -> MC-ESO better
+    F03-RastriginSep         p=1.907e-06  A12=1.00    -> MC-ESO better
+    F04-BucheRastrigin       p=1.907e-06  A12=1.00    -> MC-ESO better
+    F06-AttractiveSector     p=0.04311  A12=0.66    -> MC-ESO better
+    F08-Rosenbrock           p=1.907e-06  A12=0.99    -> MC-ESO better
+    F09-RosenbrockRot        p=1.907e-06  A12=0.98    -> MC-ESO better
+    F10-EllipsoidalRot       p=1.907e-06  A12=1.00    -> MC-ESO better
+    F12-BentCigar            p=1.907e-06  A12=0.96    -> MC-ESO better
+    F13-SharpRidge           p=1.907e-06  A12=0.98    -> MC-ESO better
+    F14-DiffPowers           p=1.907e-06  A12=1.00    -> MC-ESO better
+    F16-Weierstrass          p=0.02771  A12=0.52    -> MC-ESO better
+    F17-SchafferF7           p=1.907e-06  A12=0.67    -> MC-ESO better
+    F18-SchafferF7ill        p=1.907e-06  A12=0.60    -> MC-ESO better
+    F20-Schwefel             p=0.002325  A12=0.84    -> MC-ESO better
+    F23-Katsuura             p=0.009344  A12=0.57    -> MC-ESO better
+
+ctl_sepipop: MC-ESO better on 9, worse on 7 (of 24)
+    F01-Sphere               p=0.00493  A12=0.80    -> MC-ESO better
+    F02-EllipsoidalSep       p=0.006017  A12=0.89    -> MC-ESO better
+    F03-RastriginSep         p=8.634e-05  A12=1.00    -> MC-ESO better
+    F06-AttractiveSector     p=2.67e-05  A12=0.15    -> ctl_sepipop better
+    F07-StepEllipsoidal      p=1.907e-06  A12=0.00    -> ctl_sepipop better
+    F08-Rosenbrock           p=0.04417  A12=0.49    -> ctl_sepipop better
+    F10-EllipsoidalRot       p=0.001702  A12=0.86    -> MC-ESO better
+    F11-Discus               p=0.000176  A12=0.95    -> MC-ESO better
+    F14-DiffPowers           p=8.845e-05  A12=1.00    -> MC-ESO better
+    F15-RastriginRot         p=1.907e-06  A12=0.00    -> ctl_sepipop better
+    F17-SchafferF7           p=4.768e-05  A12=0.06    -> ctl_sepipop better
+    F18-SchafferF7ill        p=4.768e-05  A12=0.09    -> ctl_sepipop better
+    F19-GriewankRosenbrock   p=5.722e-06  A12=0.05    -> ctl_sepipop better
+    F21-Gallagher101         p=0.01069  A12=0.74    -> MC-ESO better
+    F22-Gallagher21          p=0.02958  A12=0.61    -> MC-ESO better
+    F23-Katsuura             p=3.815e-06  A12=0.97    -> MC-ESO better
+
+IPOP-CMA-ES: MC-ESO better on 9, worse on 7 (of 24)
+    F02-EllipsoidalSep       p=0.002033  A12=0.90    -> MC-ESO better
+    F03-RastriginSep         p=1.907e-06  A12=1.00    -> MC-ESO better
+    F04-BucheRastrigin       p=1.907e-06  A12=1.00    -> MC-ESO better
+    F05-LinearSlope          p=0.0001177  A12=0.97    -> MC-ESO better
+    F06-AttractiveSector     p=2.67e-05  A12=0.15    -> IPOP-CMA-ES better
+    F07-StepEllipsoidal      p=1.907e-06  A12=0.00    -> IPOP-CMA-ES better
+    F08-Rosenbrock           p=0.03092  A12=0.47    -> IPOP-CMA-ES better
+    F10-EllipsoidalRot       p=0.001453  A12=0.88    -> MC-ESO better
+    F11-Discus               p=8.524e-05  A12=1.00    -> MC-ESO better
+    F14-DiffPowers           p=1.907e-06  A12=1.00    -> MC-ESO better
+    F15-RastriginRot         p=1.907e-06  A12=0.00    -> IPOP-CMA-ES better
+    F17-SchafferF7           p=4.768e-05  A12=0.08    -> IPOP-CMA-ES better
+    F18-SchafferF7ill        p=0.001986  A12=0.15    -> IPOP-CMA-ES better
+    F19-GriewankRosenbrock   p=1.907e-06  A12=0.04    -> IPOP-CMA-ES better
+    F21-Gallagher101         p=0.01069  A12=0.77    -> MC-ESO better
+    F23-Katsuura             p=3.815e-06  A12=0.97    -> MC-ESO better

@@ -1,0 +1,6 @@
+MC-ESO: 1176/1176 cells identical  (49 cols x 24 funcs)
+v6_noscan: 1265/1440 per-run cells identical to ref; differing funcs (12): F03, F04, F07, F08, F09, F13, F19, F20, F21, F22, F23, F24
+v6_nowave: 1082/1440 per-run cells identical to ref; differing funcs (21): F01, F02, F03, F04, F06, F07, F08, F09, F10, F11, F12, F13, F14, F16, F17, F18, F19, F20, F21, F22, F23
+v6_core: 1005/1440 per-run cells identical to ref; differing funcs (22): F01, F02, F03, F04, F06, F07, F08, F09, F10, F11, F12, F13, F14, F16, F17, F18, F19, F20, F21, F22, F23, F24
+ctl_sepipop: 917/1440 per-run cells identical to ref; differing funcs (23): F01, F02, F03, F04, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24
+IPOP-CMA-ES: 857/1440 per-run cells identical to ref; differing funcs (24): F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24
